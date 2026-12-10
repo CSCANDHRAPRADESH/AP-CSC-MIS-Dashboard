@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP CSC - MIS Report Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        .table-header { background-color: #1e3a8a; color: white; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+    </style>
+</head>
+<body class="p-4 md:p-6 text-gray-800">
+
+    <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-lg p-6 md:p-8 relative">
+        
+        <!-- Top Action Bar -->
+        <div class="flex flex-col gap-4 border-b-2 border-blue-900 pb-4 mb-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-blue-900 tracking-tight">AP CSC MIS Dashboard</h1>
+                    <p class="text-sm text-gray-500 mt-0.5">Automated District / Service / VLE Tracker</p>
+                </div>
+
+                <!-- Primary Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="activeRevColBadge" class="hidden text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-2.5 py-1.5 rounded-lg cursor-pointer hover:bg-purple-100" onclick="editReport()" title="Click to change Revenue Column">
+                        Rev Col: —
+                    </span>
+                    <button id="addMoreBtn" onclick="showUploadSection()" class="hidden bg-indigo-600 text-white px-3.5 py-2 rounded-lg shadow-sm hover:bg-indigo-700 font-semibold text-sm transition-all">
+                        + Add Data
+                    </button>
+                    <button id="editBtn" onclick="editReport()" class="hidden bg-gray-700 text-white px-3.5 py-2 rounded-lg shadow-sm hover:bg-gray-800 font-semibold text-sm transition-all">
+                        Change Report
+                    </button>
+                    <button id="downloadBtn" onclick="downloadImage()" class="hidden bg-blue-600 text-white px-3.5 py-2 rounded-lg shadow-sm hover:bg-blue-700 font-semibold text-sm transition-all">
+                        Download Image
+                    </button>
+                    <button id="downloadPdfBtn" onclick="downloadPDF()" class="hidden bg-red-600 text-white px-3.5 py-2 rounded-lg shadow-sm hover:bg-red-700 font-semibold text-sm transition-all">
+                        Download PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Filter Bar -->
+            <div id="topControlsBar" class="hidden flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- View Mode Switcher (Daily vs Monthly) -->
+                    <div class="flex items-center gap-1.5 bg-purple-50 px-2.5 py-1.5 rounded-md border border-purple-300 shadow-sm">
+                        <label for="viewModeSelect" class="text-xs font-bold text-purple-800 uppercase">View:</label>
+                        <select id="viewModeSelect" onchange="onViewModeChange()" class="text-sm font-semibold text-purple-900 bg-transparent focus:outline-none cursor-pointer">
+                            <option value="daily">Daily View</option>
+                            <option value="monthly">Monthly View</option>
+                        </select>
+                    </div>
+
+                    <!-- Daily Date Range Controls -->
+                    <div id="dailyRangeControls" class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-blue-400 shadow-sm">
+                            <label for="fromDate" class="text-xs font-bold text-blue-800 uppercase">From:</label>
+                            <input type="date" id="fromDate" onchange="onDateRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-blue-400 shadow-sm">
+                            <label for="toDate" class="text-xs font-bold text-blue-800 uppercase">To:</label>
+                            <input type="date" id="toDate" onchange="onDateRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Monthly Range Controls -->
+                    <div id="monthlyRangeControls" class="hidden flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-purple-400 shadow-sm">
+                            <label for="fromMonth" class="text-xs font-bold text-purple-800 uppercase">From Month:</label>
+                            <input type="month" id="fromMonth" onchange="onMonthRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-purple-400 shadow-sm">
+                            <label for="toMonth" class="text-xs font-bold text-purple-800 uppercase">To Month:</label>
+                            <input type="month" id="toMonth" onchange="onMonthRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Compare / Degrowth Button -->
+                    <button id="toggleCompareBtn" onclick="toggleCompareMode()" class="px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold shadow-sm transition-all flex items-center gap-1.5">
+                        <span>Compare / Degrowth</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Dedicated District Filter Dropdown -->
+                    <div id="districtFilterDiv" class="hidden flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-indigo-400 shadow-sm">
+                        <label for="districtFilterSelect" class="text-xs font-bold text-indigo-800 uppercase">District:</label>
+                        <select id="districtFilterSelect" onchange="onDistrictFilterChange()" class="text-sm font-semibold text-slate-800 bg-transparent focus:outline-none cursor-pointer max-w-[160px]"></select>
+                    </div>
+
+                    <!-- Searchable VLE Name Filter Dropdown -->
+                    <div id="vleFilterDiv" class="hidden relative w-56 z-50">
+                        <button id="vleDropdownBtn" onclick="toggleVleDropdown()" class="w-full bg-white border border-amber-400 text-slate-800 px-3 py-1.5 rounded-md shadow-sm flex justify-between items-center font-semibold text-sm hover:bg-amber-50 transition-all">
+                            <span id="vleDropdownBtnText" class="truncate pr-2">All VLEs</span>
+                            <svg class="w-4 h-4 flex-shrink-0 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div id="vleDropdownMenu" class="hidden absolute right-0 w-72 mt-1 bg-white border border-gray-300 rounded-lg shadow-xl text-left">
+                            <div class="p-2 border-b flex items-center bg-gray-50 rounded-t-lg">
+                                <svg class="w-4 h-4 text-gray-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                <input type="text" id="vleSearchInput" onkeyup="renderVleOptionsList()" placeholder="Search VLE Name / CSC ID..." class="w-full bg-transparent text-sm focus:outline-none text-gray-700">
+                            </div>
+                            <div id="vleOptionsList" class="max-h-60 overflow-y-auto divide-y divide-gray-100"></div>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Select Checklist Filter -->
+                    <div id="topFilterDiv" class="relative w-48 z-50">
+                        <button id="dropdownBtn" onclick="toggleDropdown()" class="w-full bg-white border border-slate-300 text-slate-800 px-3 py-1.5 rounded-md shadow-sm flex justify-between items-center font-semibold text-sm hover:bg-slate-50 transition-all">
+                            <span id="dropdownBtnText" class="truncate pr-2">All Services</span>
+                            <svg class="w-4 h-4 flex-shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div id="dropdownMenu" class="hidden absolute right-0 w-64 mt-1 bg-white border border-gray-300 rounded-lg shadow-xl text-left">
+                            <div class="p-2 border-b flex items-center bg-gray-50 rounded-t-lg">
+                                <svg class="w-4 h-4 text-gray-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                <input type="text" id="searchInput" onkeyup="filterOptions()" placeholder="Search..." class="w-full bg-transparent text-sm focus:outline-none text-gray-700">
+                            </div>
+                            <div class="p-2 border-b hover:bg-blue-50 flex items-center transition-colors">
+                                <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()" class="w-4 h-4 text-blue-600 border-gray-300 rounded cursor-pointer" checked>
+                                <label for="selectAllCheckbox" class="ml-2 w-full text-sm font-semibold text-gray-800 cursor-pointer">Select All</label>
+                            </div>
+                            <div id="optionsList" class="max-h-60 overflow-y-auto"></div>
+                        </div>
+                    </div>
+
+                    <label id="degrowthToggleLabel" class="hidden flex items-center gap-1.5 bg-red-50 border border-red-300 text-red-700 px-3 py-1.5 rounded-md cursor-pointer font-semibold text-sm select-none hover:bg-red-100">
+                        <input type="checkbox" id="degrowthOnlyChk" onchange="generateFilteredReport()" class="w-4 h-4 text-red-600 rounded cursor-pointer">
+                        <span>Only Degrowth ▼</span>
+                    </label>
+
+                    <button id="applyFilterBtn" onclick="onGenerateReportClick()" class="bg-green-600 text-white px-4 py-1.5 rounded-md shadow-sm hover:bg-green-700 font-semibold text-sm transition-all">
+                        Generate Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- UPLOAD SECTION -->
+        <div id="uploadSection" class="mb-6 space-y-4">
+            <div class="p-6 md:p-8 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center hover:border-blue-400 transition-colors">
+                
+                <!-- Upload Mode Switcher -->
+                <div class="inline-flex bg-slate-200/80 p-1 rounded-lg mb-5">
+                    <button id="tabDailyBtn" onclick="setUploadMode('daily')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-sm transition-all">
+                        Date-Wise Upload
+                    </button>
+                    <button id="tabMonthlyBtn" onclick="setUploadMode('monthly')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all">
+                        Overall Monthly Report
+                    </button>
+                </div>
+
+                <!-- Daily Upload Panel -->
+                <div id="dailyUploadPanel">
+                    <div class="w-12 h-12 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                    </div>
+                    <h2 id="uploadLabel" class="text-lg font-bold text-slate-800 mb-1">Upload Date-Wise Excel, CSV or ZIP</h2>
+                    <p class="text-xs text-slate-500 mb-5">Select one or multiple daily files at once (Ctrl/Shift + Click). Dates can be assigned per file.</p>
+                    
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <div class="flex items-center gap-2 bg-white px-3.5 py-2 rounded-lg border border-slate-300 shadow-sm">
+                            <label for="uploadDate" class="text-xs font-bold text-slate-500 uppercase tracking-wide">Default Date</label>
+                            <input type="date" id="uploadDate" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                        </div>
+                        <label for="excelFile" class="bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg shadow-sm cursor-pointer transition-all flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            Choose File(s)
+                        </label>
+                        <input type="file" id="excelFile" accept=".xlsx, .xls, .csv, .zip, application/zip, application/x-zip-compressed" multiple onchange="handleFileSelection(event)" class="hidden"/>
+                    </div>
+                </div>
+
+                <!-- Overall Monthly Upload Panel -->
+                <div id="monthlyUploadPanel" class="hidden">
+                    <div class="w-12 h-12 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <h2 id="monthlyUploadLabel" class="text-lg font-bold text-purple-900 mb-1">Upload Overall Monthly Report</h2>
+                    <p class="text-xs text-slate-500 mb-5">Select the Month and upload the consolidated monthly Excel, CSV or ZIP file.</p>
+                    
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <div class="flex items-center gap-2 bg-white px-3.5 py-2 rounded-lg border border-purple-300 shadow-sm">
+                            <label for="uploadMonth" class="text-xs font-bold text-purple-700 uppercase tracking-wide">Report Month</label>
+                            <input type="month" id="uploadMonth" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                        </div>
+                        <label for="monthlyExcelFile" class="bg-purple-700 hover:bg-purple-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg shadow-sm cursor-pointer transition-all flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            Upload Monthly File
+                        </label>
+                        <input type="file" id="monthlyExcelFile" accept=".xlsx, .xls, .csv, .zip, application/zip, application/x-zip-compressed" multiple onchange="handleMonthlyFileUpload(event)" class="hidden"/>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multi-File Queue Panel -->
+            <div id="multiFileQueuePanel" class="hidden bg-white border border-blue-200 rounded-xl shadow-sm overflow-hidden">
+                <div class="px-5 py-3 bg-blue-50 border-b border-blue-200 flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h3 id="queueCountTitle" class="text-sm font-bold text-blue-900">Selected Files</h3>
+                        <p class="text-xs text-blue-700">Verify or change the date for each file, then click Upload &amp; Save All.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearFileQueue()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                            Cancel
+                        </button>
+                        <button id="processQueueBtn" onclick="processMultiFileQueue()" class="px-4 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition-all">
+                            Upload &amp; Save All →
+                        </button>
+                    </div>
+                </div>
+                <div class="max-h-64 overflow-y-auto divide-y divide-slate-100" id="multiFileQueueList"></div>
+            </div>
+
+            <!-- Compact Saved Data Bar -->
+            <div id="savedDatesContainer" class="hidden bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 flex-shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"></path></svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <h3 id="savedCountTitle" class="text-sm font-bold text-slate-800">0 Datasets Ready</h3>
+                        </div>
+                        <p id="savedRangeSubtitle" class="text-xs text-slate-500 mt-0.5">Available range: —</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                    <button onclick="openManageModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-all">
+                        Manage Data
+                    </button>
+                    <button onclick="openDashboardFromSaved()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition-all flex items-center gap-1.5">
+                        <span>Open Dashboard</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAPPING & PREFERENCES SECTION -->
+        <div id="mappingSection" class="hidden mb-8 p-6 bg-white border border-slate-200 rounded-xl shadow-sm">
+            <h3 class="text-lg font-bold text-blue-900 mb-4">Report Configuration &amp; Column Mapping</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                <div class="flex flex-col gap-2">
+                    <span class="font-bold text-slate-700 text-sm">Report Type:</span>
+                    <div class="flex flex-col gap-1.5 mt-1">
+                        <label class="flex items-center cursor-pointer">
+                            <input type="radio" name="reportType" value="District" checked class="mr-2 w-4 h-4 text-blue-600" onchange="updateGroupLabel()">
+                            <span class="text-sm font-semibold text-slate-700">District</span>
+                        </label>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="radio" name="reportType" value="Service" class="mr-2 w-4 h-4 text-blue-600" onchange="updateGroupLabel()">
+                            <span class="text-sm font-semibold text-slate-700">Service Name</span>
+                        </label>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="radio" name="reportType" value="Service & Product" class="mr-2 w-4 h-4 text-blue-600" onchange="updateGroupLabel()">
+                            <span class="text-sm font-semibold text-emerald-700">Service Name + Product Name</span>
+                        </label>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="radio" name="reportType" value="VLE" class="mr-2 w-4 h-4 text-blue-600" onchange="updateGroupLabel()">
+                            <span class="text-sm font-semibold text-amber-700">VLE Name</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col gap-2">
+                    <span class="font-bold text-slate-700 text-sm">Sort By:</span>
+                    <select id="sortBy" class="w-full border-slate-300 border p-2 rounded-lg bg-white text-sm focus:ring focus:ring-blue-200 mt-1">
+                        <option value="txns" selected>Transactions (Highest to Lowest)</option>
+                        <option value="cscs">Unique CSCs (Highest to Lowest)</option>
+                        <option value="degrowth">Degrowth (Highest Drop First)</option>
+                        <option value="amt">Total Amount (Highest to Lowest)</option>
+                        <option value="rev">Total Revenue (Highest to Lowest)</option>
+                        <option value="name">Alphabetical (A - Z)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Mapping Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label id="groupLabel" class="block text-xs font-bold text-slate-600 uppercase mb-1">Group Column</label>
+                    <select id="mapGroup" onchange="saveManualMapping()" class="w-full border-slate-300 border p-2 rounded-lg bg-white text-sm"></select>
+                </div>
+                <div id="productColDiv" class="hidden">
+                    <label id="productLabel" class="block text-xs font-bold text-emerald-700 uppercase mb-1">Product Name Column</label>
+                    <select id="mapProduct" onchange="saveManualMapping()" class="w-full border-emerald-400 border p-2 rounded-lg bg-emerald-50 text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-amber-700 uppercase mb-1">CSC ID / VLE ID Column (Unique)</label>
+                    <select id="mapCscId" onchange="saveManualMapping()" class="w-full border-amber-400 border p-2 rounded-lg bg-amber-50 text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-amber-700 uppercase mb-1">VLE Name Column</label>
+                    <select id="mapVleName" onchange="saveManualMapping()" class="w-full border-amber-400 border p-2 rounded-lg bg-amber-50 text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Transactions Column</label>
+                    <select id="mapTxn" onchange="saveManualMapping()" class="w-full border-slate-300 border p-2 rounded-lg bg-white text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Amount Column</label>
+                    <select id="mapAmt" onchange="saveManualMapping()" class="w-full border-slate-300 border p-2 rounded-lg bg-white text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-purple-700 uppercase mb-1">Revenue Column (Verify Here)</label>
+                    <select id="mapRev" onchange="saveManualMapping()" class="w-full border-purple-400 border p-2 rounded-lg bg-purple-50 text-sm font-semibold"></select>
+                </div>
+            </div>
+            
+            <div class="mt-6 text-center border-t border-slate-200 pt-5">
+                <button onclick="initializeDashboard()" class="bg-blue-700 text-white px-8 py-2.5 rounded-lg font-semibold text-base hover:bg-blue-800 shadow-sm transition-all">Apply &amp; View Dashboard</button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD DISPLAY AREA -->
+        <div id="downloadArea" class="hidden p-6 bg-white rounded-lg">
+            
+            <div class="flex justify-between items-center mb-6 border-b-2 border-gray-200 pb-4">
+                <div class="w-32 flex justify-start">
+                    <label for="cscLogoInput" class="cursor-pointer group relative" title="Click to upload/change CSC Logo">
+                        <img id="cscLogoImg" src="" alt="CSC Logo" class="hidden h-16 object-contain">
+                        <div id="cscLogoPlaceholder" class="h-14 w-28 border-2 border-dashed border-blue-300 rounded-lg flex flex-col items-center justify-center text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 transition-all">
+                            <span>+ CSC Logo</span>
+                        </div>
+                    </label>
+                    <input type="file" id="cscLogoInput" accept="image/*" class="hidden" onchange="uploadLogo(event, 'cscLogoBase64', 'cscLogoImg', 'cscLogoPlaceholder')">
+                </div>
+                
+                <div class="text-center flex-1 px-2">
+                    <h2 id="dynamicReportTitle" contenteditable="true" spellcheck="false" title="Click to edit heading manually" class="text-2xl md:text-3xl font-extrabold text-blue-900 uppercase tracking-wide inline-block px-2 py-0.5 rounded hover:bg-blue-50 focus:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-text transition-colors">
+                        Report Title
+                    </h2>
+                    <div>
+                        <p id="reportDate" contenteditable="true" spellcheck="false" title="Click to edit date manually" class="text-md font-bold text-gray-600 mt-1 inline-block px-2 py-0.5 rounded hover:bg-gray-100 focus:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-text transition-colors">
+                            Date: DD-MM-YYYY
+                        </p>
+                    </div>
+                </div>
+
+                <div class="w-40 flex justify-end">
+                    <label for="diLogoInput" class="cursor-pointer group relative" title="Click to upload/change Digital India Logo">
+                        <img id="diLogoImg" src="" alt="Digital India Logo" class="hidden h-14 object-contain">
+                        <div id="diLogoPlaceholder" class="h-14 w-32 border-2 border-dashed border-blue-300 rounded-lg flex flex-col items-center justify-center text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 transition-all">
+                            <span>+ Digital India</span>
+                        </div>
+                    </label>
+                    <input type="file" id="diLogoInput" accept="image/*" class="hidden" onchange="uploadLogo(event, 'diLogoBase64', 'diLogoImg', 'diLogoPlaceholder')">
+                </div>
+            </div>
+
+            <!-- VLE PROFILE DETAILS CARD -->
+            <div id="vleProfileCard" class="hidden mb-5 p-4 rounded-xl bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-300 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-amber-200">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-full bg-amber-600 text-white font-extrabold flex items-center justify-center text-sm shadow-xs" id="vleAvatarInitials">VL</div>
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 block">VLE Profile &amp; Service Breakdown</span>
+                            <h3 class="text-base md:text-lg font-extrabold text-blue-950 leading-tight" id="vleProfileName">—</h3>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-emerald-800 bg-emerald-100 border border-emerald-300 px-3 py-1 rounded-full text-xs" id="vleActiveServicesBadge">
+                            Active in 0 Services
+                        </span>
+                        <button onclick="clearVleSelection()" data-html2canvas-ignore="true" class="px-3 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-2xs transition-all">
+                            ← Back to All VLEs
+                        </button>
+                    </div>
+                </div>
+                <div id="vleProfileGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 text-xs"></div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div id="summaryCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+                <div class="bg-yellow-100 p-2 xl:p-3 rounded-lg shadow border-l-4 border-yellow-500 flex flex-col justify-center text-center overflow-hidden">
+                    <h3 id="card1Label" class="text-gray-600 text-[11px] xl:text-xs font-bold uppercase tracking-wider">Total Unique CSCs</h3>
+                    <p id="totParticipants" class="text-base xl:text-lg font-extrabold text-yellow-700 mt-1 whitespace-nowrap">0</p>
+                </div>
+                <div class="bg-green-100 p-2 xl:p-3 rounded-lg shadow border-l-4 border-green-600 flex flex-col justify-center text-center overflow-hidden">
+                    <h3 class="text-gray-600 text-[11px] xl:text-xs font-bold uppercase tracking-wider">Total Transactions</h3>
+                    <p id="totTxns" class="text-base xl:text-lg font-extrabold text-green-800 mt-1 whitespace-nowrap">0</p>
+                </div>
+                <div class="bg-indigo-100 p-2 xl:p-3 rounded-lg shadow border-l-4 border-indigo-600 flex flex-col justify-center text-center overflow-hidden">
+                    <h3 class="text-gray-600 text-[11px] xl:text-xs font-bold uppercase tracking-wider">Total Amount (₹)</h3>
+                    <p id="totAmount" class="text-[13px] xl:text-base font-extrabold text-indigo-800 mt-1 whitespace-nowrap">0</p>
+                </div>
+                <div class="bg-purple-100 p-2 xl:p-3 rounded-lg shadow border-l-4 border-purple-600 flex flex-col justify-center text-center overflow-hidden">
+                    <h3 class="text-gray-600 text-[11px] xl:text-xs font-bold uppercase tracking-wider">Total Revenue (₹)</h3>
+                    <p id="totRevenue" class="text-[13px] xl:text-base font-extrabold text-purple-800 mt-1 whitespace-nowrap">0</p>
+                </div>
+            </div>
+
+            <!-- Degrowth Alert Banner -->
+            <div id="degrowthSummaryBanner" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 flex flex-wrap justify-between items-center text-sm">
+                <span class="font-bold text-red-800" id="degrowthBannerText">Degrowth Summary</span>
+                <span class="text-xs font-semibold text-gray-600" id="comparisonDatesNote"></span>
+            </div>
+
+            <!-- Table Section -->
+            <div class="overflow-x-auto" id="tableContainer">
+                <table class="w-full text-left border-collapse border border-gray-300 shadow-sm text-sm">
+                    <thead>
+                        <tr class="table-header">
+                            <th class="p-2 border border-gray-300 text-center w-10">S.No.</th>
+                            <th id="tableGroupHeader" class="p-2 border border-gray-300">Group Name</th>
+                            <th id="tableProductHeader" class="p-2 border border-gray-300 hidden">Product Name</th>
+                            <th id="tableCscHeader" class="p-2 border border-gray-300 text-center">Unique CSCs</th>
+                            <th class="p-2 border border-gray-300 text-center">Transactions</th>
+                            <th id="tableDegrowthHeader" class="p-2 border border-gray-300 text-center hidden">Growth / Degrowth</th>
+                            <th class="p-2 border border-gray-300 text-right">Total Amount (₹)</th>
+                            <th class="p-2 border border-gray-300 text-right">Total Revenue (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="bg-white"></tbody>
+                    <tfoot class="bg-gray-200 font-bold text-gray-800" id="tableFoot"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MANAGE SAVED DATA MODAL -->
+    <div id="manageModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                <h3 class="text-base font-bold text-slate-800">Manage Saved Datasets</h3>
+                <button onclick="closeManageModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-4 max-h-80 overflow-y-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                            <th class="py-2 px-2">Dataset</th>
+                            <th class="py-2 px-2 text-center">Type</th>
+                            <th class="py-2 px-2 text-center">Rows</th>
+                            <th class="py-2 px-2 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="manageDatesTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
+                <button onclick="clearAllDates()" class="text-xs font-bold text-red-600 hover:text-red-800 hover:underline">Clear All Data</button>
+                <button onclick="closeManageModal()" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- UPLOAD MODE SWITCHER ---
+        function setUploadMode(mode) {
+            const tabDaily = document.getElementById('tabDailyBtn');
+            const tabMonthly = document.getElementById('tabMonthlyBtn');
+            const dailyPanel = document.getElementById('dailyUploadPanel');
+            const monthlyPanel = document.getElementById('monthlyUploadPanel');
+
+            if (mode === 'monthly') {
+                tabMonthly.className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-purple-900 shadow-sm transition-all";
+                tabDaily.className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all";
+                dailyPanel.classList.add('hidden');
+                monthlyPanel.classList.remove('hidden');
+            } else {
+                tabDaily.className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-sm transition-all";
+                tabMonthly.className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all";
+                monthlyPanel.classList.add('hidden');
+                dailyPanel.classList.remove('hidden');
+            }
+        }
+
+        // --- LOGO UPLOAD & PERMANENT SAVE ---
+        function uploadLogo(event, storageKey, imgId, placeholderId) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Data = e.target.result;
+                try { localStorage.setItem(storageKey, base64Data); } catch (err) {}
+                applyLogoToUI(base64Data, imgId, placeholderId);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function applyLogoToUI(base64Data, imgId, placeholderId) {
+            const img = document.getElementById(imgId);
+            const placeholder = document.getElementById(placeholderId);
+            if (base64Data) {
+                img.src = base64Data;
+                img.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+            }
+        }
+
+        function loadSavedLogos() {
+            applyLogoToUI(localStorage.getItem('cscLogoBase64'), 'cscLogoImg', 'cscLogoPlaceholder');
+            applyLogoToUI(localStorage.getItem('diLogoBase64'), 'diLogoImg', 'diLogoPlaceholder');
+        }
+
+        // --- STATE & INDEXEDDB STORAGE ---
+        const DB_NAME = "AP_CSC_MIS_DB";
+        const STORE_NAME = "dateSheets";
+        let savedDatasets = {};
+        let activeMatchingKeys = [];
+        let activeViewMode = 'daily';
+        let isCompareEnabled = false;
+        let pendingFileQueue = [];
+        let manualColumnPrefs = {};
+        let selectedVleKey = 'ALL';
+        let availableVles = [];
+        let currentVleProfileData = null;
+
+        function isMonthlyKey(key) {
+            return typeof key === 'string' && key.startsWith('MONTH_');
+        }
+
+        function getDailyKeys() {
+            return Object.keys(savedDatasets).filter(k => !isMonthlyKey(k)).sort();
+        }
+
+        function getMonthlyKeys() {
+            return Object.keys(savedDatasets).filter(k => isMonthlyKey(k)).sort();
+        }
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: "dateKey" });
+                    }
+                };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function saveDatasetToDB(dateKey, rows) {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, "readwrite");
+                tx.objectStore(STORE_NAME).put({ dateKey, rows });
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function loadAllDatasetsFromDB() {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, "readonly");
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = (e) => {
+                    const result = {};
+                    e.target.result.forEach(item => { result[item.dateKey] = item.rows; });
+                    resolve(result);
+                };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function deleteDatasetFromDB(dateKey) {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, "readwrite");
+                tx.objectStore(STORE_NAME).delete(dateKey);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function clearAllDB() {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, "readwrite");
+                tx.objectStore(STORE_NAME).clear();
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        // --- MODAL LOGIC ---
+        function openManageModal() {
+            renderManageTable();
+            document.getElementById('manageModal').classList.remove('hidden');
+        }
+
+        function closeManageModal() {
+            document.getElementById('manageModal').classList.add('hidden');
+        }
+
+        function renderManageTable() {
+            const monthly = getMonthlyKeys().reverse();
+            const daily = getDailyKeys().reverse();
+            const allKeys = [...monthly, ...daily];
+            const tbody = document.getElementById('manageDatesTableBody');
+            tbody.innerHTML = '';
+
+            if (allKeys.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No saved datasets.</td></tr>`;
+                return;
+            }
+
+            allKeys.forEach(dateKey => {
+                const rowCount = Math.max(0, (savedDatasets[dateKey]?.length || 1) - 1);
+                const monthlyFlag = isMonthlyKey(dateKey);
+                const badge = monthlyFlag
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">Monthly</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">Daily</span>`;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="py-2.5 px-2 font-semibold text-slate-800">${formatDisplayDate(dateKey)}</td>
+                    <td class="py-2.5 px-2 text-center">${badge}</td>
+                    <td class="py-2.5 px-2 text-center text-slate-500">${rowCount.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-2 text-right space-x-2">
+                        <button onclick="closeManageModal(); openSpecificDate('${dateKey}')" class="text-xs font-semibold text-blue-600 hover:underline">View</button>
+                        <button onclick="removeDate('${dateKey}')" class="text-xs font-semibold text-red-600 hover:underline">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- VIEW MODE (DAILY vs MONTHLY RANGE) ---
+        function setDashboardViewModeUI(mode) {
+            activeViewMode = mode;
+            document.getElementById('viewModeSelect').value = mode;
+            if (mode === 'monthly') {
+                document.getElementById('dailyRangeControls').classList.add('hidden');
+                document.getElementById('monthlyRangeControls').classList.remove('hidden');
+            } else {
+                document.getElementById('monthlyRangeControls').classList.add('hidden');
+                document.getElementById('dailyRangeControls').classList.remove('hidden');
+            }
+        }
+
+        function onViewModeChange() {
+            const mode = document.getElementById('viewModeSelect').value;
+            isCompareEnabled = false;
+            selectedVleKey = 'ALL';
+            document.getElementById('degrowthOnlyChk').checked = false;
+            updateCompareUI();
+
+            if (mode === 'monthly') {
+                const mKeys = getMonthlyKeys();
+                if (mKeys.length === 0) {
+                    alert("Saved Monthly Reports emi levu. Mundhu '+ Add Data' -> 'Overall Monthly Report' lo upload cheyandi.");
+                    document.getElementById('viewModeSelect').value = 'daily';
+                    return;
+                }
+                setDashboardViewModeUI('monthly');
+                document.getElementById('fromMonth').value = mKeys[0].replace('MONTH_', '');
+                document.getElementById('toMonth').value = mKeys[mKeys.length - 1].replace('MONTH_', '');
+                if (updateMonthlyMatchingKeys() && setupMappingUI(true)) {
+                    initializeDashboard();
+                }
+            } else {
+                const dKeys = getDailyKeys();
+                if (dKeys.length === 0) {
+                    alert("Saved Daily Sheets emi levu. Mundhu '+ Add Data' -> 'Date-Wise Upload' lo upload cheyandi.");
+                    document.getElementById('viewModeSelect').value = 'monthly';
+                    return;
+                }
+                setDashboardViewModeUI('daily');
+                document.getElementById('fromDate').value = dKeys[0];
+                document.getElementById('toDate').value = dKeys[dKeys.length - 1];
+                if (updateMatchingKeys() && setupMappingUI(true)) {
+                    initializeDashboard();
+                }
+            }
+        }
+
+        function onDateRangeChange() {
+            setDashboardViewModeUI('daily');
+            if (updateMatchingKeys()) {
+                if (setupMappingUI(true)) {
+                    initializeDashboard();
+                }
+            }
+        }
+
+        function onMonthRangeChange() {
+            setDashboardViewModeUI('monthly');
+            if (updateMonthlyMatchingKeys()) {
+                if (setupMappingUI(true)) {
+                    initializeDashboard();
+                }
+            }
+        }
+
+        function onGenerateReportClick() {
+            if (activeViewMode === 'monthly') {
+                if (!updateMonthlyMatchingKeys()) return;
+            } else {
+                if (!updateMatchingKeys()) return;
+            }
+            generateFilteredReport();
+        }
+
+        function updateMatchingKeys() {
+            let fromVal = document.getElementById('fromDate').value;
+            let toVal = document.getElementById('toDate').value;
+            if (fromVal && toVal && fromVal > toVal) {
+                [fromVal, toVal] = [toVal, fromVal];
+                document.getElementById('fromDate').value = fromVal;
+                document.getElementById('toDate').value = toVal;
+            }
+
+            const allDailyKeys = getDailyKeys();
+            activeMatchingKeys = allDailyKeys.filter(k => {
+                if (fromVal && k < fromVal) return false;
+                if (toVal && k > toVal) return false;
+                return true;
+            });
+
+            if (activeMatchingKeys.length === 0) {
+                alert("Ee From Date - To Date madhya saved Daily sheets emi levu. Monthly reports chudalante View lo 'Monthly View' select cheyandi.");
+                return false;
+            }
+            return true;
+        }
+
+        function updateMonthlyMatchingKeys() {
+            let fromM = document.getElementById('fromMonth').value;
+            let toM = document.getElementById('toMonth').value;
+            if (fromM && toM && fromM > toM) {
+                [fromM, toM] = [toM, fromM];
+                document.getElementById('fromMonth').value = fromM;
+                document.getElementById('toMonth').value = toM;
+            }
+
+            const allMonthlyKeys = getMonthlyKeys();
+            activeMatchingKeys = allMonthlyKeys.filter(k => {
+                const ym = k.replace('MONTH_', '');
+                if (fromM && ym < fromM) return false;
+                if (toM && ym > toM) return false;
+                return true;
+            });
+
+            if (activeMatchingKeys.length === 0) {
+                alert("Ee From Month - To Month madhya saved Monthly reports emi levu. Dayachesi valid months select cheyandi.");
+                return false;
+            }
+            return true;
+        }
+
+        // --- DISTRICT & VLE FILTERING + PROFILE DRILLDOWN ---
+        function findHeaderIndexByKeywords(headers, exactList, containsList, excludeList = []) {
+            const norm = headers.map(h => normalizeHeader(h));
+            for (let t of exactList) {
+                let idx = norm.findIndex(h => !excludeList.some(ex => h.includes(ex)) && h === t);
+                if (idx !== -1) return idx;
+            }
+            for (let t of containsList) {
+                let idx = norm.findIndex(h => !excludeList.some(ex => h.includes(ex)) && h.includes(t));
+                if (idx !== -1) return idx;
+            }
+            return -1;
+        }
+
+        function populateDistrictFilter() {
+            const sampleHeaders = getSampleHeaderRow();
+            const distIdx = findHeaderIndexByKeywords(sampleHeaders, ['district', 'district name'], ['district']);
+            const distDiv = document.getElementById('districtFilterDiv');
+            const sel = document.getElementById('districtFilterSelect');
+
+            if (distIdx === -1) {
+                distDiv.classList.add('hidden');
+                sel.innerHTML = '<option value="ALL">All Districts</option>';
+                return;
+            }
+
+            const prevVal = sel.value || 'ALL';
+            let uniqueDistricts = new Set();
+
+            activeMatchingKeys.forEach(dateKey => {
+                let rows = savedDatasets[dateKey] || [];
+                let headerInfo = getHeaderRowFromSheet(rows);
+                let sDistIdx = resolveSheetColumnIndex(headerInfo.row, distIdx, sampleHeaders);
+                if (sDistIdx < 0) return;
+
+                for (let i = headerInfo.idx + 1; i < rows.length; i++) {
+                    let val = rows[i][sDistIdx];
+                    if (val && val.toString().trim() !== "") {
+                        let clean = val.toString().trim();
+                        let lower = clean.toLowerCase();
+                        if (lower !== 'district' && lower !== 'district name' && !lower.includes('total')) {
+                            uniqueDistricts.add(clean);
+                        }
+                    }
+                }
+            });
+
+            if (uniqueDistricts.size === 0) {
+                distDiv.classList.add('hidden');
+                return;
+            }
+
+            distDiv.classList.remove('hidden');
+            sel.innerHTML = '<option value="ALL">All Districts</option>';
+            Array.from(uniqueDistricts).sort().forEach(d => {
+                let opt = document.createElement('option');
+                opt.value = d;
+                opt.textContent = d;
+                sel.appendChild(opt);
+            });
+
+            sel.value = uniqueDistricts.has(prevVal) ? prevVal : 'ALL';
+        }
+
+        function populateVleFilter() {
+            const sampleHeaders = getSampleHeaderRow();
+            const cscIdx = parseInt(document.getElementById('mapCscId').value);
+            const vleNameIdx = parseInt(document.getElementById('mapVleName').value);
+            const distIdx = findHeaderIndexByKeywords(sampleHeaders, ['district', 'district name'], ['district']);
+            const selectedDistrict = document.getElementById('districtFilterSelect')?.value || 'ALL';
+            const vleDiv = document.getElementById('vleFilterDiv');
+
+            const hasCsc = !isNaN(cscIdx) && cscIdx >= 0;
+            const hasVleName = !isNaN(vleNameIdx) && vleNameIdx >= 0;
+
+            if (!hasCsc && !hasVleName) {
+                vleDiv.classList.add('hidden');
+                selectedVleKey = 'ALL';
+                availableVles = [];
+                return;
+            }
+
+            let vleMap = new Map();
+
+            activeMatchingKeys.forEach(dateKey => {
+                let rows = savedDatasets[dateKey] || [];
+                let headerInfo = getHeaderRowFromSheet(rows);
+                let sCscIdx = hasCsc ? resolveSheetColumnIndex(headerInfo.row, cscIdx, sampleHeaders) : -1;
+                let sVleNameIdx = hasVleName ? resolveSheetColumnIndex(headerInfo.row, vleNameIdx, sampleHeaders) : -1;
+                let sDistIdx = (distIdx !== -1) ? resolveSheetColumnIndex(headerInfo.row, distIdx, sampleHeaders) : -1;
+
+                for (let i = headerInfo.idx + 1; i < rows.length; i++) {
+                    let row = rows[i];
+                    let rowDist = (sDistIdx >= 0 && row[sDistIdx]) ? row[sDistIdx].toString().trim() : "";
+                    if (selectedDistrict !== 'ALL' && sDistIdx >= 0 && rowDist !== selectedDistrict) continue;
+
+                    let cscVal = (sCscIdx >= 0 && row[sCscIdx] !== null && row[sCscIdx] !== undefined) ? row[sCscIdx].toString().trim() : "";
+                    let nameVal = (sVleNameIdx >= 0 && row[sVleNameIdx] !== null && row[sVleNameIdx] !== undefined) ? row[sVleNameIdx].toString().trim() : "";
+                    let key = cscVal || nameVal;
+                    if (!key || key.toLowerCase().includes('total')) continue;
+
+                    if (!vleMap.has(key)) {
+                        let label = (nameVal && cscVal && nameVal.toLowerCase() !== cscVal.toLowerCase())
+                            ? `${nameVal} (${cscVal})`
+                            : (nameVal || cscVal);
+                        vleMap.set(key, { key, cscId: cscVal, vleName: nameVal, label, district: rowDist });
+                    } else if (nameVal && !vleMap.get(key).vleName) {
+                        let existing = vleMap.get(key);
+                        existing.vleName = nameVal;
+                        existing.label = (cscVal && nameVal.toLowerCase() !== cscVal.toLowerCase()) ? `${nameVal} (${cscVal})` : nameVal;
+                    }
+                }
+            });
+
+            availableVles = Array.from(vleMap.values()).sort((a, b) => a.label.localeCompare(b.label));
+
+            if (availableVles.length === 0) {
+                vleDiv.classList.add('hidden');
+                selectedVleKey = 'ALL';
+                return;
+            }
+
+            vleDiv.classList.remove('hidden');
+            if (typeof selectedVleKey === 'string' && selectedVleKey !== 'ALL' && !vleMap.has(selectedVleKey)) {
+                selectedVleKey = 'ALL';
+            }
+
+            updateVleDropdownBtnText();
+            renderVleOptionsList();
+        }
+
+        function toggleVleDropdown() {
+            const menu = document.getElementById('vleDropdownMenu');
+            menu.classList.toggle('hidden');
+            if (!menu.classList.contains('hidden')) {
+                document.getElementById('vleSearchInput').focus();
+                renderVleOptionsList();
+            }
+        }
+
+        function updateVleDropdownBtnText() {
+            const btnText = document.getElementById('vleDropdownBtnText');
+            if (selectedVleKey === 'ALL') {
+                btnText.innerText = availableVles.length > 0 ? `All VLEs (${availableVles.length})` : 'All VLEs';
+            } else if (typeof selectedVleKey === 'object' && selectedVleKey.type === 'name') {
+                btnText.innerText = selectedVleKey.value;
+            } else {
+                const found = availableVles.find(v => v.key === selectedVleKey);
+                btnText.innerText = found ? found.label : selectedVleKey;
+            }
+        }
+
+        function renderVleOptionsList() {
+            const listEl = document.getElementById('vleOptionsList');
+            const query = (document.getElementById('vleSearchInput').value || "").toLowerCase().trim();
+            listEl.innerHTML = '';
+
+            const frag = document.createDocumentFragment();
+
+            const allItem = document.createElement('div');
+            allItem.className = `px-3 py-2 text-sm cursor-pointer font-bold flex items-center justify-between ${selectedVleKey === 'ALL' ? 'bg-amber-100 text-amber-900' : 'hover:bg-amber-50 text-slate-800'}`;
+            allItem.innerHTML = `<span>All VLEs (${availableVles.length})</span>${selectedVleKey === 'ALL' ? '<span>✓</span>' : ''}`;
+            allItem.onclick = () => selectVleOption('ALL');
+            frag.appendChild(allItem);
+
+            let filtered = query
+                ? availableVles.filter(v => v.label.toLowerCase().includes(query) || v.cscId.toLowerCase().includes(query))
+                : availableVles;
+
+            if (filtered.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = "px-3 py-4 text-xs text-center text-gray-500";
+                empty.innerText = "No matching VLE found.";
+                frag.appendChild(empty);
+            } else {
+                filtered.forEach(v => {
+                    const item = document.createElement('div');
+                    const isSelected = (selectedVleKey === v.key);
+                    item.className = `px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center justify-between ${isSelected ? 'bg-amber-100 text-amber-900 font-bold' : 'hover:bg-amber-50 text-gray-700'}`;
+                    item.innerHTML = `<span class="truncate pr-2" title="${v.label}">${v.label}</span>${isSelected ? '<span class="font-bold">✓</span>' : ''}`;
+                    item.onclick = () => selectVleOption(v.key);
+                    frag.appendChild(item);
+                });
+            }
+
+            listEl.appendChild(frag);
+        }
+
+        function selectVleOption(vleKey) {
+            selectedVleKey = vleKey;
+            document.getElementById('vleDropdownMenu').classList.add('hidden');
+            updateVleDropdownBtnText();
+            refreshChecklistOptions();
+            generateFilteredReport();
+        }
+
+        function selectVleRowDrilldown(vleName) {
+            selectedVleKey = { type: 'name', value: vleName };
+            updateVleDropdownBtnText();
+            refreshChecklistOptions();
+            generateFilteredReport();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function clearVleSelection() {
+            selectedVleKey = 'ALL';
+            updateVleDropdownBtnText();
+            refreshChecklistOptions();
+            generateFilteredReport();
+        }
+
+        function onDistrictFilterChange() {
+            populateVleFilter();
+            refreshChecklistOptions();
+            generateFilteredReport();
+        }
+
+        function selectDistrictDrilldown(districtName) {
+            const sel = document.getElementById('districtFilterSelect');
+            if (sel) {
+                sel.value = districtName;
+                populateVleFilter();
+                refreshChecklistOptions();
+                generateFilteredReport();
+            }
+        }
+
+        function matchesSelectedVle(row, sCscIdx, sVleNameIdx, sGroupIdx, isVleReportMode) {
+            if (selectedVleKey === 'ALL') return true;
+            let rCsc = (sCscIdx >= 0 && row[sCscIdx] !== null && row[sCscIdx] !== undefined) ? row[sCscIdx].toString().trim() : "";
+            let rName = (sVleNameIdx >= 0 && row[sVleNameIdx] !== null && row[sVleNameIdx] !== undefined) ? row[sVleNameIdx].toString().trim() : "";
+            let rGroup = (sGroupIdx >= 0 && row[sGroupIdx] !== null && row[sGroupIdx] !== undefined) ? row[sGroupIdx].toString().trim() : "";
+
+            if (typeof selectedVleKey === 'object' && selectedVleKey.type === 'name') {
+                const target = selectedVleKey.value;
+                return (rName === target) || (isVleReportMode && rGroup === target) || (rCsc === target);
+            }
+            let rKey = rCsc || rName;
+            return rKey === selectedVleKey;
+        }
+
+        function refreshChecklistOptions() {
+            const sampleHeaders = getSampleHeaderRow();
+            let groupIdx = parseInt(document.getElementById('mapGroup').value);
+            if (isNaN(groupIdx)) return;
+
+            let currentReportType = document.querySelector('input[name="reportType"]:checked').value;
+            const selectedGroupHeaderNorm = normalizeHeader(sampleHeaders[groupIdx] || "");
+            const isManualVleCol = selectedGroupHeaderNorm.includes('vlename') || (selectedGroupHeaderNorm.includes('vle') && selectedGroupHeaderNorm.includes('name'));
+            const isVleReportMode = (currentReportType === 'VLE' || isManualVleCol);
+
+            const distSelectEl = document.getElementById('districtFilterSelect');
+            const selectedDistrict = (distSelectEl && distSelectEl.value) ? distSelectEl.value : 'ALL';
+            const sampleDistIdx = findHeaderIndexByKeywords(sampleHeaders, ['district', 'district name'], ['district']);
+            const sampleServiceIdx = findHeaderIndexByKeywords(sampleHeaders, ['service group', 'service', 'service name', 'group'], ['service', 'group']);
+
+            const isVleDrilldown = (selectedVleKey !== 'ALL');
+            const isDistrictDrilldown = (!isVleDrilldown && currentReportType === 'District' && selectedDistrict !== 'ALL' && sampleServiceIdx !== -1);
+            const useServiceCol = (isVleDrilldown || isDistrictDrilldown) && (sampleServiceIdx !== -1);
+
+            const cscIdx = parseInt(document.getElementById('mapCscId').value);
+            const vleNameIdx = parseInt(document.getElementById('mapVleName').value);
+            const hasCsc = !isNaN(cscIdx) && cscIdx >= 0;
+            const hasVleName = !isNaN(vleNameIdx) && vleNameIdx >= 0;
+
+            let uniqueItems = new Set();
+
+            activeMatchingKeys.forEach(dateKey => {
+                let rows = savedDatasets[dateKey] || [];
+                let headerInfo = getHeaderRowFromSheet(rows);
+                let sGroupIdx = resolveSheetColumnIndex(headerInfo.row, groupIdx, sampleHeaders);
+                let targetColIdx = useServiceCol
+                    ? resolveSheetColumnIndex(headerInfo.row, sampleServiceIdx, sampleHeaders)
+                    : sGroupIdx;
+                let sDistIdx = (sampleDistIdx !== -1) ? resolveSheetColumnIndex(headerInfo.row, sampleDistIdx, sampleHeaders) : -1;
+                let sCscIdx = hasCsc ? resolveSheetColumnIndex(headerInfo.row, cscIdx, sampleHeaders) : -1;
+                let sVleNameIdx = hasVleName ? resolveSheetColumnIndex(headerInfo.row, vleNameIdx, sampleHeaders) : -1;
+
+                for (let i = headerInfo.idx + 1; i < rows.length; i++) {
+                    let row = rows[i];
+
+                    if (selectedDistrict !== 'ALL' && sDistIdx >= 0) {
+                        if ((row[sDistIdx] || "").toString().trim() !== selectedDistrict) continue;
+                    }
+
+                    if (isVleDrilldown && !matchesSelectedVle(row, sCscIdx, sVleNameIdx, sGroupIdx, isVleReportMode)) {
+                        continue;
+                    }
+
+                    let val = row[targetColIdx];
+                    if (val && val.toString().trim() !== "") {
+                        let lowerVal = val.toString().toLowerCase().trim();
+                        if (lowerVal !== "district" && lowerVal !== "district name" && lowerVal !== "service" && lowerVal !== "service name" && lowerVal !== "group" && !lowerVal.includes("total")) {
+                            uniqueItems.add(val.toString().trim());
+                        }
+                    }
+                }
+            });
+
+            let sortedItems = Array.from(uniqueItems).sort();
+            const optionsList = document.getElementById('optionsList');
+            optionsList.innerHTML = '';
+
+            const frag = document.createDocumentFragment();
+            sortedItems.forEach((item, idx) => {
+                let div = document.createElement('div');
+                div.className = 'option-item p-2 hover:bg-blue-50 flex items-center border-b border-gray-100 transition-colors';
+                div.innerHTML = `
+                    <input type="checkbox" id="chk_${idx}" value="${item}" onchange="updateSelectAllState()" class="option-checkbox w-4 h-4 text-blue-600 border-gray-300 rounded cursor-pointer" checked>
+                    <label for="chk_${idx}" class="ml-2 w-full text-sm text-gray-700 cursor-pointer select-none">${item}</label>
+                `;
+                frag.appendChild(div);
+            });
+            optionsList.appendChild(frag);
+
+            document.getElementById('selectAllCheckbox').checked = true;
+            updateDropdownBtnText();
+        }
+
+        // --- MANUAL COMPARE / DEGROWTH TOGGLE ---
+        function toggleCompareMode() {
+            const keys = (activeViewMode === 'monthly') ? getMonthlyKeys() : getDailyKeys();
+            if (!isCompareEnabled && keys.length < 2) {
+                alert(`Compare / Degrowth chudadaniki kanisam 2 different ${activeViewMode === 'monthly' ? 'months' : 'daily dates'} upload chesi undali.`);
+                return;
+            }
+
+            isCompareEnabled = !isCompareEnabled;
+            updateCompareUI();
+
+            if (isCompareEnabled) {
+                if (activeMatchingKeys.length < 2) {
+                    if (activeViewMode === 'monthly') {
+                        document.getElementById('fromMonth').value = keys[0].replace('MONTH_', '');
+                        document.getElementById('toMonth').value = keys[keys.length - 1].replace('MONTH_', '');
+                        if (updateMonthlyMatchingKeys()) initializeDashboard();
+                    } else {
+                        document.getElementById('fromDate').value = keys[0];
+                        document.getElementById('toDate').value = keys[keys.length - 1];
+                        if (updateMatchingKeys()) initializeDashboard();
+                    }
+                } else {
+                    generateFilteredReport();
+                }
+            } else {
+                document.getElementById('degrowthOnlyChk').checked = false;
+                generateFilteredReport();
+            }
+        }
+
+        function updateCompareUI() {
+            const btn = document.getElementById('toggleCompareBtn');
+            const degrowthLabel = document.getElementById('degrowthToggleLabel');
+
+            if (isCompareEnabled) {
+                btn.className = "px-3 py-1.5 rounded-md border border-blue-600 bg-blue-600 text-white text-sm font-semibold shadow-sm transition-all flex items-center gap-1.5";
+                btn.innerHTML = `<span>✕ Hide Degrowth</span>`;
+                degrowthLabel.classList.remove('hidden');
+            } else {
+                btn.className = "px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold shadow-sm transition-all flex items-center gap-1.5";
+                btn.innerHTML = `<span>Compare / Degrowth</span>`;
+                degrowthLabel.classList.add('hidden');
+            }
+        }
+
+        // --- DROPDOWN FILTER LOGIC ---
+        function toggleDropdown() {
+            document.getElementById('dropdownMenu').classList.toggle('hidden');
+        }
+
+        window.onclick = function(event) {
+            if (!event.target.closest('#topFilterDiv')) {
+                document.getElementById('dropdownMenu').classList.add('hidden');
+                updateDropdownBtnText();
+            }
+            if (!event.target.closest('#vleFilterDiv')) {
+                document.getElementById('vleDropdownMenu').classList.add('hidden');
+            }
+            if (event.target.id === 'manageModal') {
+                closeManageModal();
+            }
+        }
+
+        function filterOptions() {
+            let input = document.getElementById('searchInput').value.toLowerCase();
+            document.querySelectorAll('.option-item').forEach(item => {
+                let label = item.querySelector('label').innerText.toLowerCase();
+                item.style.display = label.includes(input) ? 'flex' : 'none';
+            });
+        }
+
+        function toggleSelectAll() {
+            let isChecked = document.getElementById('selectAllCheckbox').checked;
+            document.querySelectorAll('.option-checkbox').forEach(item => {
+                if (item.closest('.option-item').style.display !== 'none') item.checked = isChecked;
+            });
+            updateDropdownBtnText();
+        }
+        
+        function updateSelectAllState() {
+            let visibleCheckboxes = Array.from(document.querySelectorAll('.option-checkbox')).filter(chk => chk.closest('.option-item').style.display !== 'none');
+            document.getElementById('selectAllCheckbox').checked = visibleCheckboxes.length > 0 && visibleCheckboxes.every(chk => chk.checked);
+            updateDropdownBtnText();
+        }
+
+        function updateDropdownBtnText() {
+            let checkedBoxes = document.querySelectorAll('.option-checkbox:checked');
+            let totalBoxes = document.querySelectorAll('.option-checkbox');
+            let type = document.querySelector('input[name="reportType"]:checked').value;
+            const distSelectEl = document.getElementById('districtFilterSelect');
+            const selectedDistrict = (distSelectEl && distSelectEl.value) ? distSelectEl.value : 'ALL';
+            const isDrilldown = (selectedVleKey !== 'ALL' || (type === 'District' && selectedDistrict !== 'ALL'));
+            let entityName = 'Services';
+            if (type === 'District' && !isDrilldown) entityName = 'Districts';
+            else if (type === 'VLE' && !isDrilldown) entityName = 'VLEs';
+            
+            let btnText = "Select " + entityName;
+            if(checkedBoxes.length === 0) btnText = "None Selected";
+            else if(checkedBoxes.length === totalBoxes.length) btnText = "All " + entityName;
+            else if(checkedBoxes.length === 1) btnText = checkedBoxes[0].value.substring(0, 18) + "...";
+            else btnText = `${checkedBoxes.length} Selected`;
+            
+            document.getElementById('dropdownBtnText').innerText = btnText;
+        }
+
+        // --- INIT ---
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadSavedLogos();
+
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            document.getElementById('uploadDate').value = `${yyyy}-${mm}-${dd}`;
+            document.getElementById('uploadMonth').value = `${yyyy}-${mm}`;
+
+            try {
+                savedDatasets = await loadAllDatasetsFromDB();
+                renderSavedDatesUI();
+            } catch (e) {
+                console.error("DB load error:", e);
+            }
+        });
+
+        function formatDisplayDate(dateKey) {
+            if (isMonthlyKey(dateKey)) {
+                const ym = dateKey.replace('MONTH_', '');
+                if (/^\d{4}-\d{2}$/.test(ym)) {
+                    const dt = new Date(ym + "-01T00:00:00");
+                    return dt.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+                }
+                return ym;
+            }
+            if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+                const dt = new Date(dateKey + "T00:00:00");
+                return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            }
+            return dateKey;
+        }
+
+        function renderSavedDatesUI() {
+            const dailyKeys = getDailyKeys();
+            const monthlyKeys = getMonthlyKeys();
+            const container = document.getElementById('savedDatesContainer');
+
+            if (dailyKeys.length === 0 && monthlyKeys.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+
+            let parts = [];
+            if (dailyKeys.length > 0) parts.push(`${dailyKeys.length} Daily ${dailyKeys.length === 1 ? 'Sheet' : 'Sheets'}`);
+            if (monthlyKeys.length > 0) parts.push(`${monthlyKeys.length} Monthly ${monthlyKeys.length === 1 ? 'Report' : 'Reports'}`);
+            document.getElementById('savedCountTitle').innerText = parts.join(' • ') + ' Ready';
+
+            let subParts = [];
+            if (dailyKeys.length === 1) subParts.push(`Daily: ${formatDisplayDate(dailyKeys[0])}`);
+            else if (dailyKeys.length > 1) subParts.push(`Daily: ${formatDisplayDate(dailyKeys[0])} – ${formatDisplayDate(dailyKeys[dailyKeys.length - 1])}`);
+            if (monthlyKeys.length > 0) subParts.push(`Monthly: ${monthlyKeys.map(k => formatDisplayDate(k)).join(', ')}`);
+            document.getElementById('savedRangeSubtitle').innerText = subParts.join(' | ');
+        }
+
+        async function removeDate(dateKey) {
+            if (!confirm(`Delete saved data for ${formatDisplayDate(dateKey)}?`)) return;
+            await deleteDatasetFromDB(dateKey);
+            delete savedDatasets[dateKey];
+            renderSavedDatesUI();
+            renderManageTable();
+            if (Object.keys(savedDatasets).length === 0) closeManageModal();
+        }
+
+        async function clearAllDates() {
+            if (!confirm("Delete ALL saved daily & monthly datasets?")) return;
+            await clearAllDB();
+            savedDatasets = {};
+            renderSavedDatesUI();
+            closeManageModal();
+        }
+
+        function showUploadSection() {
+            document.getElementById('uploadSection').classList.remove('hidden');
+            document.getElementById('downloadArea').classList.add('hidden');
+            document.getElementById('mappingSection').classList.add('hidden');
+            document.getElementById('topControlsBar').classList.add('hidden');
+            document.getElementById('activeRevColBadge').classList.add('hidden');
+            document.getElementById('addMoreBtn').classList.add('hidden');
+            document.getElementById('editBtn').classList.add('hidden');
+            document.getElementById('downloadBtn').classList.add('hidden');
+            document.getElementById('downloadPdfBtn').classList.add('hidden');
+            renderSavedDatesUI();
+        }
+
+        // --- MONTHLY REPORT UPLOAD HANDLER ---
+        async function handleMonthlyFileUpload(e) {
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+
+            const monthVal = document.getElementById('uploadMonth').value;
+            if (!monthVal) {
+                alert("Please select a Report Month first.");
+                e.target.value = '';
+                return;
+            }
+
+            const monthKey = `MONTH_${monthVal}`;
+            const labelEl = document.getElementById('monthlyUploadLabel');
+            const originalText = "Upload Overall Monthly Report";
+            labelEl.innerText = "Processing Monthly Report, please wait...";
+
+            let batchMerged = {};
+
+            try {
+                for (let i = 0; i < files.length; i++) {
+                    let file = files[i];
+                    let filename = file.name.toLowerCase();
+
+                    if (filename.endsWith('.zip') || file.type.includes('zip')) {
+                        if (typeof JSZip === 'undefined') throw new Error("JSZip Library failed to load.");
+                        let zip = await JSZip.loadAsync(file);
+                        for (let relativePath in zip.files) {
+                            let zipEntry = zip.files[relativePath];
+                            if (!zipEntry.dir && (relativePath.endsWith('.xlsx') || relativePath.endsWith('.csv') || relativePath.endsWith('.xls'))) {
+                                let arrayBuffer = await zipEntry.async("arraybuffer");
+                                collectWorkbookSheets(arrayBuffer, monthKey, batchMerged, true);
+                            }
+                        }
+                    } else if (filename.endsWith('.xlsx') || filename.endsWith('.csv') || filename.endsWith('.xls')) {
+                        let arrayBuffer = await readFileAsArrayBuffer(file);
+                        collectWorkbookSheets(arrayBuffer, monthKey, batchMerged, true);
+                    }
+                }
+
+                labelEl.innerText = originalText;
+                e.target.value = '';
+
+                if (!batchMerged[monthKey] || batchMerged[monthKey].length < 2) {
+                    alert("No valid data found in the uploaded monthly file(s)!");
+                    return;
+                }
+
+                savedDatasets[monthKey] = batchMerged[monthKey];
+                await saveDatasetToDB(monthKey, batchMerged[monthKey]);
+
+                renderSavedDatesUI();
+                openSpecificDate(monthKey);
+
+            } catch (err) {
+                console.error(err);
+                alert("Error reading monthly file:\n\n" + err.message);
+                labelEl.innerText = originalText;
+                e.target.value = '';
+            }
+        }
+
+        // --- DAILY MULTI-FILE UPLOAD & QUEUE ---
+        const readFileAsArrayBuffer = (file) => {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsArrayBuffer(file);
+            });
+        };
+
+        function extractDateFromName(name, fallbackDate) {
+            let m1 = name.match(/(\d{4})[-_](\d{2})[-_](\d{2})/);
+            if (m1) return `${m1[1]}-${m1[2]}-${m1[3]}`;
+            let m2 = name.match(/(\d{2})[-_](\d{2})[-_](\d{4})/);
+            if (m2) return `${m2[3]}-${m2[2]}-${m2[1]}`;
+            const months = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
+            let m3 = name.match(/(\d{1,2})[-_\s]?([a-zA-Z]{3})[-_\s]?(\d{4})/);
+            if (m3 && months[m3[2].toLowerCase()]) {
+                return `${m3[3]}-${months[m3[2].toLowerCase()]}-${m3[1].padStart(2, '0')}`;
+            }
+            return fallbackDate;
+        }
+
+        function handleFileSelection(e) {
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+
+            let defaultDate = document.getElementById('uploadDate').value || new Date().toISOString().split('T')[0];
+
+            if (files.length === 1) {
+                pendingFileQueue = [{ file: files[0], assignedDate: extractDateFromName(files[0].name, defaultDate) }];
+                e.target.value = '';
+                processMultiFileQueue();
+                return;
+            }
+
+            files.forEach(file => {
+                pendingFileQueue.push({
+                    file,
+                    assignedDate: extractDateFromName(file.name, defaultDate)
+                });
+            });
+            e.target.value = '';
+            renderMultiFileQueue();
+        }
+
+        function renderMultiFileQueue() {
+            const panel = document.getElementById('multiFileQueuePanel');
+            const listEl = document.getElementById('multiFileQueueList');
+            const titleEl = document.getElementById('queueCountTitle');
+
+            if (pendingFileQueue.length === 0) {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            panel.classList.remove('hidden');
+            titleEl.innerText = `${pendingFileQueue.length} Files Ready to Upload`;
+            listEl.innerHTML = '';
+
+            pendingFileQueue.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = "px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50";
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-xs font-bold text-slate-400 w-5">${idx + 1}.</span>
+                        <span class="text-sm font-semibold text-slate-800 truncate" title="${item.file.name}">${item.file.name}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="date" value="${item.assignedDate}" onchange="updateQueueDate(${idx}, this.value)" class="text-xs font-semibold text-slate-800 border border-slate-300 rounded px-2 py-1 bg-white focus:outline-none focus:border-blue-500">
+                        <button onclick="removeFromQueue(${idx})" class="text-red-500 hover:text-red-700 font-bold text-base px-1" title="Remove">&times;</button>
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        function updateQueueDate(idx, newDate) {
+            if (pendingFileQueue[idx]) pendingFileQueue[idx].assignedDate = newDate;
+        }
+
+        function removeFromQueue(idx) {
+            pendingFileQueue.splice(idx, 1);
+            renderMultiFileQueue();
+        }
+
+        function clearFileQueue() {
+            pendingFileQueue = [];
+            renderMultiFileQueue();
+        }
+
+        async function processMultiFileQueue() {
+            if (pendingFileQueue.length === 0) return;
+
+            let uploadLabel = document.getElementById('uploadLabel');
+            let originalLabel = "Upload Date-Wise Excel, CSV or ZIP";
+            let queueBtn = document.getElementById('processQueueBtn');
+            uploadLabel.innerText = `Processing ${pendingFileQueue.length} file(s), please wait...`;
+            if (queueBtn) queueBtn.disabled = true;
+
+            let uploadedKeys = new Set();
+            let batchMerged = {};
+
+            try {
+                for (let i = 0; i < pendingFileQueue.length; i++) {
+                    let { file, assignedDate } = pendingFileQueue[i];
+                    let filename = file.name.toLowerCase();
+
+                    if (filename.endsWith('.zip') || file.type.includes('zip')) {
+                        if (typeof JSZip === 'undefined') throw new Error("JSZip Library failed to load.");
+                        let zip = await JSZip.loadAsync(file);
+                        for (let relativePath in zip.files) {
+                            let zipEntry = zip.files[relativePath];
+                            if (!zipEntry.dir && (relativePath.endsWith('.xlsx') || relativePath.endsWith('.csv') || relativePath.endsWith('.xls'))) {
+                                let arrayBuffer = await zipEntry.async("arraybuffer");
+                                let detectedDate = extractDateFromName(relativePath, assignedDate);
+                                collectWorkbookSheets(arrayBuffer, detectedDate, batchMerged, false);
+                            }
+                        }
+                    } else if (filename.endsWith('.xlsx') || filename.endsWith('.csv') || filename.endsWith('.xls')) {
+                        let arrayBuffer = await readFileAsArrayBuffer(file);
+                        collectWorkbookSheets(arrayBuffer, assignedDate, batchMerged, false);
+                    }
+                }
+
+                for (let dateKey of Object.keys(batchMerged)) {
+                    savedDatasets[dateKey] = batchMerged[dateKey];
+                    await saveDatasetToDB(dateKey, batchMerged[dateKey]);
+                    uploadedKeys.add(dateKey);
+                }
+
+                pendingFileQueue = [];
+                renderMultiFileQueue();
+                uploadLabel.innerText = originalLabel;
+                if (queueBtn) queueBtn.disabled = false;
+
+                if (uploadedKeys.size === 0) {
+                    alert("No valid data found in the uploaded file(s)!");
+                    return;
+                }
+
+                renderSavedDatesUI();
+
+                const sortedUploaded = Array.from(uploadedKeys).sort();
+                isCompareEnabled = false;
+                selectedVleKey = 'ALL';
+                document.getElementById('degrowthOnlyChk').checked = false;
+                updateCompareUI();
+                setDashboardViewModeUI('daily');
+                document.getElementById('fromDate').value = sortedUploaded[0];
+                document.getElementById('toDate').value = sortedUploaded[sortedUploaded.length - 1];
+                if (updateMatchingKeys() && setupMappingUI(true)) {
+                    initializeDashboard();
+                }
+
+            } catch (err) {
+                console.error(err);
+                alert("Error reading files:\n\n" + err.message);
+                uploadLabel.innerText = originalLabel;
+                if (queueBtn) queueBtn.disabled = false;
+            }
+        }
+
+        function collectWorkbookSheets(buffer, defaultDateKey, targetBatch, forceSingleKey = false) {
+            const workbook = XLSX.read(buffer, { type: 'array' });
+            for (let s = 0; s < workbook.SheetNames.length; s++) {
+                let sheetName = workbook.SheetNames[s];
+                let worksheet = workbook.Sheets[sheetName];
+                let sheetData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+                if (sheetData.length < 2) continue;
+
+                let dateKey = (!forceSingleKey && workbook.SheetNames.length > 1)
+                    ? extractDateFromName(sheetName, sheetName)
+                    : defaultDateKey;
+
+                if (!targetBatch[dateKey]) {
+                    targetBatch[dateKey] = sheetData;
+                } else {
+                    let hdr = getHeaderRowFromSheet(sheetData);
+                    let startIdx = hdr.idx >= 0 ? hdr.idx + 1 : 1;
+                    targetBatch[dateKey] = targetBatch[dateKey].concat(sheetData.slice(startIdx));
+                }
+            }
+        }
+
+        function openDashboardFromSaved() {
+            const dailyKeys = getDailyKeys();
+            const monthlyKeys = getMonthlyKeys();
+            if (dailyKeys.length > 0) {
+                openSpecificDate(dailyKeys[dailyKeys.length - 1]);
+            } else if (monthlyKeys.length > 0) {
+                openSpecificDate(monthlyKeys[monthlyKeys.length - 1]);
+            }
+        }
+
+        function openSpecificDate(dateKey) {
+            isCompareEnabled = false;
+            selectedVleKey = 'ALL';
+            document.getElementById('degrowthOnlyChk').checked = false;
+            updateCompareUI();
+
+            if (isMonthlyKey(dateKey)) {
+                setDashboardViewModeUI('monthly');
+                const ym = dateKey.replace('MONTH_', '');
+                document.getElementById('fromMonth').value = ym;
+                document.getElementById('toMonth').value = ym;
+                activeMatchingKeys = [dateKey];
+            } else {
+                setDashboardViewModeUI('daily');
+                document.getElementById('fromDate').value = dateKey;
+                document.getElementById('toDate').value = dateKey;
+                activeMatchingKeys = [dateKey];
+            }
+
+            if (setupMappingUI(true)) {
+                initializeDashboard();
+            }
+        }
+
+        // --- SMART COLUMN DETECTION & MAPPING ---
+        function getHeaderRowFromSheet(sheetRows) {
+            if (!sheetRows || sheetRows.length === 0) return { idx: -1, row: [] };
+            for(let i = 0; i < Math.min(50, sheetRows.length); i++) {
+                let row = sheetRows[i];
+                if(row && Array.isArray(row)) {
+                    let nonEmptyCols = row.filter(c => c !== null && c !== undefined && c.toString().trim() !== "");
+                    if(nonEmptyCols.length >= 3) return { idx: i, row };
+                }
+            }
+            return { idx: -1, row: [] };
+        }
+
+        function getSampleHeaderRow() {
+            if (activeMatchingKeys.length === 0) return [];
+            return getHeaderRowFromSheet(savedDatasets[activeMatchingKeys[0]]).row;
+        }
+
+        function normalizeHeader(h) {
+            return (h || "").toString().toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+
+        function stripDateFromHeader(h) {
+            return normalizeHeader(h)
+                .replace(/\b\d{4}\s\d{2}\s\d{2}\b/g, '')
+                .replace(/\b\d{2}\s\d{2}\s\d{4}\b/g, '')
+                .replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s*\d{2,4}\b/g, '')
+                .replace(/\b\d{2,4}\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function autoSelectPriority(elementId, exactList, containsList, excludeList = []) {
+            const headers = getSampleHeaderRow();
+            if (headers.length === 0) return false;
+
+            const normalizedHeaders = headers.map(h => normalizeHeader(h));
+            const dateStrippedHeaders = headers.map(h => stripDateFromHeader(h));
+
+            for (let target of exactList) {
+                let idx = normalizedHeaders.findIndex((h, i) => {
+                    if (excludeList.some(ex => h.includes(ex))) return false;
+                    return h === target || dateStrippedHeaders[i] === target;
+                });
+                if (idx !== -1) {
+                    document.getElementById(elementId).value = idx;
+                    return true;
+                }
+            }
+
+            for (let target of containsList) {
+                const regex = new RegExp(`\\b${target}\\b`);
+                let idx = normalizedHeaders.findIndex(h => {
+                    if (excludeList.some(ex => h.includes(ex))) return false;
+                    return regex.test(h);
+                });
+                if (idx !== -1) {
+                    document.getElementById(elementId).value = idx;
+                    return true;
+                }
+            }
+
+            for (let target of containsList) {
+                let idx = normalizedHeaders.findIndex(h => {
+                    if (excludeList.some(ex => h.includes(ex))) return false;
+                    return h.includes(target);
+                });
+                if (idx !== -1) {
+                    document.getElementById(elementId).value = idx;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function saveManualMapping() {
+            const headers = getSampleHeaderRow();
+            ['mapGroup', 'mapProduct', 'mapCscId', 'mapVleName', 'mapTxn', 'mapAmt', 'mapRev'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const val = parseInt(el.value);
+                if ((id === 'mapCscId' || id === 'mapVleName') && val === -1) {
+                    manualColumnPrefs[id] = "__NONE__";
+                } else if (!isNaN(val) && headers[val] !== undefined) {
+                    manualColumnPrefs[id] = stripDateFromHeader(headers[val]) || normalizeHeader(headers[val]);
+                }
+            });
+        }
+
+        function restoreManualPref(elementId, headers) {
+            const pref = manualColumnPrefs[elementId];
+            if (!pref) return false;
+            if ((elementId === 'mapCscId' || elementId === 'mapVleName') && pref === "__NONE__") {
+                document.getElementById(elementId).value = "-1";
+                return true;
+            }
+            const idx = headers.findIndex(h => {
+                const norm = normalizeHeader(h);
+                const stripped = stripDateFromHeader(h);
+                return norm === pref || stripped === pref;
+            });
+            if (idx !== -1) {
+                document.getElementById(elementId).value = idx;
+                return true;
+            }
+            return false;
+        }
+
+        function updateGroupLabel() {
+            let type = document.querySelector('input[name="reportType"]:checked').value;
+            let groupLabel = document.getElementById('groupLabel');
+            let productDiv = document.getElementById('productColDiv');
+            let productLabel = document.getElementById('productLabel');
+            
+            if(type === 'District') {
+                groupLabel.innerText = "District Column";
+                productDiv.classList.add('hidden');
+                autoSelectPriority('mapGroup', ['district', 'district name'], ['district']);
+            } 
+            else if(type === 'Service') {
+                groupLabel.innerText = "Service Name Column"; 
+                productDiv.classList.add('hidden');
+                autoSelectPriority('mapGroup', ['service group', 'group', 'service'], ['service group', 'group', 'service']); 
+            } 
+            else if(type === 'Service & Product') {
+                groupLabel.innerText = "Service Name Column"; 
+                productLabel.innerText = "Product Name Column";
+                productDiv.classList.remove('hidden');
+                autoSelectPriority('mapGroup', ['service group', 'group'], ['service group', 'group', 'service']);
+                autoSelectPriority('mapProduct', ['service name', 'product name', 'product'], ['service name', 'product', 'service']);
+            }
+            else if(type === 'VLE') {
+                groupLabel.innerText = "VLE Name Column";
+                productDiv.classList.add('hidden');
+                autoSelectPriority(
+                    'mapGroup',
+                    ['vle name', 'vlename', 'operator name', 'entrepreneur name'],
+                    ['vle name', 'vlename', 'operator name', 'entrepreneur'],
+                    ['district', 'service', 'product', 'group', 'state', 'id']
+                );
+            }
+        }
+
+        function setupMappingUI(preserveManual = false) {
+            const headers = getSampleHeaderRow();
+            if(headers.length === 0) {
+                alert("Could not detect valid columns in the selected sheet.");
+                return false;
+            }
+
+            const dropdowns = ['mapGroup', 'mapProduct', 'mapCscId', 'mapVleName', 'mapTxn', 'mapAmt', 'mapRev'];
+            dropdowns.forEach(id => {
+                const selectEl = document.getElementById(id);
+                if(selectEl) {
+                    selectEl.innerHTML = '';
+                    if (id === 'mapCscId') {
+                        let noneOpt = document.createElement('option');
+                        noneOpt.value = "-1";
+                        noneOpt.textContent = "-- Row Count (No CSC ID Col) --";
+                        selectEl.appendChild(noneOpt);
+                    }
+                    if (id === 'mapVleName') {
+                        let noneOpt = document.createElement('option');
+                        noneOpt.value = "-1";
+                        noneOpt.textContent = "-- None / Use CSC ID --";
+                        selectEl.appendChild(noneOpt);
+                    }
+                    headers.forEach((headerText, idx) => {
+                        let opt = document.createElement('option');
+                        opt.value = idx;
+                        opt.textContent = `[Col ${idx + 1}] ${(headerText || `Column ${idx + 1}`).toString().substring(0, 45)}`;
+                        selectEl.appendChild(opt);
+                    });
+                }
+            });
+
+            updateGroupLabel();
+
+            if (!preserveManual || !restoreManualPref('mapCscId', headers)) {
+                autoSelectPriority('mapCscId', ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+            }
+            if (!preserveManual || !restoreManualPref('mapVleName', headers)) {
+                autoSelectPriority(
+                    'mapVleName',
+                    ['vle name', 'vlename', 'operator name', 'entrepreneur name', 'name'],
+                    ['vle name', 'vlename', 'operator name', 'entrepreneur'],
+                    ['district', 'service', 'product', 'group', 'state', 'mandal', 'block', 'village', 'id']
+                );
+            }
+            if (!preserveManual || !restoreManualPref('mapTxn', headers)) {
+                autoSelectPriority(
+                    'mapTxn',
+                    ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'],
+                    ['txn count', 'transaction count', 'transactions', 'txns', 'txn', 'count'],
+                    ['amount', 'amt', 'revenue', 'rev']
+                );
+            }
+            if (!preserveManual || !restoreManualPref('mapAmt', headers)) {
+                autoSelectPriority(
+                    'mapAmt',
+                    ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume', 'vol'],
+                    ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume', 'vol'],
+                    ['revenue', 'rev', 'commission']
+                );
+            }
+            if (!preserveManual || !restoreManualPref('mapRev', headers)) {
+                autoSelectPriority(
+                    'mapRev',
+                    ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'spv revenue', 'rev'],
+                    ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev', 'commission'],
+                    ['reversal', 'reverse', 'previous', 'prev']
+                );
+            }
+            if (preserveManual) {
+                restoreManualPref('mapGroup', headers);
+                restoreManualPref('mapProduct', headers);
+            }
+            return true;
+        }
+
+        function resolveSheetColumnIndex(sheetHeaders, selectedIdx, sampleHeaders) {
+            if (isNaN(selectedIdx) || selectedIdx < 0) return -1;
+            const targetNorm = normalizeHeader(sampleHeaders[selectedIdx]);
+            const targetStripped = stripDateFromHeader(sampleHeaders[selectedIdx]);
+
+            if (targetNorm) {
+                const exactMatch = sheetHeaders.findIndex(h => normalizeHeader(h) === targetNorm);
+                if (exactMatch !== -1) return exactMatch;
+            }
+            if (targetStripped) {
+                const strippedMatch = sheetHeaders.findIndex(h => stripDateFromHeader(h) === targetStripped);
+                if (strippedMatch !== -1) return strippedMatch;
+            }
+            return selectedIdx;
+        }
+
+        function initializeDashboard() {
+            let groupIdx = parseInt(document.getElementById('mapGroup').value);
+            if(isNaN(groupIdx)) return;
+
+            populateDistrictFilter();
+            populateVleFilter();
+            refreshChecklistOptions();
+
+            document.getElementById('mappingSection').classList.add('hidden');
+            document.getElementById('uploadSection').classList.add('hidden'); 
+            
+            document.getElementById('downloadArea').classList.remove('hidden');
+            document.getElementById('topControlsBar').classList.remove('hidden');
+            document.getElementById('activeRevColBadge').classList.remove('hidden');
+            document.getElementById('addMoreBtn').classList.remove('hidden');
+            document.getElementById('downloadBtn').classList.remove('hidden');
+            document.getElementById('downloadPdfBtn').classList.remove('hidden');
+            document.getElementById('editBtn').classList.remove('hidden');
+
+            generateFilteredReport();
+        }
+
+        function editReport() {
+            document.getElementById('downloadArea').classList.add('hidden');
+            document.getElementById('topControlsBar').classList.add('hidden');
+            document.getElementById('activeRevColBadge').classList.add('hidden');
+            document.getElementById('addMoreBtn').classList.add('hidden');
+            document.getElementById('downloadBtn').classList.add('hidden');
+            document.getElementById('downloadPdfBtn').classList.add('hidden');
+            document.getElementById('editBtn').classList.add('hidden');
+            document.getElementById('mappingSection').classList.remove('hidden');
+        }
+
+        // --- ACCURATE NUMBER PARSING & REPORT CALCULATION ---
+        function parseNumber(val) {
+            if (val === null || val === undefined || val === "") return 0;
+            if (typeof val === 'number') return isFinite(val) ? val : 0;
+            let str = val.toString().trim();
+            if (!str || str === "-" || str.toLowerCase() === "na" || str.toLowerCase() === "null") return 0;
+            let isNeg = false;
+            if (str.startsWith('(') && str.endsWith(')')) {
+                isNeg = true;
+                str = str.slice(1, -1);
+            }
+            str = str.replace(/rs\.?/gi, '').replace(/inr/gi, '').replace(/[₹,\s]/g, '');
+            let num = parseFloat(str);
+            if (isNaN(num) || !isFinite(num)) return 0;
+            return isNeg ? -num : num;
+        }
+
+        function generateFilteredReport() {
+            document.getElementById('dropdownMenu').classList.add('hidden');
+
+            const sampleHeaders = getSampleHeaderRow();
+            let groupIdx = parseInt(document.getElementById('mapGroup').value);
+            let productIdx = parseInt(document.getElementById('mapProduct').value);
+            let cscIdx = parseInt(document.getElementById('mapCscId').value);
+            let vleNameIdx = parseInt(document.getElementById('mapVleName').value);
+            let txnIdx = parseInt(document.getElementById('mapTxn').value);
+            let amtIdx = parseInt(document.getElementById('mapAmt').value);
+            let revIdx = parseInt(document.getElementById('mapRev').value);
+
+            const revHeaderName = (sampleHeaders[revIdx] || `Col ${revIdx + 1}`).toString().trim();
+            document.getElementById('activeRevColBadge').innerText = `Rev Col: ${revHeaderName}`;
+            
+            let useUniqueCsc = !isNaN(cscIdx) && cscIdx >= 0;
+            let useVleName = !isNaN(vleNameIdx) && vleNameIdx >= 0;
+            let currentReportType = document.querySelector('input[name="reportType"]:checked').value;
+            let sortOption = document.getElementById('sortBy').value;
+            let isMonthlyView = (activeViewMode === 'monthly');
+            let isCompareMode = isCompareEnabled && activeMatchingKeys.length >= 2;
+            let degrowthOnly = document.getElementById('degrowthOnlyChk').checked && isCompareMode;
+
+            const selectedGroupHeaderNorm = normalizeHeader(sampleHeaders[groupIdx] || "");
+            const isManualVleCol = selectedGroupHeaderNorm.includes('vlename') || (selectedGroupHeaderNorm.includes('vle') && selectedGroupHeaderNorm.includes('name'));
+            const isVleReportMode = (currentReportType === 'VLE' || isManualVleCol);
+
+            const distSelectEl = document.getElementById('districtFilterSelect');
+            const selectedDistrict = (distSelectEl && distSelectEl.value) ? distSelectEl.value : 'ALL';
+
+            const sampleDistIdx = findHeaderIndexByKeywords(sampleHeaders, ['district', 'district name'], ['district']);
+            const sampleServiceIdx = findHeaderIndexByKeywords(sampleHeaders, ['service group', 'service', 'service name', 'group'], ['service', 'group'], ['product']);
+            const sampleProdAutoIdx = findHeaderIndexByKeywords(sampleHeaders, ['product', 'product name', 'sub service'], ['product']);
+            const sampleBlockIdx = findHeaderIndexByKeywords(sampleHeaders, ['block', 'mandal', 'sub district', 'tehsil'], ['block', 'mandal', 'tehsil']);
+            const sampleVillageIdx = findHeaderIndexByKeywords(sampleHeaders, ['village', 'gram panchayat', 'panchayat', 'gp', 'location'], ['village', 'panchayat', 'gp']);
+            const sampleMobileIdx = findHeaderIndexByKeywords(sampleHeaders, ['mobile', 'mobile no', 'phone', 'contact'], ['mobile', 'phone', 'contact']);
+            const sampleEmailIdx = findHeaderIndexByKeywords(sampleHeaders, ['email', 'email id', 'mail'], ['email']);
+
+            const isVleDrilldown = (selectedVleKey !== 'ALL');
+            const isDistrictDrilldown = (!isVleDrilldown && currentReportType === 'District' && selectedDistrict !== 'ALL' && sampleServiceIdx !== -1);
+            const effectiveProductIdx = (productIdx >= 0 && currentReportType === 'Service & Product')
+                ? productIdx
+                : (isVleDrilldown ? sampleProdAutoIdx : -1);
+            const isDualMode = (currentReportType === 'Service & Product') || (isVleDrilldown && effectiveProductIdx >= 0);
+
+            let selectedItems = Array.from(document.querySelectorAll('.option-checkbox:checked')).map(chk => chk.value);
+            if(selectedItems.length === 0) {
+                alert("Please select at least one item from the filter list to generate.");
+                return;
+            }
+
+            let firstKey = activeMatchingKeys[0];
+            let lastKey = activeMatchingKeys[activeMatchingKeys.length - 1];
+
+            let dataMap = {};
+            let activeServicesSetForVle = new Set();
+
+            let vleProfile = {
+                names: new Set(),
+                cscIds: new Set(),
+                districts: new Set(),
+                blocks: new Set(),
+                villages: new Set(),
+                mobiles: new Set(),
+                emails: new Set()
+            };
+
+            activeMatchingKeys.forEach(dateKey => {
+                let rows = savedDatasets[dateKey] || [];
+                let headerInfo = getHeaderRowFromSheet(rows);
+                let sGroupIdx = resolveSheetColumnIndex(headerInfo.row, groupIdx, sampleHeaders);
+                let sProductIdx = effectiveProductIdx >= 0 ? resolveSheetColumnIndex(headerInfo.row, effectiveProductIdx, sampleHeaders) : -1;
+                let sCscIdx = useUniqueCsc ? resolveSheetColumnIndex(headerInfo.row, cscIdx, sampleHeaders) : -1;
+                let sVleNameIdx = useVleName ? resolveSheetColumnIndex(headerInfo.row, vleNameIdx, sampleHeaders) : -1;
+                let sTxnIdx = resolveSheetColumnIndex(headerInfo.row, txnIdx, sampleHeaders);
+                let sAmtIdx = resolveSheetColumnIndex(headerInfo.row, amtIdx, sampleHeaders);
+                let sRevIdx = resolveSheetColumnIndex(headerInfo.row, revIdx, sampleHeaders);
+                let sDistIdx = (sampleDistIdx !== -1) ? resolveSheetColumnIndex(headerInfo.row, sampleDistIdx, sampleHeaders) : -1;
+                let sServiceIdx = (sampleServiceIdx !== -1) ? resolveSheetColumnIndex(headerInfo.row, sampleServiceIdx, sampleHeaders) : -1;
+                let sBlockIdx = (sampleBlockIdx !== -1) ? resolveSheetColumnIndex(headerInfo.row, sampleBlockIdx, sampleHeaders) : -1;
+                let sVillageIdx = (sampleVillageIdx !== -1) ? resolveSheetColumnIndex(headerInfo.row, sampleVillageIdx, sampleHeaders) : -1;
+                let sMobileIdx = (sampleMobileIdx !== -1) ? resolveSheetColumnIndex(headerInfo.row, sampleMobileIdx, sampleHeaders) : -1;
+                let sEmailIdx = (sampleEmailIdx !== -1) ? resolveSheetColumnIndex(headerInfo.row, sampleEmailIdx, sampleHeaders) : -1;
+
+                for (let i = headerInfo.idx + 1; i < rows.length; i++) {
+                    let row = rows[i];
+
+                    if (selectedDistrict !== 'ALL' && sDistIdx >= 0) {
+                        let rowDist = (row[sDistIdx] || "").toString().trim();
+                        if (rowDist !== selectedDistrict) continue;
+                    }
+
+                    if (isVleDrilldown) {
+                        if (!matchesSelectedVle(row, sCscIdx, sVleNameIdx, sGroupIdx, isVleReportMode)) continue;
+
+                        if (sVleNameIdx >= 0 && row[sVleNameIdx]) vleProfile.names.add(row[sVleNameIdx].toString().trim());
+                        else if (isVleReportMode && sGroupIdx >= 0 && row[sGroupIdx]) vleProfile.names.add(row[sGroupIdx].toString().trim());
+
+                        if (sCscIdx >= 0 && row[sCscIdx]) vleProfile.cscIds.add(row[sCscIdx].toString().trim());
+                        if (sDistIdx >= 0 && row[sDistIdx]) vleProfile.districts.add(row[sDistIdx].toString().trim());
+                        if (sBlockIdx >= 0 && row[sBlockIdx]) vleProfile.blocks.add(row[sBlockIdx].toString().trim());
+                        if (sVillageIdx >= 0 && row[sVillageIdx]) vleProfile.villages.add(row[sVillageIdx].toString().trim());
+                        if (sMobileIdx >= 0 && row[sMobileIdx]) vleProfile.mobiles.add(row[sMobileIdx].toString().trim());
+                        if (sEmailIdx >= 0 && row[sEmailIdx]) vleProfile.emails.add(row[sEmailIdx].toString().trim());
+                    }
+
+                    let groupKey;
+                    if (isVleDrilldown) {
+                        groupKey = ((currentReportType === 'District' || isVleReportMode) && sServiceIdx >= 0) ? row[sServiceIdx] : row[sGroupIdx];
+                    } else if (isDistrictDrilldown) {
+                        groupKey = row[sServiceIdx];
+                    } else {
+                        groupKey = row[sGroupIdx];
+                    }
+
+                    if (!groupKey || groupKey.toString().trim() === "") continue; 
+                    
+                    let rawGroupKey = groupKey.toString().trim();
+                    if (!selectedItems.includes(rawGroupKey)) continue; 
+
+                    let rowTextCheck = (row[0] || "").toString().toLowerCase() + " " + rawGroupKey.toLowerCase();
+                    if (rowTextCheck.includes("grand total") || rowTextCheck.trim() === "total") continue;
+
+                    let finalKey = rawGroupKey;
+                    let productName = "";
+                    if (isDualMode && sProductIdx >= 0) {
+                        productName = (row[sProductIdx] || "—").toString().trim();
+                        finalKey = rawGroupKey + "|||" + productName; 
+                    }
+
+                    if (!dataMap[finalKey]) {
+                        dataMap[finalKey] = {
+                            name: rawGroupKey,
+                            product: productName,
+                            txns: 0,
+                            rowCount: 0,
+                            cscSet: new Set(),
+                            amountPaise: 0,
+                            revenuePaise: 0,
+                            startTxns: 0,
+                            endTxns: 0
+                        };
+                    }
+
+                    let txnVal = parseNumber(row[sTxnIdx]);
+                    let amtPaise = Math.round(parseNumber(row[sAmtIdx]) * 100);
+                    let revPaise = Math.round(parseNumber(row[sRevIdx]) * 100);
+
+                    if (isVleDrilldown && (txnVal > 0 || amtPaise > 0 || revPaise > 0)) {
+                        activeServicesSetForVle.add(rawGroupKey);
+                    }
+
+                    dataMap[finalKey].rowCount += 1;
+                    if (useUniqueCsc && sCscIdx >= 0) {
+                        let cscVal = row[sCscIdx];
+                        if (cscVal !== null && cscVal !== undefined && cscVal.toString().trim() !== "") {
+                            dataMap[finalKey].cscSet.add(cscVal.toString().trim());
+                        }
+                    }
+
+                    dataMap[finalKey].txns += txnVal;
+                    dataMap[finalKey].amountPaise += amtPaise;
+                    dataMap[finalKey].revenuePaise += revPaise;
+
+                    if (dateKey === firstKey) dataMap[finalKey].startTxns += txnVal;
+                    if (dateKey === lastKey) dataMap[finalKey].endTxns += txnVal;
+                }
+            });
+
+            let dataArray = Object.values(dataMap).map(d => {
+                let diff = d.endTxns - d.startTxns;
+                let pct = 0;
+                if (d.startTxns > 0) pct = (diff / d.startTxns) * 100;
+                else if (d.endTxns > 0) pct = 100;
+                let uniqueCscs = useUniqueCsc ? d.cscSet.size : d.rowCount;
+                return {
+                    ...d,
+                    amount: d.amountPaise / 100,
+                    revenue: d.revenuePaise / 100,
+                    uniqueCscs,
+                    diff,
+                    pct
+                };
+            });
+
+            let totalDegrowthCount = dataArray.filter(d => d.diff < 0).length;
+
+            if (degrowthOnly) {
+                dataArray = dataArray.filter(d => d.diff < 0);
+            }
+
+            if ((sortOption === 'degrowth' && isCompareMode) || degrowthOnly) {
+                dataArray.sort((a, b) => a.diff - b.diff);
+            } else if (sortOption === 'cscs') {
+                dataArray.sort((a, b) => b.uniqueCscs - a.uniqueCscs);
+            } else if (sortOption === 'txns') {
+                dataArray.sort((a, b) => b.txns - a.txns);
+            } else if (sortOption === 'amt') {
+                dataArray.sort((a, b) => b.amountPaise - a.amountPaise);
+            } else if (sortOption === 'rev') {
+                dataArray.sort((a, b) => b.revenuePaise - a.revenuePaise);
+            } else {
+                dataArray.sort((a, b) => {
+                    let cmp = a.name.toString().localeCompare(b.name.toString());
+                    if(cmp === 0 && isDualMode) return a.product.toString().localeCompare(b.product.toString());
+                    return cmp;
+                });
+            }
+
+            let grandUniqueCscSet = new Set();
+            let totals = { txns: 0, uniqueCscs: 0, amountPaise: 0, revenuePaise: 0, startTxns: 0, endTxns: 0 };
+            dataArray.forEach(d => {
+                if (useUniqueCsc) {
+                    d.cscSet.forEach(id => grandUniqueCscSet.add(id));
+                } else {
+                    totals.uniqueCscs += d.rowCount;
+                }
+                totals.txns += d.txns;
+                totals.amountPaise += d.amountPaise;
+                totals.revenuePaise += d.revenuePaise;
+                totals.startTxns += d.startTxns;
+                totals.endTxns += d.endTxns;
+            });
+            if (useUniqueCsc) {
+                totals.uniqueCscs = grandUniqueCscSet.size;
+            }
+            totals.amount = totals.amountPaise / 100;
+            totals.revenue = totals.revenuePaise / 100;
+
+            const activeServiceCount = isVleDrilldown
+                ? (activeServicesSetForVle.size > 0 ? activeServicesSetForVle.size : new Set(dataArray.map(d => d.name)).size)
+                : 0;
+
+            let totalCheckboxes = document.querySelectorAll('.option-checkbox').length;
+            let titleContext = "ALL";
+            if (selectedItems.length === 1) titleContext = selectedItems[0];
+            else if (selectedItems.length < totalCheckboxes) titleContext = "CUSTOM";
+
+            renderDashboardUI(
+                dataArray,
+                totals,
+                currentReportType,
+                isDualMode,
+                isCompareMode,
+                isMonthlyView,
+                degrowthOnly,
+                totalDegrowthCount,
+                firstKey,
+                lastKey,
+                titleContext,
+                selectedDistrict,
+                isDistrictDrilldown,
+                isVleDrilldown,
+                activeServiceCount,
+                isVleReportMode,
+                vleProfile
+            );
+        }
+
+        function renderDashboardUI(dataArray, totals, currentReportType, isDualMode, isCompareMode, isMonthlyView, degrowthOnly, totalDegrowthCount, firstKey, lastKey, titleContext, selectedDistrict, isDistrictDrilldown, isVleDrilldown, activeServiceCount, isVleReportMode, vleProfile) {
+            const tableBody = document.getElementById('tableBody');
+            const tableFoot = document.getElementById('tableFoot');
+            const productHeader = document.getElementById('tableProductHeader');
+            const groupHeader = document.getElementById('tableGroupHeader');
+            const cscHeader = document.getElementById('tableCscHeader');
+            const degrowthHeader = document.getElementById('tableDegrowthHeader');
+            const degrowthBanner = document.getElementById('degrowthSummaryBanner');
+            const vleProfileCard = document.getElementById('vleProfileCard');
+            const card1Label = document.getElementById('card1Label');
+            tableBody.innerHTML = ''; 
+
+            let serialNumber = 1;
+            const selectedVleObj = (isVleDrilldown && typeof selectedVleKey === 'string')
+                ? availableVles.find(v => v.key === selectedVleKey)
+                : null;
+
+            if (isVleDrilldown) {
+                groupHeader.innerText = 'Service Name';
+                if (isDualMode) {
+                    productHeader.innerText = 'Product Name';
+                    productHeader.classList.remove('hidden');
+                } else {
+                    productHeader.classList.add('hidden');
+                }
+                cscHeader.innerText = 'Status';
+                card1Label.innerText = 'Active Services';
+
+                vleProfileCard.classList.remove('hidden');
+                const resolvedVleName = Array.from(vleProfile.names).filter(Boolean).join(', ')
+                    || (selectedVleObj ? (selectedVleObj.vleName || selectedVleObj.label) : (typeof selectedVleKey === 'object' ? selectedVleKey.value : selectedVleKey));
+
+                const initials = resolvedVleName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'VL';
+                document.getElementById('vleAvatarInitials').innerText = initials;
+                document.getElementById('vleProfileName').innerText = resolvedVleName;
+                document.getElementById('vleActiveServicesBadge').innerText = `Active in ${activeServiceCount} ${activeServiceCount === 1 ? 'Service' : 'Services'}`;
+
+                const cscList = Array.from(vleProfile.cscIds).filter(id => id && id.toLowerCase() !== resolvedVleName.toLowerCase());
+                const distList = Array.from(vleProfile.districts).filter(Boolean);
+                const blockList = Array.from(vleProfile.blocks).filter(Boolean);
+                const villageList = Array.from(vleProfile.villages).filter(Boolean);
+                const mobileList = Array.from(vleProfile.mobiles).filter(Boolean);
+                const emailList = Array.from(vleProfile.emails).filter(Boolean);
+
+                let profileFields = [];
+                if (cscList.length > 0) profileFields.push({ label: cscList.length > 1 ? `CSC IDs (${cscList.length})` : 'CSC ID', value: cscList.join(', ') });
+                if (distList.length > 0) profileFields.push({ label: 'District', value: distList.join(', ') });
+                else if (selectedDistrict !== 'ALL') profileFields.push({ label: 'District', value: selectedDistrict });
+                if (blockList.length > 0) profileFields.push({ label: 'Mandal / Block', value: blockList.join(', ') });
+                if (villageList.length > 0) profileFields.push({ label: 'Village / GP', value: villageList.join(', ') });
+                if (mobileList.length > 0) profileFields.push({ label: 'Mobile', value: mobileList.join(', ') });
+                if (emailList.length > 0) profileFields.push({ label: 'Email', value: emailList.join(', ') });
+                profileFields.push({ label: 'Active Services', value: `${activeServiceCount} Services` });
+                profileFields.push({ label: 'Total Transactions', value: totals.txns.toLocaleString('en-IN') });
+
+                currentVleProfileData = {
+                    name: resolvedVleName,
+                    activeServicesText: `Active in ${activeServiceCount} ${activeServiceCount === 1 ? 'Service' : 'Services'}`,
+                    fields: profileFields
+                };
+
+                const gridEl = document.getElementById('vleProfileGrid');
+                gridEl.innerHTML = profileFields.map(f => `
+                    <div class="bg-white/90 border border-amber-200 rounded-lg px-3 py-2">
+                        <span class="text-[10px] font-bold uppercase text-amber-800 block">${f.label}</span>
+                        <span class="font-bold text-slate-900 text-xs break-words">${f.value}</span>
+                    </div>
+                `).join('');
+            } else {
+                vleProfileCard.classList.add('hidden');
+                currentVleProfileData = null;
+                cscHeader.innerText = 'Unique CSCs';
+                card1Label.innerText = 'Total Unique CSCs';
+
+                if (isDistrictDrilldown) {
+                    groupHeader.innerText = 'Service Name';
+                    productHeader.classList.add('hidden');
+                } else if(isVleReportMode) {
+                    groupHeader.innerText = 'VLE Name';
+                    if (isDualMode) {
+                        productHeader.innerText = 'Product Name';
+                        productHeader.classList.remove('hidden');
+                    } else {
+                        productHeader.classList.add('hidden');
+                    }
+                } else if(currentReportType === 'District') {
+                    groupHeader.innerText = 'District Name';
+                    productHeader.classList.add('hidden');
+                } else if(currentReportType === 'Service') {
+                    groupHeader.innerText = 'Service Name';
+                    productHeader.classList.add('hidden');
+                } else if(currentReportType === 'Service & Product') {
+                    groupHeader.innerText = 'Service Name';
+                    productHeader.innerText = 'Product Name';
+                    productHeader.classList.remove('hidden');
+                }
+            }
+
+            if (isCompareMode) {
+                degrowthHeader.classList.remove('hidden');
+                degrowthBanner.classList.remove('hidden');
+                document.getElementById('degrowthBannerText').innerText = `▼ Degrowth Detected in ${totalDegrowthCount} Item(s)`;
+                document.getElementById('comparisonDatesNote').innerText = `Comparing: ${formatDisplayDate(firstKey)} → ${formatDisplayDate(lastKey)}`;
+            } else {
+                degrowthHeader.classList.add('hidden');
+                degrowthBanner.classList.add('hidden');
+            }
+
+            if (dataArray.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-gray-500 font-bold">No matching records found.</td></tr>`;
+            }
+
+            const canClickDistrictRow = (currentReportType === 'District' && !isDistrictDrilldown && !isVleDrilldown);
+            const canClickVleRow = (isVleReportMode && !isVleDrilldown);
+            const frag = document.createDocumentFragment();
+
+            dataArray.forEach(d => {
+                let tr = document.createElement('tr');
+                tr.className = (isCompareMode && d.diff < 0) ? "bg-red-50 hover:bg-red-100 border-b transition duration-150" : "hover:bg-blue-50 border-b transition duration-150";
+                
+                let productColHTML = isDualMode ? `<td class="p-2 border-r border-gray-300 font-semibold text-gray-700">${d.product}</td>` : "";
+                
+                let degrowthColHTML = "";
+                if (isCompareMode) {
+                    let sign = d.diff > 0 ? "+" : "";
+                    let arrow = d.diff < 0 ? "▼" : (d.diff > 0 ? "▲" : "•");
+                    let colorClass = d.diff < 0 ? "text-red-600 font-extrabold" : (d.diff > 0 ? "text-green-700 font-bold" : "text-gray-500");
+                    degrowthColHTML = `
+                        <td class="p-2 border-r border-gray-300 text-center ${colorClass}">
+                            <div>${arrow} ${sign}${d.diff.toLocaleString('en-IN')} (${sign}${d.pct.toFixed(1)}%)</div>
+                            <div class="text-[10px] text-gray-500 font-normal">${d.startTxns.toLocaleString('en-IN')} → ${d.endTxns.toLocaleString('en-IN')}</div>
+                        </td>
+                    `;
+                }
+
+                let safeName = d.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                let nameCellHTML = `<td class="p-2 border-r border-gray-300 font-semibold text-blue-900">${d.name}</td>`;
+                if (canClickDistrictRow) {
+                    nameCellHTML = `<td class="p-2 border-r border-gray-300 font-semibold text-blue-900 cursor-pointer hover:underline" title="Click to view ${d.name} details" onclick="selectDistrictDrilldown('${safeName}')">${d.name}</td>`;
+                } else if (canClickVleRow) {
+                    nameCellHTML = `<td class="p-2 border-r border-gray-300 font-semibold text-blue-900 cursor-pointer hover:underline" title="Click to view ${d.name} profile & active services" onclick="selectVleRowDrilldown('${safeName}')">${d.name}</td>`;
+                }
+
+                let cscOrStatusCellHTML = isVleDrilldown
+                    ? `<td class="p-2 border-r border-gray-300 text-center font-bold ${d.txns > 0 ? 'text-emerald-700' : 'text-gray-400'}">${d.txns > 0 ? 'Active' : 'Inactive'}</td>`
+                    : `<td class="p-2 border-r border-gray-300 text-center font-semibold text-amber-800">${d.uniqueCscs.toLocaleString('en-IN')}</td>`;
+
+                tr.innerHTML = `
+                    <td class="p-2 border-r border-gray-300 text-center font-bold text-gray-600">${serialNumber++}</td>
+                    ${nameCellHTML}
+                    ${productColHTML}
+                    ${cscOrStatusCellHTML}
+                    <td class="p-2 border-r border-gray-300 text-center font-semibold">${d.txns.toLocaleString('en-IN')}</td>
+                    ${degrowthColHTML}
+                    <td class="p-2 border-r border-gray-300 text-right text-gray-700">₹${d.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="p-2 text-right text-green-700 font-bold">₹${d.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                `;
+                frag.appendChild(tr);
+            });
+            tableBody.appendChild(frag);
+
+            let footDegrowthHTML = "";
+            if (isCompareMode) {
+                let totalDiff = totals.endTxns - totals.startTxns;
+                let totalPct = totals.startTxns > 0 ? ((totalDiff / totals.startTxns) * 100).toFixed(1) : "0.0";
+                let sign = totalDiff > 0 ? "+" : "";
+                let arrow = totalDiff < 0 ? "▼" : (totalDiff > 0 ? "▲" : "•");
+                let colorClass = totalDiff < 0 ? "text-red-700" : (totalDiff > 0 ? "text-green-700" : "text-gray-600");
+                footDegrowthHTML = `<td class="p-2 border-r border-gray-300 text-center font-extrabold ${colorClass}">${arrow} ${sign}${totalDiff.toLocaleString('en-IN')} (${sign}${totalPct}%)</td>`;
+            }
+
+            let footCscOrServicesCell = isVleDrilldown
+                ? `<td class="p-2 border-r border-gray-300"></td>`
+                : `<td class="p-2 border-r border-gray-300 text-center font-extrabold text-amber-900">${totals.uniqueCscs.toLocaleString('en-IN')}</td>`;
+
+            tableFoot.innerHTML = `
+                <tr class="bg-gray-200">
+                    <td class="p-2 border-r border-gray-300"></td>
+                    <td class="p-2 border-r border-gray-300 text-blue-900 uppercase font-extrabold" ${isDualMode ? 'colspan="2"' : ''}>GRAND TOTAL</td>
+                    ${footCscOrServicesCell}
+                    <td class="p-2 border-r border-gray-300 text-center font-extrabold">${totals.txns.toLocaleString('en-IN')}</td>
+                    ${footDegrowthHTML}
+                    <td class="p-2 border-r border-gray-300 text-right font-extrabold">₹${totals.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="p-2 text-right text-green-700 font-extrabold">₹${totals.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                </tr>
+            `;
+
+            let prefix = degrowthOnly ? "DEGROWTH - " : "";
+            let distPrefix = (selectedDistrict !== 'ALL') ? `${selectedDistrict.toUpperCase()} - ` : "";
+            let displayTitle = "";
+
+            if (isVleDrilldown && currentVleProfileData) {
+                displayTitle = `${prefix}${distPrefix}${currentVleProfileData.name.toUpperCase()} - ACTIVE SERVICES REPORT`;
+            } else if (isDistrictDrilldown) {
+                displayTitle = `${prefix}${selectedDistrict.toUpperCase()} DISTRICT - SERVICE-WISE TRANSACTION REPORT`;
+            } else if (isVleReportMode) {
+                displayTitle = `${prefix}${distPrefix}VLE-WISE DIGITAL SEVA TRANSACTION REPORT`;
+            } else if (currentReportType === 'District') {
+                displayTitle = `${prefix}DISTRICT-WISE DIGITAL SEVA TRANSACTION REPORT`;
+            } else if (currentReportType === 'Service') {
+                if (titleContext === "ALL" || titleContext === "CUSTOM") displayTitle = `${prefix}${distPrefix}SERVICE-WISE DIGITAL SEVA TRANSACTION REPORT`;
+                else displayTitle = `${prefix}${distPrefix}${titleContext.toUpperCase()} - SERVICE-WISE TRANSACTION REPORT`;
+            } else if (currentReportType === 'Service & Product') {
+                if (titleContext === "ALL" || titleContext === "CUSTOM") displayTitle = `${prefix}${distPrefix}SERVICE & PRODUCT-WISE DIGITAL SEVA TRANSACTION REPORT`;
+                else displayTitle = `${prefix}${distPrefix}${titleContext.toUpperCase()} - PRODUCT-WISE TRANSACTION REPORT`;
+            }
+            
+            document.getElementById('dynamicReportTitle').innerText = displayTitle;
+            
+            if (isMonthlyView) {
+                if (firstKey === lastKey) {
+                    document.getElementById('reportDate').innerText = `Month: ${formatDisplayDate(firstKey)} (Overall Monthly Report)`;
+                } else {
+                    document.getElementById('reportDate').innerText = `Period: ${formatDisplayDate(firstKey)} to ${formatDisplayDate(lastKey)} (${activeMatchingKeys.length} Months)`;
+                }
+            } else if (firstKey === lastKey) {
+                document.getElementById('reportDate').innerText = `Date: ${formatDisplayDate(firstKey)}`;
+            } else {
+                document.getElementById('reportDate').innerText = `Period: ${formatDisplayDate(firstKey)} to ${formatDisplayDate(lastKey)} (${activeMatchingKeys.length} Days)`;
+            }
+            
+            document.getElementById('totTxns').innerText = totals.txns.toLocaleString('en-IN');
+            document.getElementById('totParticipants').innerText = isVleDrilldown
+                ? activeServiceCount.toLocaleString('en-IN')
+                : totals.uniqueCscs.toLocaleString('en-IN');
+            document.getElementById('totAmount').innerText = '₹' + totals.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('totRevenue').innerText = '₹' + totals.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        function getExportFilenameBase() {
+            let rawTitle = document.getElementById('dynamicReportTitle').innerText.trim().replace(/\s+/g, '_');
+            let dateTag = "";
+            if (activeViewMode === 'monthly') {
+                let fm = document.getElementById('fromMonth').value;
+                let tm = document.getElementById('toMonth').value;
+                dateTag = (fm === tm) ? `MONTH_${fm}` : `MONTH_${fm}_to_${tm}`;
+            } else {
+                let fd = document.getElementById('fromDate').value;
+                let td = document.getElementById('toDate').value;
+                dateTag = (fd === td) ? fd : `${fd}_to_${td}`;
+            }
+            return `AP_CSC_${rawTitle}_${dateTag}`;
+        }
+
+        function downloadImage() {
+            if (document.activeElement) document.activeElement.blur();
+
+            const downloadArea = document.getElementById('downloadArea');
+            const btn = document.getElementById('downloadBtn');
+            const originalText = btn.innerHTML;
+            btn.innerText = "Generating Image...";
+            
+            html2canvas(downloadArea, { 
+                scale: 2, 
+                backgroundColor: "#ffffff",
+                useCORS: true, 
+                logging: false
+            }).then(canvas => {
+                let link = document.createElement('a');
+                link.download = `${getExportFilenameBase()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                btn.innerHTML = originalText;
+            }).catch(err => {
+                alert("Error generating image.");
+                btn.innerHTML = originalText;
+            });
+        }
+
+        function downloadPDF() {
+            if (document.activeElement) document.activeElement.blur();
+
+            const btn = document.getElementById('downloadPdfBtn');
+            const originalText = btn.innerHTML;
+            btn.innerText = "Generating PDF...";
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const marginX = 9;
+
+                const titleText = document.getElementById('dynamicReportTitle').innerText.trim();
+                const dateText = document.getElementById('reportDate').innerText.trim();
+                const cscImg = document.getElementById('cscLogoImg');
+                const diImg = document.getElementById('diLogoImg');
+
+                const cleanPdfText = (str) => (str || '')
+                    .toString()
+                    .replace(/\(₹\)/g, '(Rs.)')
+                    .replace(/₹/g, 'Rs. ')
+                    .replace(/▼/g, 'v ')
+                    .replace(/▲/g, '^ ')
+                    .replace(/→/g, '->')
+                    .replace(/•/g, '-')
+                    .trim();
+
+                function drawLogo(imgEl, boxX, boxY, maxW, maxH, alignRight = false) {
+                    if (!imgEl || imgEl.classList.contains('hidden') || !imgEl.src || !imgEl.src.startsWith('data:image/')) return;
+                    const natW = imgEl.naturalWidth || 100;
+                    const natH = imgEl.naturalHeight || 50;
+                    const ratio = Math.min(maxW / natW, maxH / natH);
+                    const drawW = natW * ratio;
+                    const drawH = natH * ratio;
+                    const finalX = alignRight ? (boxX + maxW - drawW) : boxX;
+                    const finalY = boxY + (maxH - drawH) / 2;
+                    const fmt = imgEl.src.includes('image/jpeg') || imgEl.src.includes('image/jpg') ? 'JPEG' : 'PNG';
+                    pdf.addImage(imgEl.src, fmt, finalX, finalY, drawW, drawH);
+                }
+
+                function drawPageHeader(pageNum) {
+                    drawLogo(cscImg, marginX, 7, 26, 15, false);
+                    drawLogo(diImg, pageWidth - marginX - 30, 7, 30, 15, true);
+
+                    pdf.setFont('times', 'bold');
+                    pdf.setFontSize(13);
+                    pdf.setTextColor(30, 58, 138);
+                    const wrappedTitle = pdf.splitTextToSize(cleanPdfText(titleText).toUpperCase(), pageWidth - 78);
+                    pdf.text(wrappedTitle, pageWidth / 2, 12.5, { align: 'center' });
+
+                    const titleBottomY = 12.5 + (wrappedTitle.length * 5);
+                    pdf.setFont('times', 'bold');
+                    pdf.setFontSize(9.5);
+                    pdf.setTextColor(71, 85, 105);
+                    pdf.text(cleanPdfText(dateText), pageWidth / 2, Math.max(21.5, titleBottomY), { align: 'center' });
+
+                    pdf.setDrawColor(30, 58, 138);
+                    pdf.setLineWidth(0.5);
+                    pdf.line(marginX, 26.5, pageWidth - marginX, 26.5);
+
+                    pdf.setDrawColor(226, 232, 240);
+                    pdf.setLineWidth(0.3);
+                    pdf.line(marginX, pageHeight - 10, pageWidth - marginX, pageHeight - 10);
+
+                    pdf.setFont('times', 'italic');
+                    pdf.setFontSize(8.5);
+                    pdf.setTextColor(100, 116, 139);
+                    pdf.text('AP CSC e-Governance - Official MIS Report', marginX, pageHeight - 6);
+                    pdf.setFont('times', 'normal');
+                    pdf.text(`Page ${pageNum}`, pageWidth - marginX, pageHeight - 6, { align: 'right' });
+                }
+
+                let cursorY = 30.5;
+
+                if (currentVleProfileData) {
+                    const detailLine = currentVleProfileData.fields
+                        .map(f => `${cleanPdfText(f.label)}: ${cleanPdfText(f.value)}`)
+                        .join('   |   ');
+                    const wrappedDetails = pdf.splitTextToSize(detailLine, pageWidth - marginX * 2 - 6);
+                    const boxH = 10 + wrappedDetails.length * 4.2;
+
+                    pdf.setFillColor(255, 251, 235);
+                    pdf.setDrawColor(245, 158, 11);
+                    pdf.setLineWidth(0.4);
+                    pdf.roundedRect(marginX, cursorY, pageWidth - marginX * 2, boxH, 1.5, 1.5, 'FD');
+
+                    pdf.setFont('times', 'bold');
+                    pdf.setFontSize(9.5);
+                    pdf.setTextColor(30, 58, 138);
+                    pdf.text(`VLE PROFILE: ${cleanPdfText(currentVleProfileData.name).toUpperCase()}`, marginX + 3, cursorY + 5.2);
+
+                    pdf.setTextColor(21, 128, 61);
+                    pdf.text(cleanPdfText(currentVleProfileData.activeServicesText), pageWidth - marginX - 3, cursorY + 5.2, { align: 'right' });
+
+                    pdf.setFont('times', 'normal');
+                    pdf.setFontSize(8);
+                    pdf.setTextColor(51, 65, 85);
+                    pdf.text(wrappedDetails, marginX + 3, cursorY + 10);
+
+                    cursorY += boxH + 3.5;
+                }
+
+                const card1Heading = cleanPdfText(document.getElementById('card1Label').innerText).toUpperCase();
+                const cards = [
+                    { label: card1Heading, val: cleanPdfText(document.getElementById('totParticipants').innerText), bg: [254, 249, 195], border: [202, 138, 4], text: [133, 77, 14] },
+                    { label: 'TOTAL TRANSACTIONS', val: cleanPdfText(document.getElementById('totTxns').innerText), bg: [220, 252, 231], border: [22, 163, 74], text: [22, 101, 52] },
+                    { label: 'TOTAL AMOUNT', val: cleanPdfText(document.getElementById('totAmount').innerText), bg: [224, 231, 255], border: [79, 70, 229], text: [49, 46, 129] },
+                    { label: 'TOTAL REVENUE', val: cleanPdfText(document.getElementById('totRevenue').innerText), bg: [243, 232, 255], border: [147, 51, 234], text: [88, 28, 135] }
+                ];
+
+                const gap = 3;
+                const cardW = (pageWidth - marginX * 2 - gap * 3) / 4;
+                const cardH = 15.5;
+
+                cards.forEach((c, idx) => {
+                    const x = marginX + idx * (cardW + gap);
+                    pdf.setFillColor(...c.bg);
+                    pdf.setDrawColor(...c.border);
+                    pdf.setLineWidth(0.35);
+                    pdf.roundedRect(x, cursorY, cardW, cardH, 1.5, 1.5, 'FD');
+
+                    pdf.setFont('times', 'bold');
+                    pdf.setFontSize(7);
+                    pdf.setTextColor(71, 85, 105);
+                    pdf.text(c.label, x + cardW / 2, cursorY + 5.5, { align: 'center' });
+
+                    pdf.setFont('times', 'bold');
+                    pdf.setFontSize(9.5);
+                    pdf.setTextColor(...c.text);
+                    pdf.text(c.val, x + cardW / 2, cursorY + 12, { align: 'center' });
+                });
+
+                const tableStartY = cursorY + cardH + 4;
+
+                pdf.autoTable({
+                    html: '#tableContainer table',
+                    startY: tableStartY,
+                    margin: { top: 31, left: marginX, right: marginX, bottom: 14 },
+                    theme: 'grid',
+                    rowPageBreak: 'avoid',
+                    showHead: 'everyPage',
+                    showFoot: 'lastPage',
+                    styles: {
+                        font: 'times',
+                        fontSize: 8.5,
+                        cellPadding: { top: 2.4, right: 3, bottom: 2.4, left: 3 },
+                        minCellHeight: 7.5,
+                        textColor: [30, 41, 59],
+                        lineColor: [203, 213, 225],
+                        lineWidth: 0.25,
+                        valign: 'middle'
+                    },
+                    alternateRowStyles: {
+                        fillColor: [248, 250, 252]
+                    },
+                    headStyles: {
+                        fillColor: [30, 58, 138],
+                        textColor: [255, 255, 255],
+                        font: 'times',
+                        fontStyle: 'bold',
+                        fontSize: 8.5,
+                        halign: 'center',
+                        valign: 'middle',
+                        minCellHeight: 9
+                    },
+                    footStyles: {
+                        fillColor: [226, 232, 240],
+                        textColor: [15, 23, 42],
+                        font: 'times',
+                        fontStyle: 'bold',
+                        fontSize: 8.5,
+                        minCellHeight: 8.5
+                    },
+                    didParseCell: function(data) {
+                        if (data.cell.text && data.cell.text.length > 0) {
+                            data.cell.text = data.cell.text.map(t => cleanPdfText(t));
+                        }
+                        const colCount = data.table.columns.length;
+                        if (data.column.index === 0) {
+                            data.cell.styles.cellWidth = 'wrap';
+                            if (data.section !== 'head') {
+                                data.cell.styles.halign = 'center';
+                                data.cell.styles.fontStyle = 'bold';
+                            }
+                        } else if (data.column.index === 1 && data.section === 'body') {
+                            data.cell.styles.fontStyle = 'bold';
+                            data.cell.styles.textColor = [30, 58, 138];
+                        } else if (data.column.index >= colCount - 2) {
+                            data.cell.styles.cellWidth = 'wrap';
+                            if (data.section !== 'head') {
+                                data.cell.styles.halign = 'left';
+                                if (data.column.index === colCount - 1) {
+                                    data.cell.styles.fontStyle = 'bold';
+                                    data.cell.styles.textColor = [21, 128, 61];
+                                }
+                            }
+                        } else if (data.column.index >= colCount - 4 && data.section !== 'head') {
+                            data.cell.styles.cellWidth = 'wrap';
+                            data.cell.styles.halign = 'center';
+                        }
+                    },
+                    didDrawPage: function(data) {
+                        drawPageHeader(data.pageNumber);
+                    }
+                });
+
+                pdf.save(`${getExportFilenameBase()}.pdf`);
+                btn.innerHTML = originalText;
+            } catch (err) {
+                console.error(err);
+                alert("Error generating PDF: " + err.message);
+                btn.innerHTML = originalText;
+            }
+        }
+    </script>
+</body>
+</html>

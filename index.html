@@ -103,12 +103,21 @@
                     <button onclick="onGenerateReportClick()" class="bg-green-600 text-white px-4 py-1.5 rounded-md shadow-sm hover:bg-green-700 font-semibold text-sm">Generate Report</button>
                 </div>
             </div>
+
+            <!-- Unmapped CSC IDs Quick Assign Bar -->
+            <div id="unmappedAssignBar" class="hidden flex-wrap items-center justify-between gap-2 bg-amber-50 p-3 rounded-lg border border-amber-300 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="unmappedInfoText" class="font-bold text-amber-900">0 Unmapped CSC IDs found</span>
+                    <button onclick="openUnmappedModal()" class="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-2xs">+ Add Unmapped CSCs to District</button>
+                </div>
+                <span class="text-[11px] text-amber-800">Missing CSC IDs ni New District ki add chesthe Master lo kuda save avthayi.</span>
+            </div>
         </div>
 
         <!-- UPLOAD & DATA MANAGEMENT SECTION -->
         <div id="uploadSection" class="mb-6 space-y-4">
             <div class="p-6 md:p-8 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center hover:border-blue-400 transition-colors">
-                
+
                 <!-- 4-Tab Switcher -->
                 <div class="inline-flex flex-wrap justify-center bg-slate-200/80 p-1 rounded-lg mb-5 gap-1">
                     <button id="tabDailyBtn" onclick="setUploadMode('daily')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-sm">Date-Wise Upload</button>
@@ -345,6 +354,33 @@
         </div>
     </div>
 
+    <!-- ADD UNMAPPED CSCs TO NEW DISTRICT MODAL -->
+    <div id="unmappedAssignModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border">
+            <div class="px-5 py-3.5 bg-amber-700 text-white flex justify-between items-center">
+                <h3 class="text-base font-bold">Add Unmapped CSC IDs to New District</h3>
+                <button onclick="closeUnmappedModal()" class="text-white font-bold text-sm">✕</button>
+            </div>
+            <div class="p-5 space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Select New District</label>
+                    <select id="assignTargetDistrict" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-sm"></select>
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-600 uppercase">CSC IDs (One per line or comma separated)</label>
+                        <button onclick="fillDetectedUnmappedIds()" class="text-xs font-bold text-blue-700 hover:underline">Auto-Fill Detected Unmapped IDs</button>
+                    </div>
+                    <textarea id="assignCscIdsInput" rows="5" placeholder="e.g. 446653510013&#10;554433221100" class="w-full border border-slate-300 rounded-lg p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button onclick="closeUnmappedModal()" class="px-4 py-2 rounded-lg border bg-slate-50 text-xs font-bold">Cancel</button>
+                    <button onclick="saveUnmappedCscIds()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Save &amp; Update District →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- RAW EXCEL DATA PREVIEW MODAL -->
     <div id="rawPreviewModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 md:p-6">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl h-[88vh] flex flex-col overflow-hidden border">
@@ -374,7 +410,7 @@
 
     <script>
         const DB_NAME = "AP_CSC_MIS_DB", STORE_NAME = "dateSheets", MASTER_KEY = "__DISTRICT_MASTER__";
-        let savedDatasets = {}, districtMasterMap = {}, pendingMasterRows = [];
+        let savedDatasets = {}, districtMasterMap = {}, pendingMasterRows = [], currentUnmappedCscIds = new Set();
         let activeMatchingKeys = [], activeViewMode = 'daily', isCompareEnabled = false;
         let pendingFileQueue = [], manualColumnPrefs = {}, selectedVleKey = 'ALL', availableVles = [], currentVleProfileData = null;
         let rawPreviewState = { key: "", headers: [], allRows: [], filteredRows: [], page: 1, pageSize: 100 }, rawSearchTimer = null;
@@ -404,7 +440,56 @@
         async function loadAllDatasetsFromDB() { const db = await openDB(); return new Promise((res, rej) => { const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll(); req.onsuccess = (e) => { const r = {}; e.target.result.forEach(i => r[i.dateKey] = i.rows); res(r); }; req.onerror = (e) => rej(e.target.error); }); }
         async function deleteDatasetFromDB(dateKey) { const db = await openDB(); return new Promise((res, rej) => { const tx = db.transaction(STORE_NAME, "readwrite"); tx.objectStore(STORE_NAME).delete(dateKey); tx.oncomplete = res; tx.onerror = (e) => rej(e.target.error); }); }
 
-        // --- NEW DISTRICT MASTER MAPPING (NO DUPLICATES) ---
+        // --- UNMAPPED CSCs ADD TO NEW DISTRICT ---
+        function updateUnmappedAssignUI() {
+            const bar = document.getElementById('unmappedAssignBar');
+            const cnt = currentUnmappedCscIds.size;
+            if (cnt > 0) {
+                bar.classList.remove('hidden'); bar.classList.add('flex');
+                document.getElementById('unmappedInfoText').innerText = `${cnt.toLocaleString('en-IN')} Unmapped CSC ID(s) detected`;
+            } else {
+                bar.classList.add('hidden'); bar.classList.remove('flex');
+            }
+        }
+        function openUnmappedModal() {
+            const sel = document.getElementById('assignTargetDistrict');
+            sel.innerHTML = '';
+            const distSet = new Set(Object.values(districtMasterMap).filter(d => d && d.toLowerCase() !== 'unmapped'));
+            Array.from(document.querySelectorAll('#districtFilterSelect option')).forEach(opt => {
+                if (opt.value && opt.value !== 'ALL' && opt.value.toLowerCase() !== 'unmapped') distSet.add(opt.value);
+            });
+            Array.from(distSet).sort().forEach(d => sel.add(new Option(d, d)));
+            document.getElementById('assignCscIdsInput').value = Array.from(currentUnmappedCscIds).join('\n');
+            document.getElementById('unmappedAssignModal').classList.remove('hidden');
+        }
+        function closeUnmappedModal() { document.getElementById('unmappedAssignModal').classList.add('hidden'); }
+        function fillDetectedUnmappedIds() { document.getElementById('assignCscIdsInput').value = Array.from(currentUnmappedCscIds).join('\n'); }
+        async function saveUnmappedCscIds() {
+            const targetDist = cleanDistText(document.getElementById('assignTargetDistrict').value);
+            const rawText = document.getElementById('assignCscIdsInput').value || "";
+            const ids = rawText.split(/[\n,;\s]+/).map(cleanCscId).filter(Boolean);
+            if (!targetDist) { alert("Please select a target District."); return; }
+            if (!ids.length) { alert("Please enter at least one CSC ID."); return; }
+
+            let added = 0;
+            ids.forEach(id => { districtMasterMap[id] = targetDist; added++; });
+            savedDatasets[MASTER_KEY] = districtMasterMap;
+            await saveDatasetToDB(MASTER_KEY, districtMasterMap);
+            updateMasterStatusUI();
+            closeUnmappedModal();
+
+            const allKeys = [...getDailyKeys(), ...getMonthlyKeys()];
+            let totalUpdated = 0;
+            for (let k of allKeys) {
+                const res = applyDistrictMasterToRows(savedDatasets[k]);
+                totalUpdated += res.matched;
+                await saveDatasetToDB(k, savedDatasets[k]);
+            }
+            alert(`Saved ${added.toLocaleString('en-IN')} CSC ID(s) to "${targetDist}".\nUpdated ${totalUpdated.toLocaleString('en-IN')} row(s) across saved datasets.`);
+            populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions(); generateFilteredReport();
+        }
+
+        // --- NEW DISTRICT MASTER MAPPING ---
         function updateMasterStatusUI() {
             const count = Object.keys(districtMasterMap).length;
             const uniqueDists = new Set(Object.values(districtMasterMap)).size;
@@ -563,7 +648,7 @@
                     <div class="flex items-center gap-1.5">
                         <button onclick="openRawPreview('${k}')" class="px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">Preview Data</button>
                         <button onclick="openSpecificDate('${k}')" class="px-2.5 py-1 rounded ${btnCls} text-xs font-bold">Dashboard</button>
-                        <button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">Delete</button>
+                        <button onclick="removeDate('${k}')" class="px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">Delete</button>
                     </div>
                 </div>`;
             }).join('');
@@ -609,7 +694,7 @@
         }
         async function removeDate(k) { if (!confirm(`Delete ${formatDisplayDate(k)}?`)) return; await deleteDatasetFromDB(k); delete savedDatasets[k]; renderSavedDatesUI(); }
         async function clearAllDates() { if (!confirm("Delete ALL daily & monthly datasets? (District Master stays saved)")) return; for (let k of [...getDailyKeys(), ...getMonthlyKeys()]) { await deleteDatasetFromDB(k); delete savedDatasets[k]; } renderSavedDatesUI(); }
-        function showUploadSection() { document.getElementById('uploadSection').classList.remove('hidden'); ['downloadArea','mappingSection','topControlsBar','activeRevColBadge','addMoreBtn','editBtn','downloadBtn','downloadPdfBtn'].forEach(id => document.getElementById(id).classList.add('hidden')); renderSavedDatesUI(); }
+        function showUploadSection() { document.getElementById('uploadSection').classList.remove('hidden'); ['downloadArea','mappingSection','topControlsBar','unmappedAssignBar','activeRevColBadge','addMoreBtn','editBtn','downloadBtn','downloadPdfBtn'].forEach(id => document.getElementById(id).classList.add('hidden')); renderSavedDatesUI(); }
 
         // --- FILE UPLOADS ---
         function extractDateFromName(n, fb) {
@@ -752,7 +837,7 @@
             ['downloadArea','topControlsBar','activeRevColBadge','addMoreBtn','downloadBtn','downloadPdfBtn','editBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
             generateFilteredReport();
         }
-        function editReport() { ['downloadArea','topControlsBar','activeRevColBadge','addMoreBtn','downloadBtn','downloadPdfBtn','editBtn'].forEach(id => document.getElementById(id).classList.add('hidden')); document.getElementById('mappingSection').classList.remove('hidden'); }
+        function editReport() { ['downloadArea','topControlsBar','unmappedAssignBar','activeRevColBadge','addMoreBtn','downloadBtn','downloadPdfBtn','editBtn'].forEach(id => document.getElementById(id).classList.add('hidden')); document.getElementById('mappingSection').classList.remove('hidden'); }
         function parseNumber(v) { if (v == null || v === "") return 0; if (typeof v === 'number') return isFinite(v) ? v : 0; let s = v.toString().trim(); if (!s || s === "-" || s.toLowerCase() === "na") return 0; let neg = s.startsWith('(') && s.endsWith(')'); if (neg) s = s.slice(1, -1); let n = parseFloat(s.replace(/rs\.?/gi, '').replace(/inr/gi, '').replace(/[₹,\s]/g, '')); return isFinite(n) ? (neg ? -n : n) : 0; }
 
         function populateDistrictFilter() {
@@ -829,15 +914,16 @@
         }
         function updateCompareUI() { const b = document.getElementById('toggleCompareBtn'), l = document.getElementById('degrowthToggleLabel'); b.className = isCompareEnabled ? "px-3 py-1.5 rounded-md border border-blue-600 bg-blue-600 text-white text-sm font-semibold" : "px-3 py-1.5 rounded-md border border-slate-300 bg-white text-slate-700 text-sm font-semibold"; b.innerHTML = isCompareEnabled ? "✕ Hide Degrowth" : "Compare / Degrowth"; l.classList.toggle('hidden', !isCompareEnabled); }
         function toggleDropdown() { document.getElementById('dropdownMenu').classList.toggle('hidden'); }
-        window.onclick = function(e) { if (!e.target.closest('#topFilterDiv')) { document.getElementById('dropdownMenu').classList.add('hidden'); updateDropdownBtnText(); } if (!e.target.closest('#vleFilterDiv')) document.getElementById('vleDropdownMenu').classList.add('hidden'); if (e.target.id === 'rawPreviewModal') closeRawPreview(); }
+        window.onclick = function(e) { if (!e.target.closest('#topFilterDiv')) { document.getElementById('dropdownMenu').classList.add('hidden'); updateDropdownBtnText(); } if (!e.target.closest('#vleFilterDiv')) document.getElementById('vleDropdownMenu').classList.add('hidden'); if (e.target.id === 'rawPreviewModal') closeRawPreview(); if (e.target.id === 'unmappedAssignModal') closeUnmappedModal(); }
         function filterOptions() { let q = document.getElementById('searchInput').value.toLowerCase(); document.querySelectorAll('.option-item').forEach(i => i.style.display = i.querySelector('label').innerText.toLowerCase().includes(q) ? 'flex' : 'none'); }
         function toggleSelectAll() { let c = document.getElementById('selectAllCheckbox').checked; document.querySelectorAll('.option-checkbox').forEach(i => { if (i.closest('.option-item').style.display !== 'none') i.checked = c; }); updateDropdownBtnText(); }
         function updateSelectAllState() { let v = Array.from(document.querySelectorAll('.option-checkbox')).filter(c => c.closest('.option-item').style.display !== 'none'); document.getElementById('selectAllCheckbox').checked = v.length > 0 && v.every(c => c.checked); updateDropdownBtnText(); }
         function updateDropdownBtnText() { let chk = document.querySelectorAll('.option-checkbox:checked'), tot = document.querySelectorAll('.option-checkbox'); document.getElementById('dropdownBtnText').innerText = !chk.length ? "None Selected" : (chk.length === tot.length ? "All Selected" : `${chk.length} Selected`); }
 
-        // --- REPORT CALCULATION & RENDER (CASE-INSENSITIVE DEDUPLICATION) ---
+        // --- REPORT CALCULATION & RENDER ---
         function generateFilteredReport() {
             document.getElementById('dropdownMenu').classList.add('hidden');
+            currentUnmappedCscIds.clear();
             const sh = getSampleHeaderRow();
             let gI = parseInt(document.getElementById('mapGroup').value), pI = parseInt(document.getElementById('mapProduct').value), cI = parseInt(document.getElementById('mapCscId').value), nI = parseInt(document.getElementById('mapVleName').value), tI = parseInt(document.getElementById('mapTxn').value), aI = parseInt(document.getElementById('mapAmt').value), rI = parseInt(document.getElementById('mapRev').value);
             document.getElementById('activeRevColBadge').innerText = `Rev Col: ${(sh[rI] || `Col ${rI + 1}`).toString().trim()}`;
@@ -857,25 +943,35 @@
                 let sT = resolveSheetColumnIndex(hi.row, tI, sh), sA = resolveSheetColumnIndex(hi.row, aI, sh), sRev = resolveSheetColumnIndex(hi.row, rI, sh), sD = dR !== -1 ? resolveSheetColumnIndex(hi.row, dR, sh) : -1, sS = sR !== -1 ? resolveSheetColumnIndex(hi.row, sR, sh) : -1;
                 let sB = bR !== -1 ? resolveSheetColumnIndex(hi.row, bR, sh) : -1, sV = vR !== -1 ? resolveSheetColumnIndex(hi.row, vR, sh) : -1, sM = mR !== -1 ? resolveSheetColumnIndex(hi.row, mR, sh) : -1, sE = eR !== -1 ? resolveSheetColumnIndex(hi.row, eR, sh) : -1;
                 for (let i = hi.idx + 1; i < rows.length; i++) {
-                    let row = rows[i]; if (selD !== 'ALL' && sD >= 0 && cleanDistText(row[sD]).toUpperCase() !== selD.toUpperCase()) continue;
+                    let row = rows[i];
+                    let rowDist = sD >= 0 ? cleanDistText(row[sD]) : "";
+                    if (selD !== 'ALL' && sD >= 0 && rowDist.toUpperCase() !== selD.toUpperCase()) continue;
                     if (isVleD) {
                         if (!matchesSelectedVle(row, sC, sN, sG, isVle)) continue;
                         if (sN >= 0 && row[sN]) prof.names.add(row[sN].toString().trim()); else if (isVle && sG >= 0 && row[sG]) prof.names.add(row[sG].toString().trim());
-                        if (sC >= 0 && row[sC]) prof.cscIds.add(cleanCscId(row[sC])); if (sD >= 0 && row[sD]) prof.districts.add(cleanDistText(row[sD]));
+                        if (sC >= 0 && row[sC]) prof.cscIds.add(cleanCscId(row[sC])); if (sD >= 0 && row[sD]) prof.districts.add(rowDist);
                         if (sB >= 0 && row[sB]) prof.blocks.add(row[sB].toString().trim()); if (sV >= 0 && row[sV]) prof.villages.add(row[sV].toString().trim());
                         if (sM >= 0 && row[sM]) prof.mobiles.add(row[sM].toString().trim()); if (sE >= 0 && row[sE]) prof.emails.add(row[sE].toString().trim());
                     }
                     let gk = isVleD ? (((rT === 'District' || isVle) && sS >= 0) ? row[sS] : row[sG]) : (isDistD ? row[sS] : row[sG]);
                     let rgk = cleanDistText(gk); if (!rgk || !selSet.has(rgk.toUpperCase())) continue;
                     let chk = (row[0] || "").toString().toLowerCase() + " " + rgk.toLowerCase(); if (chk.includes("grand total") || chk.trim() === "total") continue;
+
+                    const cid = sC >= 0 ? cleanCscId(row[sC]) : "";
+                    if (cid && (rowDist.toLowerCase() === 'unmapped' || rgk.toLowerCase() === 'unmapped')) {
+                        currentUnmappedCscIds.add(cid);
+                    }
+
                     let key = rgk.toUpperCase(), prod = ""; if (isDual && sP >= 0) { prod = cleanDistText(row[sP]) || "—"; key = key + "|||" + prod.toUpperCase(); }
                     if (!map[key]) map[key] = { name: rgk, product: prod, txns: 0, rowCount: 0, cscSet: new Set(), amtP: 0, revP: 0, st: 0, en: 0 };
                     let tv = parseNumber(row[sT]), ap = Math.round(parseNumber(row[sA]) * 100), rp = Math.round(parseNumber(row[sRev]) * 100);
                     if (isVleD && (tv > 0 || ap > 0 || rp > 0)) actSrv.add(rgk.toUpperCase());
-                    map[key].rowCount++; if (useC && sC >= 0) { const cid = cleanCscId(row[sC]); if (cid) map[key].cscSet.add(cid); }
+                    map[key].rowCount++; if (useC && cid) map[key].cscSet.add(cid);
                     map[key].txns += tv; map[key].amtP += ap; map[key].revP += rp; if (dk === fk) map[key].st += tv; if (dk === lk) map[key].en += tv;
                 }
             });
+
+            updateUnmappedAssignUI();
 
             let arr = Object.values(map).map(d => { let diff = d.en - d.st, pct = d.st > 0 ? (diff / d.st) * 100 : (d.en > 0 ? 100 : 0); return { ...d, amount: d.amtP / 100, revenue: d.revP / 100, uniqueCscs: useC ? d.cscSet.size : d.rowCount, diff, pct }; });
             let degCnt = arr.filter(d => d.diff < 0).length; if (degOnly) arr = arr.filter(d => d.diff < 0);

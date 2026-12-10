@@ -181,13 +181,13 @@
                     </div>
                 </div>
 
-                <!-- 4. New District Mapping Panel (CSC ID -> New District) -->
+                <!-- 4. New District Mapping Panel (CSC ID -> 28 New Districts) -->
                 <div id="districtMapPanel" class="hidden text-left mt-2">
                     <div class="bg-white rounded-xl border border-amber-300 p-5 shadow-xs space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 pb-3">
                             <div>
-                                <h2 class="text-base md:text-lg font-bold text-amber-900">New District Master Mapping (CSC ID → New District)</h2>
-                                <p class="text-xs text-slate-600">Mee New District Excel upload chesthe, already upload chesina &amp; future data antha automatic ga New Districts ki update avthundi.</p>
+                                <h2 class="text-base md:text-lg font-bold text-amber-900">New District Master Mapping (CSC ID → 28 New Districts)</h2>
+                                <p class="text-xs text-slate-600">CSC ID base cheskoni exact ga 28 New Districts ki map chestundi (no duplicate districts).</p>
                             </div>
                             <span id="masterStatusPill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Not Uploaded</span>
                         </div>
@@ -197,6 +197,10 @@
                             <button id="applyMasterAllBtn" onclick="applyDistrictMasterToAllSaved(true)" class="hidden px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">Apply to All Uploaded Data</button>
                             <button id="clearMasterBtn" onclick="clearDistrictMaster()" class="hidden px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold">Remove Master</button>
                         </div>
+                        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                            <input type="checkbox" id="markUnmappedChk" checked class="w-4 h-4 text-amber-600 rounded">
+                            <span>Master lo leni CSC IDs ni <b>"Unmapped"</b> ga mark chey (Old district names &amp; duplicates raakunda)</span>
+                        </label>
                         <div id="masterColumnPicker" class="hidden p-4 bg-amber-50/70 rounded-lg border border-amber-200 space-y-3">
                             <p class="text-xs font-bold text-amber-900">Verify Master File Columns:</p>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -378,7 +382,12 @@
         const isMonthlyKey = (k) => typeof k === 'string' && k.startsWith('MONTH_');
         const getDailyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && !isMonthlyKey(k)).sort();
         const getMonthlyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && isMonthlyKey(k)).sort();
-        const cleanCscId = (v) => v == null ? "" : v.toString().trim().replace(/\.0+$/, '');
+        const cleanCscId = (v) => {
+            if (v === null || v === undefined) return "";
+            if (typeof v === 'number') return Math.round(v).toString();
+            return v.toString().replace(/['"\s]/g, '').replace(/\.0+$/, '');
+        };
+        const cleanDistText = (v) => (v || "").toString().replace(/\s+/g, ' ').trim();
         const normalizeHeader = (h) => (h || "").toString().toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
         const stripDateFromHeader = (h) => normalizeHeader(h).replace(/\b\d{4}\s\d{2}\s\d{2}\b/g, '').replace(/\b\d{2}\s\d{2}\s\d{4}\b/g, '').replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s*\d{2,4}\b/g, '').replace(/\s+/g, ' ').trim();
         const readFileAsArrayBuffer = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = (e) => res(e.target.result); r.onerror = rej; r.readAsArrayBuffer(f); });
@@ -395,14 +404,15 @@
         async function loadAllDatasetsFromDB() { const db = await openDB(); return new Promise((res, rej) => { const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll(); req.onsuccess = (e) => { const r = {}; e.target.result.forEach(i => r[i.dateKey] = i.rows); res(r); }; req.onerror = (e) => rej(e.target.error); }); }
         async function deleteDatasetFromDB(dateKey) { const db = await openDB(); return new Promise((res, rej) => { const tx = db.transaction(STORE_NAME, "readwrite"); tx.objectStore(STORE_NAME).delete(dateKey); tx.oncomplete = res; tx.onerror = (e) => rej(e.target.error); }); }
 
-        // --- NEW DISTRICT MASTER MAPPING ---
+        // --- NEW DISTRICT MASTER MAPPING (NO DUPLICATES) ---
         function updateMasterStatusUI() {
             const count = Object.keys(districtMasterMap).length;
-            document.getElementById('tabMasterBadge').innerText = count;
+            const uniqueDists = new Set(Object.values(districtMasterMap)).size;
+            document.getElementById('tabMasterBadge').innerText = uniqueDists || count;
             const pill = document.getElementById('masterStatusPill');
             if (count > 0) {
                 pill.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300";
-                pill.innerText = `${count.toLocaleString('en-IN')} CSC IDs Mapped`;
+                pill.innerText = `${uniqueDists} Districts • ${count.toLocaleString('en-IN')} CSC IDs`;
                 document.getElementById('applyMasterAllBtn').classList.remove('hidden');
                 document.getElementById('clearMasterBtn').classList.remove('hidden');
             } else {
@@ -434,8 +444,15 @@
         async function saveAndApplyDistrictMaster() {
             const cscIdx = parseInt(document.getElementById('masterCscCol').value), distIdx = parseInt(document.getElementById('masterDistCol').value);
             if (isNaN(cscIdx) || isNaN(distIdx) || !pendingMasterRows.length) return;
-            const newMap = {};
-            pendingMasterRows.forEach(r => { const id = cleanCscId(r[cscIdx]), dist = (r[distIdx] || "").toString().trim(); if (id && dist) newMap[id] = dist; });
+            const newMap = {}, canonicalDist = {};
+            pendingMasterRows.forEach(r => {
+                const id = cleanCscId(r[cscIdx]);
+                const rawDist = cleanDistText(r[distIdx]);
+                if (!id || !rawDist) return;
+                const upperKey = rawDist.toUpperCase();
+                if (!canonicalDist[upperKey]) canonicalDist[upperKey] = rawDist;
+                newMap[id] = canonicalDist[upperKey];
+            });
             if (!Object.keys(newMap).length) { alert("Valid CSC ID & District pairs kanipinchaledu."); return; }
             districtMasterMap = newMap; savedDatasets[MASTER_KEY] = newMap;
             await saveDatasetToDB(MASTER_KEY, newMap);
@@ -443,24 +460,39 @@
             updateMasterStatusUI(); await applyDistrictMasterToAllSaved(true);
         }
         function applyDistrictMasterToRows(sheetRows) {
-            if (!sheetRows || sheetRows.length < 2 || !Object.keys(districtMasterMap).length) return 0;
-            const hdr = getHeaderRowFromSheet(sheetRows); if (hdr.idx < 0) return 0;
+            if (!sheetRows || sheetRows.length < 2 || !Object.keys(districtMasterMap).length) return { matched: 0, unmapped: 0 };
+            const hdr = getHeaderRowFromSheet(sheetRows); if (hdr.idx < 0) return { matched: 0, unmapped: 0 };
             const cscIdx = findHeaderIndexByKeywords(hdr.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
             const distIdx = findHeaderIndexByKeywords(hdr.row, ['district', 'district name'], ['district']);
-            if (cscIdx === -1 || distIdx === -1) return 0;
-            let updated = 0;
+            if (cscIdx === -1 || distIdx === -1) return { matched: 0, unmapped: 0 };
+            const markUnmapped = document.getElementById('markUnmappedChk')?.checked ?? true;
+            let matched = 0, unmapped = 0;
             for (let i = hdr.idx + 1; i < sheetRows.length; i++) {
                 const id = cleanCscId(sheetRows[i][cscIdx]);
-                if (id && districtMasterMap[id] && sheetRows[i][distIdx] !== districtMasterMap[id]) { sheetRows[i][distIdx] = districtMasterMap[id]; updated++; }
+                if (!id) continue;
+                if (districtMasterMap[id]) {
+                    sheetRows[i][distIdx] = districtMasterMap[id];
+                    matched++;
+                } else {
+                    if (markUnmapped) sheetRows[i][distIdx] = "Unmapped";
+                    unmapped++;
+                }
             }
-            return updated;
+            return { matched, unmapped };
         }
         async function applyDistrictMasterToAllSaved(showAlert = false) {
             if (!Object.keys(districtMasterMap).length) { if (showAlert) alert("Mundhu New District Master file upload cheyandi."); return; }
             const allKeys = [...getDailyKeys(), ...getMonthlyKeys()];
-            let totalUpdated = 0;
-            for (let k of allKeys) { const c = applyDistrictMasterToRows(savedDatasets[k]); if (c > 0) { totalUpdated += c; await saveDatasetToDB(k, savedDatasets[k]); } }
-            if (showAlert) alert(`Done! ${Object.keys(districtMasterMap).length.toLocaleString('en-IN')} CSC IDs saved.\n${totalUpdated.toLocaleString('en-IN')} rows updated to New Districts across ${allKeys.length} dataset(s).`);
+            let totalMatched = 0, totalUnmapped = 0;
+            for (let k of allKeys) {
+                const res = applyDistrictMasterToRows(savedDatasets[k]);
+                totalMatched += res.matched; totalUnmapped += res.unmapped;
+                await saveDatasetToDB(k, savedDatasets[k]);
+            }
+            const uniqueDists = new Set(Object.values(districtMasterMap)).size;
+            if (showAlert) {
+                alert(`Mapping Complete!\n• Unique Districts in Master: ${uniqueDists}\n• Master CSC IDs: ${Object.keys(districtMasterMap).length.toLocaleString('en-IN')}\n• Matched Rows: ${totalMatched.toLocaleString('en-IN')}\n• Unmapped Rows: ${totalUnmapped.toLocaleString('en-IN')}`);
+            }
         }
         async function clearDistrictMaster() {
             if (!confirm("Remove saved New District Master mapping?")) return;
@@ -726,10 +758,12 @@
         function populateDistrictFilter() {
             const sh = getSampleHeaderRow(), dIdx = findHeaderIndexByKeywords(sh, ['district', 'district name'], ['district']), div = document.getElementById('districtFilterDiv'), sel = document.getElementById('districtFilterSelect');
             if (dIdx === -1) { div.classList.add('hidden'); sel.innerHTML = '<option value="ALL">All Districts</option>'; return; }
-            const prev = sel.value || 'ALL'; let set = new Set();
-            activeMatchingKeys.forEach(dk => { let r = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(r), sI = resolveSheetColumnIndex(hi.row, dIdx, sh); if (sI < 0) return; for (let i = hi.idx + 1; i < r.length; i++) { let v = r[i][sI]; if (v && v.toString().trim()) { let c = v.toString().trim(), l = c.toLowerCase(); if (l !== 'district' && l !== 'district name' && !l.includes('total')) set.add(c); } } });
-            if (!set.size) { div.classList.add('hidden'); return; }
-            div.classList.remove('hidden'); sel.innerHTML = '<option value="ALL">All Districts</option>'; Array.from(set).sort().forEach(d => sel.add(new Option(d, d))); sel.value = set.has(prev) ? prev : 'ALL';
+            const prev = sel.value || 'ALL'; let map = new Map();
+            activeMatchingKeys.forEach(dk => { let r = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(r), sI = resolveSheetColumnIndex(hi.row, dIdx, sh); if (sI < 0) return; for (let i = hi.idx + 1; i < r.length; i++) { let c = cleanDistText(r[i][sI]), l = c.toLowerCase(); if (c && l !== 'district' && l !== 'district name' && !l.includes('total') && !map.has(l)) map.set(l, c); } });
+            if (!map.size) { div.classList.add('hidden'); return; }
+            div.classList.remove('hidden'); sel.innerHTML = '<option value="ALL">All Districts</option>';
+            const vals = Array.from(map.values()).sort(); vals.forEach(d => sel.add(new Option(d, d)));
+            sel.value = vals.includes(prev) ? prev : 'ALL';
         }
         function populateVleFilter() {
             const sh = getSampleHeaderRow(), cI = parseInt(document.getElementById('mapCscId').value), nI = parseInt(document.getElementById('mapVleName').value), dI = findHeaderIndexByKeywords(sh, ['district', 'district name'], ['district']), selD = document.getElementById('districtFilterSelect')?.value || 'ALL', div = document.getElementById('vleFilterDiv');
@@ -738,8 +772,8 @@
             activeMatchingKeys.forEach(dk => {
                 let r = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(r), sC = cI >= 0 ? resolveSheetColumnIndex(hi.row, cI, sh) : -1, sN = nI >= 0 ? resolveSheetColumnIndex(hi.row, nI, sh) : -1, sD = dI !== -1 ? resolveSheetColumnIndex(hi.row, dI, sh) : -1;
                 for (let i = hi.idx + 1; i < r.length; i++) {
-                    let row = r[i], rd = (sD >= 0 && row[sD]) ? row[sD].toString().trim() : ""; if (selD !== 'ALL' && sD >= 0 && rd !== selD) continue;
-                    let cv = (sC >= 0 && row[sC] != null) ? row[sC].toString().trim() : "", nv = (sN >= 0 && row[sN] != null) ? row[sN].toString().trim() : "", key = cv || nv;
+                    let row = r[i], rd = sD >= 0 ? cleanDistText(row[sD]) : ""; if (selD !== 'ALL' && sD >= 0 && rd.toUpperCase() !== selD.toUpperCase()) continue;
+                    let cv = sC >= 0 ? cleanCscId(row[sC]) : "", nv = (sN >= 0 && row[sN] != null) ? row[sN].toString().trim() : "", key = cv || nv;
                     if (!key || key.toLowerCase().includes('total')) continue;
                     if (!map.has(key)) map.set(key, { key, cscId: cv, vleName: nv, label: (nv && cv && nv.toLowerCase() !== cv.toLowerCase()) ? `${nv} (${cv})` : (nv || cv), district: rd });
                 }
@@ -764,19 +798,24 @@
         function clearVleSelection() { selectedVleKey = 'ALL'; updateVleDropdownBtnText(); refreshChecklistOptions(); generateFilteredReport(); }
         function onDistrictFilterChange() { populateVleFilter(); refreshChecklistOptions(); generateFilteredReport(); }
         function selectDistrictDrilldown(d) { const s = document.getElementById('districtFilterSelect'); if (s) { s.value = d; populateVleFilter(); refreshChecklistOptions(); generateFilteredReport(); } }
-        function matchesSelectedVle(row, sC, sN, sG, isVle) { if (selectedVleKey === 'ALL') return true; let rc = (sC >= 0 && row[sC] != null) ? row[sC].toString().trim() : "", rn = (sN >= 0 && row[sN] != null) ? row[sN].toString().trim() : "", rg = (sG >= 0 && row[sG] != null) ? row[sG].toString().trim() : ""; if (typeof selectedVleKey === 'object') { const t = selectedVleKey.value; return rn === t || (isVle && rg === t) || rc === t; } return (rc || rn) === selectedVleKey; }
+        function matchesSelectedVle(row, sC, sN, sG, isVle) { if (selectedVleKey === 'ALL') return true; let rc = sC >= 0 ? cleanCscId(row[sC]) : "", rn = (sN >= 0 && row[sN] != null) ? row[sN].toString().trim() : "", rg = (sG >= 0 && row[sG] != null) ? row[sG].toString().trim() : ""; if (typeof selectedVleKey === 'object') { const t = selectedVleKey.value; return rn === t || (isVle && rg === t) || rc === t; } return (rc || rn) === selectedVleKey; }
         function refreshChecklistOptions() {
             const sh = getSampleHeaderRow(); let gI = parseInt(document.getElementById('mapGroup').value); if (isNaN(gI)) return;
             let rT = document.querySelector('input[name="reportType"]:checked').value, gN = normalizeHeader(sh[gI] || ""), isVle = (rT === 'VLE' || gN.includes('vlename') || (gN.includes('vle') && gN.includes('name')));
             const selD = document.getElementById('districtFilterSelect')?.value || 'ALL', dR = findHeaderIndexByKeywords(sh, ['district', 'district name'], ['district']), sR = findHeaderIndexByKeywords(sh, ['service group', 'service', 'service name', 'group'], ['service', 'group']);
             const isVleD = (selectedVleKey !== 'ALL'), useSrv = (isVleD || (rT === 'District' && selD !== 'ALL')) && sR !== -1, cI = parseInt(document.getElementById('mapCscId').value), nI = parseInt(document.getElementById('mapVleName').value);
-            let items = new Set();
+            let itemsMap = new Map();
             activeMatchingKeys.forEach(dk => {
                 let r = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(r), sG = resolveSheetColumnIndex(hi.row, gI, sh), tC = useSrv ? resolveSheetColumnIndex(hi.row, sR, sh) : sG, sD = dR !== -1 ? resolveSheetColumnIndex(hi.row, dR, sh) : -1, sC = cI >= 0 ? resolveSheetColumnIndex(hi.row, cI, sh) : -1, sN = nI >= 0 ? resolveSheetColumnIndex(hi.row, nI, sh) : -1;
-                for (let i = hi.idx + 1; i < r.length; i++) { let row = r[i]; if (selD !== 'ALL' && sD >= 0 && (row[sD] || "").toString().trim() !== selD) continue; if (isVleD && !matchesSelectedVle(row, sC, sN, sG, isVle)) continue; let v = row[tC]; if (v && v.toString().trim()) { let l = v.toString().toLowerCase().trim(); if (l !== 'district' && l !== 'district name' && l !== 'service' && l !== 'service name' && l !== 'group' && !l.includes('total')) items.add(v.toString().trim()); } }
+                for (let i = hi.idx + 1; i < r.length; i++) {
+                    let row = r[i]; if (selD !== 'ALL' && sD >= 0 && cleanDistText(row[sD]).toUpperCase() !== selD.toUpperCase()) continue;
+                    if (isVleD && !matchesSelectedVle(row, sC, sN, sG, isVle)) continue;
+                    let v = cleanDistText(row[tC]), l = v.toLowerCase();
+                    if (v && l !== 'district' && l !== 'district name' && l !== 'service' && l !== 'service name' && l !== 'group' && !l.includes('total') && !itemsMap.has(l)) itemsMap.set(l, v);
+                }
             });
             const list = document.getElementById('optionsList'); list.innerHTML = ''; const frag = document.createDocumentFragment();
-            Array.from(items).sort().forEach((it, idx) => { let div = document.createElement('div'); div.className = 'option-item p-2 hover:bg-blue-50 flex items-center border-b'; div.innerHTML = `<input type="checkbox" id="chk_${idx}" value="${it}" onchange="updateSelectAllState()" class="option-checkbox w-4 h-4 text-blue-600 rounded" checked><label for="chk_${idx}" class="ml-2 w-full text-sm cursor-pointer">${it}</label>`; frag.appendChild(div); });
+            Array.from(itemsMap.values()).sort().forEach((it, idx) => { let div = document.createElement('div'); div.className = 'option-item p-2 hover:bg-blue-50 flex items-center border-b'; div.innerHTML = `<input type="checkbox" id="chk_${idx}" value="${it}" onchange="updateSelectAllState()" class="option-checkbox w-4 h-4 text-blue-600 rounded" checked><label for="chk_${idx}" class="ml-2 w-full text-sm cursor-pointer">${it}</label>`; frag.appendChild(div); });
             list.appendChild(frag); document.getElementById('selectAllCheckbox').checked = true; updateDropdownBtnText();
         }
         function toggleCompareMode() {
@@ -796,7 +835,7 @@
         function updateSelectAllState() { let v = Array.from(document.querySelectorAll('.option-checkbox')).filter(c => c.closest('.option-item').style.display !== 'none'); document.getElementById('selectAllCheckbox').checked = v.length > 0 && v.every(c => c.checked); updateDropdownBtnText(); }
         function updateDropdownBtnText() { let chk = document.querySelectorAll('.option-checkbox:checked'), tot = document.querySelectorAll('.option-checkbox'); document.getElementById('dropdownBtnText').innerText = !chk.length ? "None Selected" : (chk.length === tot.length ? "All Selected" : `${chk.length} Selected`); }
 
-        // --- REPORT CALCULATION & RENDER ---
+        // --- REPORT CALCULATION & RENDER (CASE-INSENSITIVE DEDUPLICATION) ---
         function generateFilteredReport() {
             document.getElementById('dropdownMenu').classList.add('hidden');
             const sh = getSampleHeaderRow();
@@ -807,7 +846,8 @@
             const dR = findHeaderIndexByKeywords(sh, ['district', 'district name'], ['district']), sR = findHeaderIndexByKeywords(sh, ['service group', 'service', 'service name', 'group'], ['service', 'group'], ['product']), pAuto = findHeaderIndexByKeywords(sh, ['product', 'product name', 'sub service'], ['product']);
             const bR = findHeaderIndexByKeywords(sh, ['block', 'mandal'], ['block', 'mandal']), vR = findHeaderIndexByKeywords(sh, ['village', 'gram panchayat', 'gp'], ['village', 'gp']), mR = findHeaderIndexByKeywords(sh, ['mobile', 'phone'], ['mobile', 'phone']), eR = findHeaderIndexByKeywords(sh, ['email'], ['email']);
             const isVleD = (selectedVleKey !== 'ALL'), isDistD = (!isVleD && rT === 'District' && selD !== 'ALL' && sR !== -1), effP = (pI >= 0 && rT === 'Service & Product') ? pI : (isVleD ? pAuto : -1), isDual = (rT === 'Service & Product') || (isVleD && effP >= 0);
-            let selItems = Array.from(document.querySelectorAll('.option-checkbox:checked')).map(c => c.value); if (!selItems.length) { alert("Select at least one item."); return; }
+            let selSet = new Set(Array.from(document.querySelectorAll('.option-checkbox:checked')).map(c => c.value.toUpperCase()));
+            if (!selSet.size) { alert("Select at least one item."); return; }
 
             let fk = activeMatchingKeys[0], lk = activeMatchingKeys[activeMatchingKeys.length - 1], map = {}, actSrv = new Set();
             let prof = { names: new Set(), cscIds: new Set(), districts: new Set(), blocks: new Set(), villages: new Set(), mobiles: new Set(), emails: new Set() };
@@ -817,23 +857,22 @@
                 let sT = resolveSheetColumnIndex(hi.row, tI, sh), sA = resolveSheetColumnIndex(hi.row, aI, sh), sRev = resolveSheetColumnIndex(hi.row, rI, sh), sD = dR !== -1 ? resolveSheetColumnIndex(hi.row, dR, sh) : -1, sS = sR !== -1 ? resolveSheetColumnIndex(hi.row, sR, sh) : -1;
                 let sB = bR !== -1 ? resolveSheetColumnIndex(hi.row, bR, sh) : -1, sV = vR !== -1 ? resolveSheetColumnIndex(hi.row, vR, sh) : -1, sM = mR !== -1 ? resolveSheetColumnIndex(hi.row, mR, sh) : -1, sE = eR !== -1 ? resolveSheetColumnIndex(hi.row, eR, sh) : -1;
                 for (let i = hi.idx + 1; i < rows.length; i++) {
-                    let row = rows[i]; if (selD !== 'ALL' && sD >= 0 && (row[sD] || "").toString().trim() !== selD) continue;
+                    let row = rows[i]; if (selD !== 'ALL' && sD >= 0 && cleanDistText(row[sD]).toUpperCase() !== selD.toUpperCase()) continue;
                     if (isVleD) {
                         if (!matchesSelectedVle(row, sC, sN, sG, isVle)) continue;
                         if (sN >= 0 && row[sN]) prof.names.add(row[sN].toString().trim()); else if (isVle && sG >= 0 && row[sG]) prof.names.add(row[sG].toString().trim());
-                        if (sC >= 0 && row[sC]) prof.cscIds.add(row[sC].toString().trim()); if (sD >= 0 && row[sD]) prof.districts.add(row[sD].toString().trim());
+                        if (sC >= 0 && row[sC]) prof.cscIds.add(cleanCscId(row[sC])); if (sD >= 0 && row[sD]) prof.districts.add(cleanDistText(row[sD]));
                         if (sB >= 0 && row[sB]) prof.blocks.add(row[sB].toString().trim()); if (sV >= 0 && row[sV]) prof.villages.add(row[sV].toString().trim());
                         if (sM >= 0 && row[sM]) prof.mobiles.add(row[sM].toString().trim()); if (sE >= 0 && row[sE]) prof.emails.add(row[sE].toString().trim());
                     }
                     let gk = isVleD ? (((rT === 'District' || isVle) && sS >= 0) ? row[sS] : row[sG]) : (isDistD ? row[sS] : row[sG]);
-                    if (!gk || !gk.toString().trim()) continue;
-                    let rgk = gk.toString().trim(); if (!selItems.includes(rgk)) continue;
+                    let rgk = cleanDistText(gk); if (!rgk || !selSet.has(rgk.toUpperCase())) continue;
                     let chk = (row[0] || "").toString().toLowerCase() + " " + rgk.toLowerCase(); if (chk.includes("grand total") || chk.trim() === "total") continue;
-                    let key = rgk, prod = ""; if (isDual && sP >= 0) { prod = (row[sP] || "—").toString().trim(); key = rgk + "|||" + prod; }
+                    let key = rgk.toUpperCase(), prod = ""; if (isDual && sP >= 0) { prod = cleanDistText(row[sP]) || "—"; key = key + "|||" + prod.toUpperCase(); }
                     if (!map[key]) map[key] = { name: rgk, product: prod, txns: 0, rowCount: 0, cscSet: new Set(), amtP: 0, revP: 0, st: 0, en: 0 };
                     let tv = parseNumber(row[sT]), ap = Math.round(parseNumber(row[sA]) * 100), rp = Math.round(parseNumber(row[sRev]) * 100);
-                    if (isVleD && (tv > 0 || ap > 0 || rp > 0)) actSrv.add(rgk);
-                    map[key].rowCount++; if (useC && sC >= 0 && row[sC] != null && row[sC].toString().trim()) map[key].cscSet.add(row[sC].toString().trim());
+                    if (isVleD && (tv > 0 || ap > 0 || rp > 0)) actSrv.add(rgk.toUpperCase());
+                    map[key].rowCount++; if (useC && sC >= 0) { const cid = cleanCscId(row[sC]); if (cid) map[key].cscSet.add(cid); }
                     map[key].txns += tv; map[key].amtP += ap; map[key].revP += rp; if (dk === fk) map[key].st += tv; if (dk === lk) map[key].en += tv;
                 }
             });
@@ -851,7 +890,7 @@
             arr.forEach(d => { if (useC) d.cscSet.forEach(id => gCsc.add(id)); else tot.uniqueCscs += d.rowCount; tot.txns += d.txns; tot.amtP += d.amtP; tot.revP += d.revP; tot.st += d.st; tot.en += d.en; });
             if (useC) tot.uniqueCscs = gCsc.size; tot.amount = tot.amtP / 100; tot.revenue = tot.revP / 100;
 
-            const actCnt = isVleD ? (actSrv.size || new Set(arr.map(d => d.name)).size) : 0;
+            const actCnt = isVleD ? (actSrv.size || new Set(arr.map(d => d.name.toUpperCase())).size) : 0;
             const tb = document.getElementById('tableBody'), tf = document.getElementById('tableFoot'), ph = document.getElementById('tableProductHeader'), gh = document.getElementById('tableGroupHeader'), ch = document.getElementById('tableCscHeader'), dh = document.getElementById('tableDegrowthHeader'), db = document.getElementById('degrowthSummaryBanner'), vpc = document.getElementById('vleProfileCard'), c1 = document.getElementById('card1Label');
             tb.innerHTML = '';
 

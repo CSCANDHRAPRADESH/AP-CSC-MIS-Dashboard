@@ -38,69 +38,91 @@
             </div>
 
             <!-- Interactive Filter Bar -->
-            <div id="topControlsBar" class="hidden flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex items-center gap-1.5 bg-purple-50 px-2.5 py-1.5 rounded-md border border-purple-300 shadow-sm">
-                        <label for="viewModeSelect" class="text-xs font-bold text-purple-800 uppercase">View:</label>
-                        <select id="viewModeSelect" onchange="onViewModeChange()" class="text-sm font-semibold text-purple-900 bg-transparent focus:outline-none cursor-pointer">
-                            <option value="daily">Daily View</option>
-                            <option value="monthly">Monthly View</option>
-                        </select>
+            <div id="topControlsBar" class="hidden flex flex-col gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-purple-50 px-2.5 py-1.5 rounded-md border border-purple-300 shadow-sm">
+                            <label for="viewModeSelect" class="text-xs font-bold text-purple-800 uppercase">View:</label>
+                            <select id="viewModeSelect" onchange="onViewModeChange()" class="text-sm font-semibold text-purple-900 bg-transparent focus:outline-none cursor-pointer">
+                                <option value="daily">Daily View</option>
+                                <option value="monthly">Monthly View</option>
+                            </select>
+                        </div>
+                        <div id="dailyRangeControls" class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-blue-400 shadow-sm">
+                                <label for="fromDate" class="text-xs font-bold text-blue-800 uppercase">From:</label>
+                                <input type="date" id="fromDate" onchange="onDateRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-blue-400 shadow-sm">
+                                <label for="toDate" class="text-xs font-bold text-blue-800 uppercase">To:</label>
+                                <input type="date" id="toDate" onchange="onDateRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                            </div>
+                        </div>
+                        <div id="monthlyRangeControls" class="hidden flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-purple-400 shadow-sm">
+                                <label for="fromMonth" class="text-xs font-bold text-purple-800 uppercase">From:</label>
+                                <input type="month" id="fromMonth" onchange="onMonthRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-purple-400 shadow-sm">
+                                <label for="toMonth" class="text-xs font-bold text-purple-800 uppercase">To:</label>
+                                <input type="month" id="toMonth" onchange="onMonthRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                            </div>
+                        </div>
+                        <button id="toggleCompareBtn" onclick="toggleCompareMode()" class="px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold shadow-sm">Compare / Degrowth</button>
                     </div>
-                    <div id="dailyRangeControls" class="flex flex-wrap items-center gap-2">
-                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-blue-400 shadow-sm">
-                            <label for="fromDate" class="text-xs font-bold text-blue-800 uppercase">From:</label>
-                            <input type="date" id="fromDate" onchange="onDateRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div id="districtFilterDiv" class="hidden flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-indigo-400 shadow-sm">
+                            <label for="districtFilterSelect" class="text-xs font-bold text-indigo-800 uppercase">District:</label>
+                            <select id="districtFilterSelect" onchange="onDistrictFilterChange()" class="text-sm font-semibold text-slate-800 bg-transparent focus:outline-none max-w-[160px]"></select>
                         </div>
-                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-blue-400 shadow-sm">
-                            <label for="toDate" class="text-xs font-bold text-blue-800 uppercase">To:</label>
-                            <input type="date" id="toDate" onchange="onDateRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
+                        <div id="vleFilterDiv" class="hidden relative w-56 z-50">
+                            <button id="vleDropdownBtn" onclick="toggleVleDropdown()" class="w-full bg-white border border-amber-400 text-slate-800 px-3 py-1.5 rounded-md shadow-sm flex justify-between items-center font-semibold text-sm hover:bg-amber-50">
+                                <span id="vleDropdownBtnText" class="truncate pr-2">All VLEs</span><span>▾</span>
+                            </button>
+                            <div id="vleDropdownMenu" class="hidden absolute right-0 w-72 mt-1 bg-white border border-gray-300 rounded-lg shadow-xl text-left">
+                                <div class="p-2 border-b bg-gray-50 rounded-t-lg"><input type="text" id="vleSearchInput" onkeyup="renderVleOptionsList()" placeholder="Search VLE Name / CSC ID..." class="w-full bg-transparent text-sm focus:outline-none"></div>
+                                <div id="vleOptionsList" class="max-h-60 overflow-y-auto divide-y divide-gray-100"></div>
+                            </div>
                         </div>
+                        <div id="topFilterDiv" class="relative w-48 z-50">
+                            <button id="dropdownBtn" onclick="toggleDropdown()" class="w-full bg-white border border-slate-300 text-slate-800 px-3 py-1.5 rounded-md shadow-sm flex justify-between items-center font-semibold text-sm hover:bg-slate-50">
+                                <span id="dropdownBtnText" class="truncate pr-2">All Services</span><span>▾</span>
+                            </button>
+                            <div id="dropdownMenu" class="hidden absolute right-0 w-64 mt-1 bg-white border border-gray-300 rounded-lg shadow-xl text-left">
+                                <div class="p-2 border-b bg-gray-50 rounded-t-lg"><input type="text" id="searchInput" onkeyup="filterOptions()" placeholder="Search..." class="w-full bg-transparent text-sm focus:outline-none"></div>
+                                <div class="p-2 border-b hover:bg-blue-50 flex items-center">
+                                    <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()" class="w-4 h-4 text-blue-600 rounded cursor-pointer" checked>
+                                    <label for="selectAllCheckbox" class="ml-2 w-full text-sm font-semibold cursor-pointer">Select All</label>
+                                </div>
+                                <div id="optionsList" class="max-h-60 overflow-y-auto"></div>
+                            </div>
+                        </div>
+                        <label id="degrowthToggleLabel" class="hidden flex items-center gap-1.5 bg-red-50 border border-red-300 text-red-700 px-3 py-1.5 rounded-md cursor-pointer font-semibold text-sm select-none">
+                            <input type="checkbox" id="degrowthOnlyChk" onchange="generateFilteredReport()" class="w-4 h-4 text-red-600 rounded cursor-pointer"><span>Only Degrowth ▼</span>
+                        </label>
+                        <button onclick="onGenerateReportClick()" class="bg-green-600 text-white px-4 py-1.5 rounded-md shadow-sm hover:bg-green-700 font-semibold text-sm">Generate Report</button>
                     </div>
-                    <div id="monthlyRangeControls" class="hidden flex flex-wrap items-center gap-2">
-                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-purple-400 shadow-sm">
-                            <label for="fromMonth" class="text-xs font-bold text-purple-800 uppercase">From:</label>
-                            <input type="month" id="fromMonth" onchange="onMonthRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
-                        </div>
-                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-purple-400 shadow-sm">
-                            <label for="toMonth" class="text-xs font-bold text-purple-800 uppercase">To:</label>
-                            <input type="month" id="toMonth" onchange="onMonthRangeChange()" class="text-sm font-semibold text-slate-800 focus:outline-none">
-                        </div>
-                    </div>
-                    <button id="toggleCompareBtn" onclick="toggleCompareMode()" class="px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold shadow-sm">Compare / Degrowth</button>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <div id="districtFilterDiv" class="hidden flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-indigo-400 shadow-sm">
-                        <label for="districtFilterSelect" class="text-xs font-bold text-indigo-800 uppercase">District:</label>
-                        <select id="districtFilterSelect" onchange="onDistrictFilterChange()" class="text-sm font-semibold text-slate-800 bg-transparent focus:outline-none max-w-[160px]"></select>
-                    </div>
-                    <div id="vleFilterDiv" class="hidden relative w-56 z-50">
-                        <button id="vleDropdownBtn" onclick="toggleVleDropdown()" class="w-full bg-white border border-amber-400 text-slate-800 px-3 py-1.5 rounded-md shadow-sm flex justify-between items-center font-semibold text-sm hover:bg-amber-50">
-                            <span id="vleDropdownBtnText" class="truncate pr-2">All VLEs</span><span>▾</span>
-                        </button>
-                        <div id="vleDropdownMenu" class="hidden absolute right-0 w-72 mt-1 bg-white border border-gray-300 rounded-lg shadow-xl text-left">
-                            <div class="p-2 border-b bg-gray-50 rounded-t-lg"><input type="text" id="vleSearchInput" onkeyup="renderVleOptionsList()" placeholder="Search VLE Name / CSC ID..." class="w-full bg-transparent text-sm focus:outline-none"></div>
-                            <div id="vleOptionsList" class="max-h-60 overflow-y-auto divide-y divide-gray-100"></div>
+                <!-- CSC ID Quick Search & District Change Strip -->
+                <div class="pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-cyan-500 shadow-2xs">
+                            <label for="quickCscSearchInput" class="text-xs font-bold text-cyan-900 uppercase">CSC ID:</label>
+                            <input type="text" id="quickCscSearchInput" oninput="onQuickCscInput()" onkeydown="if(event.key==='Enter') lookupQuickCscId()" placeholder="Enter CSC ID to check / change district..." class="text-sm font-semibold text-slate-800 focus:outline-none w-52 sm:w-64">
+                            <button onclick="lookupQuickCscId()" class="px-2.5 py-0.5 rounded bg-cyan-700 hover:bg-cyan-800 text-white text-xs font-bold">Find</button>
+                            <button id="clearQuickCscBtn" onclick="clearQuickCscLookup()" class="hidden text-slate-400 hover:text-red-600 font-bold text-xs px-1">✕</button>
+                        </div>
+                        <div id="quickCscResultBox" class="hidden flex flex-wrap items-center gap-2 bg-cyan-50 border border-cyan-300 px-3 py-1.5 rounded-md text-xs">
+                            <span id="quickCscDetailsText" class="font-bold text-slate-800">—</span>
+                            <span class="text-slate-400">|</span>
+                            <label for="quickCscDistrictSelect" class="font-bold text-cyan-900 uppercase">District:</label>
+                            <select id="quickCscDistrictSelect" class="border border-cyan-400 rounded px-2 py-1 text-xs font-bold text-slate-800 bg-white"></select>
+                            <button onclick="saveQuickCscDistrictChange()" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-2xs">Update District</button>
+                            <button onclick="viewQuickCscFullReport()" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-2xs">View Profile</button>
                         </div>
                     </div>
-                    <div id="topFilterDiv" class="relative w-48 z-50">
-                        <button id="dropdownBtn" onclick="toggleDropdown()" class="w-full bg-white border border-slate-300 text-slate-800 px-3 py-1.5 rounded-md shadow-sm flex justify-between items-center font-semibold text-sm hover:bg-slate-50">
-                            <span id="dropdownBtnText" class="truncate pr-2">All Services</span><span>▾</span>
-                        </button>
-                        <div id="dropdownMenu" class="hidden absolute right-0 w-64 mt-1 bg-white border border-gray-300 rounded-lg shadow-xl text-left">
-                            <div class="p-2 border-b bg-gray-50 rounded-t-lg"><input type="text" id="searchInput" onkeyup="filterOptions()" placeholder="Search..." class="w-full bg-transparent text-sm focus:outline-none"></div>
-                            <div class="p-2 border-b hover:bg-blue-50 flex items-center">
-                                <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()" class="w-4 h-4 text-blue-600 rounded cursor-pointer" checked>
-                                <label for="selectAllCheckbox" class="ml-2 w-full text-sm font-semibold cursor-pointer">Select All</label>
-                            </div>
-                            <div id="optionsList" class="max-h-60 overflow-y-auto"></div>
-                        </div>
-                    </div>
-                    <label id="degrowthToggleLabel" class="hidden flex items-center gap-1.5 bg-red-50 border border-red-300 text-red-700 px-3 py-1.5 rounded-md cursor-pointer font-semibold text-sm select-none">
-                        <input type="checkbox" id="degrowthOnlyChk" onchange="generateFilteredReport()" class="w-4 h-4 text-red-600 rounded cursor-pointer"><span>Only Degrowth ▼</span>
-                    </label>
-                    <button onclick="onGenerateReportClick()" class="bg-green-600 text-white px-4 py-1.5 rounded-md shadow-sm hover:bg-green-700 font-semibold text-sm">Generate Report</button>
                 </div>
             </div>
 
@@ -413,7 +435,7 @@
         let savedDatasets = {}, districtMasterMap = {}, pendingMasterRows = [], currentUnmappedCscIds = new Set();
         let activeMatchingKeys = [], activeViewMode = 'daily', isCompareEnabled = false;
         let pendingFileQueue = [], manualColumnPrefs = {}, selectedVleKey = 'ALL', availableVles = [], currentVleProfileData = null;
-        let rawPreviewState = { key: "", headers: [], allRows: [], filteredRows: [], page: 1, pageSize: 100 }, rawSearchTimer = null;
+        let rawPreviewState = { key: "", headers: [], allRows: [], filteredRows: [], page: 1, pageSize: 100 }, rawSearchTimer = null, quickLookedUpCscId = "";
 
         const isMonthlyKey = (k) => typeof k === 'string' && k.startsWith('MONTH_');
         const getDailyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && !isMonthlyKey(k)).sort();
@@ -440,6 +462,114 @@
         async function loadAllDatasetsFromDB() { const db = await openDB(); return new Promise((res, rej) => { const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll(); req.onsuccess = (e) => { const r = {}; e.target.result.forEach(i => r[i.dateKey] = i.rows); res(r); }; req.onerror = (e) => rej(e.target.error); }); }
         async function deleteDatasetFromDB(dateKey) { const db = await openDB(); return new Promise((res, rej) => { const tx = db.transaction(STORE_NAME, "readwrite"); tx.objectStore(STORE_NAME).delete(dateKey); tx.oncomplete = res; tx.onerror = (e) => rej(e.target.error); }); }
 
+        // --- QUICK CSC ID LOOKUP & DISTRICT CHANGE ---
+        function getAllKnownDistricts() {
+            const distSet = new Set(Object.values(districtMasterMap).filter(d => d && d.toLowerCase() !== 'unmapped'));
+            Array.from(document.querySelectorAll('#districtFilterSelect option')).forEach(opt => {
+                if (opt.value && opt.value !== 'ALL' && opt.value.toLowerCase() !== 'unmapped') distSet.add(opt.value);
+            });
+            return Array.from(distSet).sort();
+        }
+        function onQuickCscInput() {
+            const val = cleanCscId(document.getElementById('quickCscSearchInput').value);
+            document.getElementById('clearQuickCscBtn').classList.toggle('hidden', !val);
+            if (!val) { document.getElementById('quickCscResultBox').classList.add('hidden'); quickLookedUpCscId = ""; }
+        }
+        function clearQuickCscLookup() {
+            document.getElementById('quickCscSearchInput').value = "";
+            document.getElementById('clearQuickCscBtn').classList.add('hidden');
+            document.getElementById('quickCscResultBox').classList.add('hidden');
+            quickLookedUpCscId = "";
+        }
+        function lookupQuickCscId() {
+            const cid = cleanCscId(document.getElementById('quickCscSearchInput').value);
+            if (!cid) { alert("Please enter a CSC ID."); return; }
+            const sh = getSampleHeaderRow();
+            const cI = parseInt(document.getElementById('mapCscId').value), nI = parseInt(document.getElementById('mapVleName').value);
+            const tI = parseInt(document.getElementById('mapTxn').value), rI = parseInt(document.getElementById('mapRev').value);
+            const dR = findHeaderIndexByKeywords(sh, ['district', 'district name'], ['district']);
+
+            let vleName = "", curDist = districtMasterMap[cid] || "", txns = 0, revP = 0, matchedRows = 0;
+            const searchKeys = activeMatchingKeys.length ? activeMatchingKeys : [...getDailyKeys(), ...getMonthlyKeys()];
+            searchKeys.forEach(dk => {
+                const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
+                const sC = cI >= 0 ? resolveSheetColumnIndex(hi.row, cI, sh) : findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id'], ['csc id', 'cscid', 'vle id']);
+                const sN = nI >= 0 ? resolveSheetColumnIndex(hi.row, nI, sh) : -1;
+                const sT = tI >= 0 ? resolveSheetColumnIndex(hi.row, tI, sh) : -1;
+                const sR = rI >= 0 ? resolveSheetColumnIndex(hi.row, rI, sh) : -1;
+                const sD = dR >= 0 ? resolveSheetColumnIndex(hi.row, dR, sh) : -1;
+                if (sC < 0) return;
+                for (let i = hi.idx + 1; i < rows.length; i++) {
+                    if (cleanCscId(rows[i][sC]) === cid) {
+                        matchedRows++;
+                        if (!vleName && sN >= 0 && rows[i][sN]) vleName = rows[i][sN].toString().trim();
+                        if (!curDist && sD >= 0 && rows[i][sD]) curDist = cleanDistText(rows[i][sD]);
+                        if (sT >= 0) txns += parseNumber(rows[i][sT]);
+                        if (sR >= 0) revP += Math.round(parseNumber(rows[i][sR]) * 100);
+                    }
+                }
+            });
+
+            if (!matchedRows && !districtMasterMap[cid]) {
+                alert(`CSC ID "${cid}" uploaded data leda Master list lo kanipinchaledu.`);
+                return;
+            }
+            quickLookedUpCscId = cid;
+            const sel = document.getElementById('quickCscDistrictSelect');
+            sel.innerHTML = '';
+            const allDists = getAllKnownDistricts();
+            if (curDist && !allDists.includes(curDist)) allDists.unshift(curDist);
+            allDists.forEach(d => sel.add(new Option(d, d)));
+            if (curDist) sel.value = curDist;
+
+            const namePart = vleName ? `${vleName} (${cid})` : cid;
+            const statsPart = matchedRows ? ` • Txns: ${txns.toLocaleString('en-IN')} • Rev: ₹${(revP / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : " • (Master Only)";
+            document.getElementById('quickCscDetailsText').innerText = `${namePart}${statsPart}`;
+            document.getElementById('quickCscResultBox').classList.remove('hidden');
+        }
+        async function saveQuickCscDistrictChange() {
+            const cid = quickLookedUpCscId || cleanCscId(document.getElementById('quickCscSearchInput').value);
+            const newDist = cleanDistText(document.getElementById('quickCscDistrictSelect').value);
+            if (!cid || !newDist) return;
+
+            districtMasterMap[cid] = newDist;
+            savedDatasets[MASTER_KEY] = districtMasterMap;
+            await saveDatasetToDB(MASTER_KEY, districtMasterMap);
+            updateMasterStatusUI();
+
+            const allKeys = [...getDailyKeys(), ...getMonthlyKeys()];
+            let updatedRows = 0;
+            for (let k of allKeys) {
+                const rows = savedDatasets[k];
+                if (!rows || rows.length < 2) continue;
+                const hdr = getHeaderRowFromSheet(rows);
+                if (hdr.idx < 0) continue;
+                const cscIdx = findHeaderIndexByKeywords(hdr.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+                const distIdx = findHeaderIndexByKeywords(hdr.row, ['district', 'district name'], ['district']);
+                if (cscIdx === -1 || distIdx === -1) continue;
+                let changed = false;
+                for (let i = hdr.idx + 1; i < rows.length; i++) {
+                    if (cleanCscId(rows[i][cscIdx]) === cid) {
+                        rows[i][distIdx] = newDist;
+                        updatedRows++;
+                        changed = true;
+                    }
+                }
+                if (changed) await saveDatasetToDB(k, rows);
+            }
+            alert(`Updated CSC ID ${cid} → "${newDist}" (${updatedRows} row(s) updated & saved to Master).`);
+            lookupQuickCscId();
+            populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions(); generateFilteredReport();
+        }
+        function viewQuickCscFullReport() {
+            const cid = quickLookedUpCscId || cleanCscId(document.getElementById('quickCscSearchInput').value);
+            if (!cid) return;
+            selectedVleKey = cid;
+            updateVleDropdownBtnText();
+            refreshChecklistOptions();
+            generateFilteredReport();
+        }
+
         // --- UNMAPPED CSCs ADD TO NEW DISTRICT ---
         function updateUnmappedAssignUI() {
             const bar = document.getElementById('unmappedAssignBar');
@@ -454,11 +584,7 @@
         function openUnmappedModal() {
             const sel = document.getElementById('assignTargetDistrict');
             sel.innerHTML = '';
-            const distSet = new Set(Object.values(districtMasterMap).filter(d => d && d.toLowerCase() !== 'unmapped'));
-            Array.from(document.querySelectorAll('#districtFilterSelect option')).forEach(opt => {
-                if (opt.value && opt.value !== 'ALL' && opt.value.toLowerCase() !== 'unmapped') distSet.add(opt.value);
-            });
-            Array.from(distSet).sort().forEach(d => sel.add(new Option(d, d)));
+            getAllKnownDistricts().forEach(d => sel.add(new Option(d, d)));
             document.getElementById('assignCscIdsInput').value = Array.from(currentUnmappedCscIds).join('\n');
             document.getElementById('unmappedAssignModal').classList.remove('hidden');
         }

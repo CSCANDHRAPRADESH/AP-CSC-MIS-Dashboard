@@ -280,8 +280,8 @@
                     <span class="font-bold text-slate-700 text-sm">Sort By:</span>
                     <select id="sortBy" class="w-full border-slate-300 border p-2 rounded-lg bg-white text-sm mt-2">
                         <option value="txns" selected>Transactions (Highest to Lowest)</option>
-                        <option value="ytdCscs">Overall YTD CSCs (Highest to Lowest)</option>
-                        <option value="activeCscs">Active CSCs (Highest to Lowest)</option>
+                        <option value="ytdCscs">YTD CSCs (Highest to Lowest)</option>
+                        <option value="monthCscs">Month CSCs (Highest to Lowest)</option>
                         <option value="degrowth">Degrowth (Highest Drop First)</option>
                         <option value="amt">Total Amount (Highest to Lowest)</option>
                         <option value="rev">Total Revenue (Highest to Lowest)</option>
@@ -335,8 +335,8 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-                <div class="bg-yellow-100 p-3 rounded-lg shadow border-l-4 border-yellow-500 text-center"><h3 id="card1Label" class="text-gray-600 text-xs font-bold uppercase">Overall YTD CSCs</h3><p id="totParticipants" class="text-lg font-extrabold text-yellow-700 mt-1">0</p></div>
-                <div class="bg-emerald-100 p-3 rounded-lg shadow border-l-4 border-emerald-600 text-center"><h3 id="card2Label" class="text-gray-600 text-xs font-bold uppercase">Active CSCs</h3><p id="totActiveCscs" class="text-lg font-extrabold text-emerald-800 mt-1">0</p></div>
+                <div class="bg-yellow-100 p-3 rounded-lg shadow border-l-4 border-yellow-500 text-center"><h3 id="card1Label" class="text-gray-600 text-xs font-bold uppercase">YTD CSCs</h3><p id="totParticipants" class="text-lg font-extrabold text-yellow-700 mt-1">0</p></div>
+                <div class="bg-emerald-100 p-3 rounded-lg shadow border-l-4 border-emerald-600 text-center"><h3 id="card2Label" class="text-gray-600 text-xs font-bold uppercase">Month CSCs</h3><p id="totMonthCscs" class="text-lg font-extrabold text-emerald-800 mt-1">0</p></div>
                 <div class="bg-green-100 p-3 rounded-lg shadow border-l-4 border-green-600 text-center"><h3 class="text-gray-600 text-xs font-bold uppercase">Total Transactions</h3><p id="totTxns" class="text-lg font-extrabold text-green-800 mt-1">0</p></div>
                 <div class="bg-purple-100 p-3 rounded-lg shadow border-l-4 border-purple-600 text-center"><h3 class="text-gray-600 text-xs font-bold uppercase">Total Revenue (₹)</h3><p id="totRevenue" class="text-base font-extrabold text-purple-800 mt-1">0</p></div>
             </div>
@@ -353,8 +353,8 @@
                             <th class="p-2 border border-gray-300 text-center w-10">S.No.</th>
                             <th id="tableGroupHeader" class="p-2 border border-gray-300">Group Name</th>
                             <th id="tableProductHeader" class="p-2 border border-gray-300 hidden">Product Name</th>
-                            <th id="tableYtdCscHeader" class="p-2 border border-gray-300 text-center">Overall YTD CSCs</th>
-                            <th id="tableActiveCscHeader" class="p-2 border border-gray-300 text-center">Active CSCs</th>
+                            <th id="tableYtdCscHeader" class="p-2 border border-gray-300 text-center">YTD CSCs</th>
+                            <th id="tableMonthCscHeader" class="p-2 border border-gray-300 text-center">Month CSCs</th>
                             <th class="p-2 border border-gray-300 text-center">Transactions</th>
                             <th id="tableDegrowthHeader" class="p-2 border border-gray-300 text-center hidden">Growth / Degrowth</th>
                             <th class="p-2 border border-gray-300 text-right">Total Amount (₹)</th>
@@ -367,7 +367,7 @@
             </div>
         </div>
     </div>
-    <!-- ADD UNMAPPED CSCs TO NEW DISTRICT MODAL -->
+<!-- ADD UNMAPPED CSCs TO NEW DISTRICT MODAL -->
     <div id="unmappedAssignModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border">
             <div class="px-5 py-3.5 bg-amber-700 text-white flex justify-between items-center">
@@ -1096,12 +1096,14 @@
             let fk = activeMatchingKeys[0], lk = activeMatchingKeys[activeMatchingKeys.length - 1], map = {}, actSrv = new Set();
             let prof = { names: new Set(), cscIds: new Set(), districts: new Set(), blocks: new Set(), villages: new Set(), mobiles: new Set(), emails: new Set() };
 
+            // Collect YTD unique CSC IDs per group key
             const ytdKeys = getOverallYtdKeys(lk, isMo);
             const ytdCscByKey = {};
             ytdKeys.forEach(dk => {
                 let rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
                 let sG = resolveSheetColumnIndex(hi.row, gI, sh), sP = effP >= 0 ? resolveSheetColumnIndex(hi.row, effP, sh) : -1, sC = useC ? resolveSheetColumnIndex(hi.row, cI, sh) : -1, sN = useN ? resolveSheetColumnIndex(hi.row, nI, sh) : -1;
                 let sD = dR !== -1 ? resolveSheetColumnIndex(hi.row, dR, sh) : -1, sS = sR !== -1 ? resolveSheetColumnIndex(hi.row, sR, sh) : -1;
+                if (sC < 0) return;
                 for (let i = hi.idx + 1; i < rows.length; i++) {
                     let row = rows[i];
                     let rowDist = sD >= 0 ? cleanDistText(row[sD]) : "";
@@ -1112,12 +1114,15 @@
                     let chk = (row[0] || "").toString().toLowerCase() + " " + rgk.toLowerCase(); if (chk.includes("grand total") || chk.trim() === "total") continue;
 
                     let key = rgk.toUpperCase(), prod = ""; if (isDual && sP >= 0) { prod = cleanDistText(row[sP]) || "—"; key = key + "|||" + prod.toUpperCase(); }
-                    if (!ytdCscByKey[key]) ytdCscByKey[key] = new Set();
-                    const cid = sC >= 0 ? cleanCscId(row[sC]) : "";
-                    if (useC && cid) ytdCscByKey[key].add(cid);
+                    const cid = cleanCscId(row[sC]);
+                    if (cid) {
+                        if (!ytdCscByKey[key]) ytdCscByKey[key] = new Set();
+                        ytdCscByKey[key].add(cid);
+                    }
                 }
             });
 
+            // Collect selected month/period unique CSC IDs & metrics
             activeMatchingKeys.forEach(dk => {
                 let rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
                 let sG = resolveSheetColumnIndex(hi.row, gI, sh), sP = effP >= 0 ? resolveSheetColumnIndex(hi.row, effP, sh) : -1, sC = useC ? resolveSheetColumnIndex(hi.row, cI, sh) : -1, sN = useN ? resolveSheetColumnIndex(hi.row, nI, sh) : -1;
@@ -1148,17 +1153,16 @@
                         map[key] = {
                             name: rgk, product: prod, txns: 0, rowCount: 0,
                             ytdCscSet: new Set(ytdCscByKey[key] ? Array.from(ytdCscByKey[key]) : []),
-                            activeCscSet: new Set(),
+                            monthCscSet: new Set(),
                             amtP: 0, revP: 0, st: 0, en: 0
                         };
                     }
                     let tv = parseNumber(row[sT]), ap = Math.round(parseNumber(row[sA]) * 100), rp = Math.round(parseNumber(row[sRev]) * 100);
-                    const hasActivity = (tv > 0 || ap > 0 || rp > 0);
-                    if (isVleD && hasActivity) actSrv.add(rgk.toUpperCase());
+                    if (isVleD && (tv > 0 || ap > 0 || rp > 0)) actSrv.add(rgk.toUpperCase());
                     map[key].rowCount++;
                     if (useC && cid) {
                         map[key].ytdCscSet.add(cid);
-                        if (hasActivity) map[key].activeCscSet.add(cid);
+                        map[key].monthCscSet.add(cid);
                     }
                     map[key].txns += tv; map[key].amtP += ap; map[key].revP += rp; if (dk === fk) map[key].st += tv; if (dk === lk) map[key].en += tv;
                 }
@@ -1169,40 +1173,40 @@
             let arr = Object.values(map).map(d => {
                 let diff = d.en - d.st, pct = d.st > 0 ? (diff / d.st) * 100 : (d.en > 0 ? 100 : 0);
                 const ytdCscs = useC ? d.ytdCscSet.size : d.rowCount;
-                const activeCscs = useC ? d.activeCscSet.size : (d.txns > 0 ? d.rowCount : 0);
-                return { ...d, amount: d.amtP / 100, revenue: d.revP / 100, ytdCscs, activeCscs, diff, pct };
+                const monthCscs = useC ? d.monthCscSet.size : d.rowCount;
+                return { ...d, amount: d.amtP / 100, revenue: d.revP / 100, ytdCscs, monthCscs, diff, pct };
             });
             let degCnt = arr.filter(d => d.diff < 0).length; if (degOnly) arr = arr.filter(d => d.diff < 0);
             if ((sOpt === 'degrowth' && isCmp) || degOnly) arr.sort((a, b) => a.diff - b.diff);
             else if (sOpt === 'ytdCscs') arr.sort((a, b) => b.ytdCscs - a.ytdCscs);
-            else if (sOpt === 'activeCscs') arr.sort((a, b) => b.activeCscs - a.activeCscs);
+            else if (sOpt === 'monthCscs') arr.sort((a, b) => b.monthCscs - a.monthCscs);
             else if (sOpt === 'txns') arr.sort((a, b) => b.txns - a.txns);
             else if (sOpt === 'amt') arr.sort((a, b) => b.amtP - a.amtP);
             else if (sOpt === 'rev') arr.sort((a, b) => b.revP - a.revP);
             else arr.sort((a, b) => a.name.localeCompare(b.name));
 
-            let gYtdCsc = new Set(), gActiveCsc = new Set(), tot = { txns: 0, ytdCscs: 0, activeCscs: 0, amtP: 0, revP: 0, st: 0, en: 0 };
+            let gYtdCsc = new Set(), gMonthCsc = new Set(), tot = { txns: 0, ytdCscs: 0, monthCscs: 0, amtP: 0, revP: 0, st: 0, en: 0 };
             arr.forEach(d => {
                 if (useC) {
                     d.ytdCscSet.forEach(id => gYtdCsc.add(id));
-                    d.activeCscSet.forEach(id => gActiveCsc.add(id));
+                    d.monthCscSet.forEach(id => gMonthCsc.add(id));
                 } else {
                     tot.ytdCscs += d.ytdCscs;
-                    tot.activeCscs += d.activeCscs;
+                    tot.monthCscs += d.monthCscs;
                 }
                 tot.txns += d.txns; tot.amtP += d.amtP; tot.revP += d.revP; tot.st += d.st; tot.en += d.en;
             });
-            if (useC) { tot.ytdCscs = gYtdCsc.size; tot.activeCscs = gActiveCsc.size; }
+            if (useC) { tot.ytdCscs = gYtdCsc.size; tot.monthCscs = gMonthCsc.size; }
             tot.amount = tot.amtP / 100; tot.revenue = tot.revP / 100;
 
             const actCnt = isVleD ? (actSrv.size || new Set(arr.map(d => d.name.toUpperCase())).size) : 0;
-            const tb = document.getElementById('tableBody'), tf = document.getElementById('tableFoot'), ph = document.getElementById('tableProductHeader'), gh = document.getElementById('tableGroupHeader'), yh = document.getElementById('tableYtdCscHeader'), ah = document.getElementById('tableActiveCscHeader'), dh = document.getElementById('tableDegrowthHeader'), db = document.getElementById('degrowthSummaryBanner'), vpc = document.getElementById('vleProfileCard'), c1 = document.getElementById('card1Label'), c2 = document.getElementById('card2Label');
+            const tb = document.getElementById('tableBody'), tf = document.getElementById('tableFoot'), ph = document.getElementById('tableProductHeader'), gh = document.getElementById('tableGroupHeader'), yh = document.getElementById('tableYtdCscHeader'), mh = document.getElementById('tableMonthCscHeader'), dh = document.getElementById('tableDegrowthHeader'), db = document.getElementById('degrowthSummaryBanner'), vpc = document.getElementById('vleProfileCard'), c1 = document.getElementById('card1Label'), c2 = document.getElementById('card2Label');
             tb.innerHTML = '';
 
             const periodLabel = formatDisplayDate(lk);
             if (isVleD) {
                 gh.innerText = 'Service Name'; ph.classList.toggle('hidden', !isDual);
-                yh.innerText = 'YTD Txns'; ah.innerText = 'Status'; c1.innerText = 'Active Services'; c2.innerText = 'YTD Txns';
+                yh.innerText = 'YTD Txns'; mh.innerText = 'Status'; c1.innerText = 'Active Services'; c2.innerText = 'Total Txns';
                 vpc.classList.remove('hidden');
                 const vName = Array.from(prof.names).filter(Boolean).join(', ') || (typeof selectedVleKey === 'object' ? selectedVleKey.value : selectedVleKey);
                 document.getElementById('vleAvatarInitials').innerText = vName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'VL';
@@ -1219,10 +1223,10 @@
                 document.getElementById('vleProfileGrid').innerHTML = flds.map(f => `<div class="bg-white border border-amber-200 rounded-lg px-3 py-2"><span class="text-[10px] font-bold uppercase text-amber-800 block">${f.label}</span><span class="font-bold text-slate-900 text-xs">${f.value}</span></div>`).join('');
             } else {
                 vpc.classList.add('hidden'); currentVleProfileData = null;
-                yh.innerText = 'Overall YTD CSCs';
-                ah.innerText = `Active CSCs (${periodLabel})`;
-                c1.innerText = 'Overall YTD CSCs';
-                c2.innerText = `Active CSCs (${periodLabel})`;
+                yh.innerText = 'YTD CSCs';
+                mh.innerText = `${periodLabel} CSCs`;
+                c1.innerText = 'YTD CSCs';
+                c2.innerText = `${periodLabel} CSCs`;
                 gh.innerText = isDistD ? 'Service Name' : (isVle ? 'VLE Name' : (rT === 'District' ? 'District Name' : 'Service Name'));
                 ph.classList.toggle('hidden', !isDual);
             }
@@ -1238,22 +1242,22 @@
                 let nc = clkDist ? `<td class="p-2 border-r font-semibold text-blue-900 cursor-pointer hover:underline" onclick="selectDistrictDrilldown('${sn}')">${d.name}</td>` : (clkVle ? `<td class="p-2 border-r font-semibold text-blue-900 cursor-pointer hover:underline" onclick="selectVleRowDrilldown('${sn}')">${d.name}</td>` : `<td class="p-2 border-r font-semibold text-blue-900">${d.name}</td>`);
                 let pc = isDual ? `<td class="p-2 border-r font-semibold text-gray-700">${d.product}</td>` : "";
                 let yc = isVleD ? `<td class="p-2 border-r text-center font-bold text-indigo-900">${d.txns.toLocaleString('en-IN')}</td>` : `<td class="p-2 border-r text-center font-bold text-amber-900 bg-amber-50/40">${d.ytdCscs.toLocaleString('en-IN')}</td>`;
-                let ac = isVleD ? `<td class="p-2 border-r text-center font-bold ${d.txns > 0 ? 'text-emerald-700' : 'text-gray-400'}">${d.txns > 0 ? 'Active' : 'Inactive'}</td>` : `<td class="p-2 border-r text-center font-bold text-emerald-800 bg-emerald-50/40">${d.activeCscs.toLocaleString('en-IN')}</td>`;
+                let mc = isVleD ? `<td class="p-2 border-r text-center font-bold ${d.txns > 0 ? 'text-emerald-700' : 'text-gray-400'}">${d.txns > 0 ? 'Active' : 'Inactive'}</td>` : `<td class="p-2 border-r text-center font-bold text-emerald-800 bg-emerald-50/40">${d.monthCscs.toLocaleString('en-IN')}</td>`;
                 let dc = ""; if (isCmp) { let s = d.diff > 0 ? "+" : "", a = d.diff < 0 ? "▼" : (d.diff > 0 ? "▲" : "•"); dc = `<td class="p-2 border-r text-center ${d.diff < 0 ? 'text-red-600 font-extrabold' : 'text-green-700 font-bold'}"><div>${a} ${s}${d.diff.toLocaleString('en-IN')} (${s}${d.pct.toFixed(1)}%)</div><div class="text-[10px] text-gray-500 font-normal">${d.st.toLocaleString('en-IN')} → ${d.en.toLocaleString('en-IN')}</div></td>`; }
-                tr.innerHTML = `<td class="p-2 border-r text-center font-bold text-gray-600">${idx + 1}</td>${nc}${pc}${yc}${ac}<td class="p-2 border-r text-center font-semibold">${d.txns.toLocaleString('en-IN')}</td>${dc}<td class="p-2 border-r text-right text-gray-700">₹${d.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="p-2 text-right text-green-700 font-bold">₹${d.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>`;
+                tr.innerHTML = `<td class="p-2 border-r text-center font-bold text-gray-600">${idx + 1}</td>${nc}${pc}${yc}${mc}<td class="p-2 border-r text-center font-semibold">${d.txns.toLocaleString('en-IN')}</td>${dc}<td class="p-2 border-r text-right text-gray-700">₹${d.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="p-2 text-right text-green-700 font-bold">₹${d.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>`;
                 frag.appendChild(tr);
             });
             tb.appendChild(frag);
 
             let fd = ""; if (isCmp) { let td = tot.en - tot.st, tp = tot.st > 0 ? ((td / tot.st) * 100).toFixed(1) : "0.0", s = td > 0 ? "+" : "", a = td < 0 ? "▼" : "▲"; fd = `<td class="p-2 border-r text-center font-extrabold ${td < 0 ? 'text-red-700' : 'text-green-700'}">${a} ${s}${td.toLocaleString('en-IN')} (${s}${tp}%)</td>`; }
             let fy = isVleD ? `<td class="p-2 border-r text-center font-extrabold text-indigo-900">${tot.txns.toLocaleString('en-IN')}</td>` : `<td class="p-2 border-r text-center font-extrabold text-amber-900">${tot.ytdCscs.toLocaleString('en-IN')}</td>`;
-            let fa = isVleD ? `<td class="p-2 border-r"></td>` : `<td class="p-2 border-r text-center font-extrabold text-emerald-900">${tot.activeCscs.toLocaleString('en-IN')}</td>`;
-            tf.innerHTML = `<tr class="bg-gray-200"><td class="p-2 border-r"></td><td class="p-2 border-r text-blue-900 uppercase font-extrabold" ${isDual ? 'colspan="2"' : ''}>GRAND TOTAL</td>${fy}${fa}<td class="p-2 border-r text-center font-extrabold">${tot.txns.toLocaleString('en-IN')}</td>${fd}<td class="p-2 border-r text-right font-extrabold">₹${tot.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="p-2 text-right text-green-700 font-extrabold">₹${tot.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td></tr>`;
+            let fm = isVleD ? `<td class="p-2 border-r"></td>` : `<td class="p-2 border-r text-center font-extrabold text-emerald-900">${tot.monthCscs.toLocaleString('en-IN')}</td>`;
+            tf.innerHTML = `<tr class="bg-gray-200"><td class="p-2 border-r"></td><td class="p-2 border-r text-blue-900 uppercase font-extrabold" ${isDual ? 'colspan="2"' : ''}>GRAND TOTAL</td>${fy}${fm}<td class="p-2 border-r text-center font-extrabold">${tot.txns.toLocaleString('en-IN')}</td>${fd}<td class="p-2 border-r text-right font-extrabold">₹${tot.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="p-2 text-right text-green-700 font-extrabold">₹${tot.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td></tr>`;
 
             document.getElementById('dynamicReportTitle').innerText = (isVleD && currentVleProfileData) ? `${currentVleProfileData.name.toUpperCase()} - ACTIVE SERVICES REPORT` : (isDistD ? `${selD.toUpperCase()} DISTRICT - SERVICE-WISE REPORT` : `${selD !== 'ALL' ? selD.toUpperCase() + ' - ' : ''}${rT.toUpperCase()}-WISE DIGITAL SEVA REPORT`);
             document.getElementById('reportDate').innerText = isMo ? (fk === lk ? `Month: ${formatDisplayDate(fk)}` : `Period: ${formatDisplayDate(fk)} to ${formatDisplayDate(lk)}`) : (fk === lk ? `Date: ${formatDisplayDate(fk)}` : `Period: ${formatDisplayDate(fk)} to ${formatDisplayDate(lk)} (${activeMatchingKeys.length} Days)`);
             document.getElementById('totParticipants').innerText = isVleD ? actCnt.toLocaleString('en-IN') : tot.ytdCscs.toLocaleString('en-IN');
-            document.getElementById('totActiveCscs').innerText = isVleD ? tot.txns.toLocaleString('en-IN') : tot.activeCscs.toLocaleString('en-IN');
+            document.getElementById('totMonthCscs').innerText = isVleD ? tot.txns.toLocaleString('en-IN') : tot.monthCscs.toLocaleString('en-IN');
             document.getElementById('totTxns').innerText = tot.txns.toLocaleString('en-IN');
             document.getElementById('totRevenue').innerText = '₹' + tot.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
         }
@@ -1315,7 +1319,7 @@
                 }
                 const cards = [
                     { l: cln(document.getElementById('card1Label').innerText).toUpperCase(), v: cln(document.getElementById('totParticipants').innerText), bg: [254, 249, 195], bd: [202, 138, 4], tx: [133, 77, 14] },
-                    { l: cln(document.getElementById('card2Label').innerText).toUpperCase(), v: cln(document.getElementById('totActiveCscs').innerText), bg: [220, 252, 231], bd: [22, 163, 74], tx: [22, 101, 52] },
+                    { l: cln(document.getElementById('card2Label').innerText).toUpperCase(), v: cln(document.getElementById('totMonthCscs').innerText), bg: [220, 252, 231], bd: [22, 163, 74], tx: [22, 101, 52] },
                     { l: 'TOTAL TRANSACTIONS', v: cln(document.getElementById('totTxns').innerText), bg: [224, 231, 255], bd: [79, 70, 229], tx: [49, 46, 129] },
                     { l: 'TOTAL REVENUE', v: cln(document.getElementById('totRevenue').innerText), bg: [243, 232, 255], bd: [147, 51, 234], tx: [88, 28, 135] }
                 ], cw = (pw - mx * 2 - 9) / 4;

@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AP CSC - MIS Report Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -11,27 +14,32 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif; background-color: #f3f4f6; }
-        .table-header { background-color: #1e3a8a; color: white; }
+        body { font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; background-color: #f1f5f9; font-variant-numeric: tabular-nums; }
+        .table-header { background: linear-gradient(135deg, #0f296a 0%, #1e3a8a 100%); color: #ffffff; }
+        .corp-table th { letter-spacing: 0.02em; font-weight: 700; }
+        .corp-table tbody tr:nth-child(even):not(.zero-yesterday-row) { background-color: #f8fafc; }
+        .corp-table tbody tr:hover:not(.zero-yesterday-row) { background-color: #eff6ff; }
+        .zero-yesterday-row { background-color: #fef2f2; }
+        .zero-yesterday-row:hover { background-color: #fee2e2; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
     </style>
 </head>
-<body class="p-4 md:p-6 text-gray-800">
+<body class="p-4 md:p-6 text-slate-800">
     <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-lg p-6 md:p-8 relative">
 
         <!-- Top Action Bar -->
         <div class="flex flex-col gap-4 border-b-2 border-blue-900 pb-4 mb-6">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                 <div>
-                    <h1 class="text-2xl md:text-3xl font-bold text-blue-900 tracking-tight">AP CSC MIS Dashboard</h1>
-                    <p class="text-sm text-gray-500 mt-0.5">Automated District / Service / VLE Tracker</p>
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-blue-950 tracking-tight">AP CSC MIS Dashboard</h1>
+                    <p class="text-sm text-slate-500 mt-0.5 font-medium">Automated District / Service / VLE Tracker</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <span id="activeRevColBadge" class="hidden text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-2.5 py-1.5 rounded-lg cursor-pointer hover:bg-purple-100" onclick="editReport()">Rev Col: —</span>
                     <button id="addMoreBtn" onclick="showUploadSection()" class="hidden bg-indigo-600 text-white px-3.5 py-2 rounded-lg shadow-sm hover:bg-indigo-700 font-semibold text-sm">+ Add / View Data</button>
-                    <button id="editBtn" onclick="editReport()" class="hidden bg-gray-700 text-white px-3.5 py-2 rounded-lg shadow-sm hover:bg-gray-800 font-semibold text-sm">Change Report</button>
+                    <button id="editBtn" onclick="editReport()" class="hidden bg-slate-700 text-white px-3.5 py-2 rounded-lg shadow-sm hover:bg-slate-800 font-semibold text-sm">Change Report</button>
                     <button id="downloadBtn" onclick="downloadImage()" class="hidden bg-blue-600 text-white px-3.5 py-2 rounded-lg shadow-sm hover:bg-blue-700 font-semibold text-sm">Download Image</button>
                     <button id="downloadPdfBtn" onclick="downloadPDF()" class="hidden bg-red-600 text-white px-3.5 py-2 rounded-lg shadow-sm hover:bg-red-700 font-semibold text-sm">Download PDF</button>
                 </div>
@@ -245,23 +253,24 @@
 
                 <!-- Separate YTD vs Current Month Active CSCs Dashboard -->
                 <div id="ytdActivePanel" class="hidden text-left mt-1">
-                    <div class="bg-white rounded-xl border border-indigo-200 p-4 md:p-5 shadow-xs space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div id="ytdExportCard" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 md:p-6 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-blue-900 pb-3">
                             <div>
-                                <h2 id="ytdReportEditableTitle" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-base md:text-lg font-bold text-blue-900 uppercase px-1.5 py-0.5 rounded hover:bg-blue-50 focus:bg-blue-50 focus:outline-none cursor-text">DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT</h2>
-                                <p id="ytdActivePeriodNote" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-xs text-slate-500 px-1.5 py-0.5 rounded hover:bg-slate-100 focus:bg-slate-100 focus:outline-none cursor-text">YTD Consolidated Report &amp; Current Month Day-Wise Reports</p>
+                                <h2 id="ytdReportEditableTitle" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-base md:text-xl font-extrabold text-blue-950 uppercase tracking-tight px-1.5 py-0.5 rounded hover:bg-blue-50 focus:bg-blue-50 focus:outline-none cursor-text">DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT</h2>
+                                <p id="ytdActivePeriodNote" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-xs md:text-sm font-medium text-slate-500 px-1.5 py-0.5 rounded hover:bg-slate-100 focus:bg-slate-100 focus:outline-none cursor-text">YTD Consolidated Report &amp; Current Month Day-Wise Reports</p>
                             </div>
-                            <div class="flex flex-wrap items-center gap-2">
+                            <div data-html2canvas-ignore="true" class="flex flex-wrap items-center gap-2">
                                 <button onclick="exitYtdActiveDashboard()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold">← All Tabs</button>
                                 <label class="text-xs font-bold text-indigo-900 uppercase">Current Month:</label>
                                 <input type="month" id="ytdActiveMonthInput" onchange="renderYtdActiveReport()" class="border border-indigo-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 bg-white">
                                 <label class="text-xs font-bold text-cyan-900 uppercase">Yesterday Date:</label>
                                 <input type="date" id="yesterdayActiveDateInput" onchange="renderYtdActiveReport()" class="border border-cyan-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 bg-white">
+                                <button id="ytdDownloadImgBtn" onclick="downloadYtdActiveImage()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs">Download Image</button>
                                 <button onclick="downloadYtdActivePdf()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-2xs">Download PDF</button>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <div data-html2canvas-ignore="true" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                             <div class="bg-white p-3 rounded-lg border border-amber-300 flex flex-col gap-2">
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-extrabold text-amber-900 uppercase">1. YTD Consolidated Report</span>
@@ -287,7 +296,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div data-html2canvas-ignore="true" class="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div class="bg-white rounded-xl border border-amber-200 overflow-hidden">
                                 <div class="px-3.5 py-2 bg-amber-50 border-b border-amber-200 flex justify-between items-center">
                                     <span class="text-[11px] font-extrabold text-amber-900 uppercase">Uploaded YTD Files</span>
@@ -305,21 +314,21 @@
                             </div>
                         </div>
 
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse border border-gray-300 text-sm">
+                        <div class="overflow-x-auto rounded-lg border border-slate-300 shadow-xs">
+                            <table class="corp-table w-full text-left border-collapse text-sm">
                                 <thead>
-                                    <tr class="table-header">
-                                        <th class="p-2 border border-gray-300 text-center w-14">Sno</th>
-                                        <th class="p-2 border border-gray-300">District</th>
-                                        <th class="p-2 border border-gray-300 text-center">Over all YTD Active CSCs</th>
-                                        <th class="p-2 border border-gray-300 text-center">Current month Active CSCs</th>
-                                        <th class="p-2 border border-gray-300 text-center">Yesterday Activated IDs</th>
-                                        <th class="p-2 border border-gray-300 text-center">Pendency</th>
-                                        <th class="p-2 border border-gray-300 text-center">Pendency in %</th>
+                                    <tr class="table-header text-xs uppercase">
+                                        <th class="p-2.5 border-r border-blue-800/40 text-center w-14">Sno</th>
+                                        <th class="p-2.5 border-r border-blue-800/40">District</th>
+                                        <th class="p-2.5 border-r border-blue-800/40 text-center">Over all YTD Active CSCs</th>
+                                        <th class="p-2.5 border-r border-blue-800/40 text-center">Current month Active CSCs</th>
+                                        <th class="p-2.5 border-r border-blue-800/40 text-center">Yesterday Activated IDs</th>
+                                        <th class="p-2.5 border-r border-blue-800/40 text-center">Pendency</th>
+                                        <th class="p-2.5 text-center">Pendency in %</th>
                                     </tr>
                                 </thead>
-                                <tbody id="ytdActiveTableBody" class="bg-white"></tbody>
-                                <tfoot id="ytdActiveTableFoot" class="bg-gray-200 font-bold text-gray-800"></tfoot>
+                                <tbody id="ytdActiveTableBody" class="bg-white divide-y divide-slate-200"></tbody>
+                                <tfoot id="ytdActiveTableFoot" class="bg-slate-200/90 font-bold text-slate-900 border-t-2 border-slate-400"></tfoot>
                             </table>
                         </div>
                     </div>
@@ -1023,7 +1032,7 @@
             const allYtdSet = new Set();
             ytdByDist.forEach(s => s.forEach(id => allYtdSet.add(id)));
 
-            const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys(), ...yestRawByDist.keys()])).sort((a, b) => (canonicalDist.get(a) || a).localeCompare(canonicalDist.get(b) || b));
+            const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys(), ...yestRawByDist.keys()]));
             const tbody = document.getElementById('ytdActiveTableBody'), tfoot = document.getElementById('ytdActiveTableFoot');
             const titleEl = document.getElementById('ytdReportEditableTitle');
             if (titleEl && !titleEl.dataset.userEdited) {
@@ -1040,7 +1049,8 @@
                 tfoot.innerHTML = "";
                 return;
             }
-            tbody.innerHTML = distKeys.map((uk, idx) => {
+
+            const rowsData = distKeys.map(uk => {
                 const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set(), ydRawSet = yestRawByDist.get(uk) || new Set();
                 const ydNewSet = new Set();
                 ydRawSet.forEach(id => {
@@ -1052,12 +1062,50 @@
                 ySet.forEach(id => gYtd.add(id)); cSet.forEach(id => gCur.add(id));
                 const yCnt = ySet.size, cCnt = cSet.size, ydCnt = ydNewSet.size, pend = Math.max(0, yCnt - cCnt);
                 const pct = yCnt > 0 ? ((pend / yCnt) * 100).toFixed(1) : "0.0";
-                sumYtd += yCnt; sumCur += cCnt; sumYestNew += ydCnt;
-                return `<tr class="hover:bg-blue-50 border-b"><td class="p-2 border-r text-center font-bold text-gray-600">${idx + 1}</td><td class="p-2 border-r font-semibold text-blue-900">${canonicalDist.get(uk) || uk}</td><td class="p-2 border-r text-center font-bold text-amber-900 bg-amber-50/40">${yCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-emerald-800 bg-emerald-50/40">${cCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-cyan-900 bg-cyan-50/40">${ydCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-red-700">${pend.toLocaleString('en-IN')}</td><td class="p-2 text-center font-bold text-slate-800">${pct}%</td></tr>`;
+                return { uk, distName: canonicalDist.get(uk) || uk, yCnt, cCnt, ydCnt, pend, pct };
+            });
+
+            rowsData.sort((a, b) => (b.ydCnt - a.ydCnt) || a.distName.localeCompare(b.distName));
+
+            tbody.innerHTML = rowsData.map((d, idx) => {
+                sumYtd += d.yCnt; sumCur += d.cCnt; sumYestNew += d.ydCnt;
+                const isZeroYest = d.ydCnt === 0;
+                return `<tr class="${isZeroYest ? 'zero-yesterday-row' : ''} transition-colors">
+                    <td class="p-2.5 border-r border-slate-200 text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="p-2.5 border-r border-slate-200 font-bold text-blue-950">${d.distName}</td>
+                    <td class="p-2.5 border-r border-slate-200 text-center font-bold text-amber-900 bg-amber-50/40">${d.yCnt.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 border-r border-slate-200 text-center font-bold text-emerald-800 bg-emerald-50/40">${d.cCnt.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 border-r border-slate-200 text-center ${isZeroYest ? 'font-extrabold text-red-600 bg-red-100/80' : 'font-bold text-cyan-900 bg-cyan-50/50'}">${d.ydCnt.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 border-r border-slate-200 text-center font-bold text-rose-700">${d.pend.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 text-center font-bold text-slate-800">${d.pct}%</td>
+                </tr>`;
             }).join('');
+
             const totYtd = gYtd.size || sumYtd, totCur = gCur.size || sumCur, totYest = gYestNew.size || sumYestNew, totPend = Math.max(0, totYtd - totCur);
             const totPct = totYtd > 0 ? ((totPend / totYtd) * 100).toFixed(1) : "0.0";
-            tfoot.innerHTML = `<tr class="bg-gray-200"><td class="p-2 border-r"></td><td class="p-2 border-r text-blue-900 uppercase font-extrabold">TOTAL</td><td class="p-2 border-r text-center font-extrabold text-amber-900">${totYtd.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-emerald-900">${totCur.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-cyan-900">${totYest.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-red-700">${totPend.toLocaleString('en-IN')}</td><td class="p-2 text-center font-extrabold text-slate-900">${totPct}%</td></tr>`;
+            tfoot.innerHTML = `<tr>
+                <td class="p-2.5 border-r border-slate-300"></td>
+                <td class="p-2.5 border-r border-slate-300 text-blue-950 uppercase font-extrabold">TOTAL</td>
+                <td class="p-2.5 border-r border-slate-300 text-center font-extrabold text-amber-950">${totYtd.toLocaleString('en-IN')}</td>
+                <td class="p-2.5 border-r border-slate-300 text-center font-extrabold text-emerald-950">${totCur.toLocaleString('en-IN')}</td>
+                <td class="p-2.5 border-r border-slate-300 text-center font-extrabold text-cyan-950">${totYest.toLocaleString('en-IN')}</td>
+                <td class="p-2.5 border-r border-slate-300 text-center font-extrabold text-rose-800">${totPend.toLocaleString('en-IN')}</td>
+                <td class="p-2.5 text-center font-extrabold text-slate-950">${totPct}%</td>
+            </tr>`;
+        }
+
+        function downloadYtdActiveImage() {
+            if (document.activeElement) document.activeElement.blur();
+            const b = document.getElementById('ytdDownloadImgBtn'), o = b.innerHTML; b.innerText = "Generating...";
+            html2canvas(document.getElementById('ytdExportCard'), { scale: 2, backgroundColor: "#ffffff", useCORS: true })
+                .then(c => {
+                    const l = document.createElement('a');
+                    l.download = 'AP_CSC_YTD_vs_Month_Active_CSCs.png';
+                    l.href = c.toDataURL('image/png');
+                    l.click();
+                    b.innerHTML = o;
+                })
+                .catch(() => { alert("Error generating image."); b.innerHTML = o; });
         }
 
         function downloadYtdActivePdf() {
@@ -1078,6 +1126,11 @@
                     didParseCell: (data) => {
                         if (data.column.index !== 1) data.cell.styles.halign = 'center';
                         if (data.column.index === 1 && data.section === 'body') { data.cell.styles.fontStyle = 'bold'; data.cell.styles.textColor = [30, 58, 138]; }
+                        if (data.column.index === 4 && data.section === 'body' && data.cell.raw === '0') {
+                            data.cell.styles.fillColor = [254, 226, 226];
+                            data.cell.styles.textColor = [220, 38, 38];
+                            data.cell.styles.fontStyle = 'bold';
+                        }
                     }
                 });
                 pdf.save('AP_CSC_YTD_vs_Month_Active_CSCs.pdf');

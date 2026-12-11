@@ -137,8 +137,8 @@
 
         <!-- UPLOAD & DATA MANAGEMENT SECTION -->
         <div id="uploadSection" class="mb-6 space-y-4">
-            <div class="p-6 md:p-8 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center hover:border-blue-400 transition-colors">
-                <div class="inline-flex flex-wrap justify-center bg-slate-200/80 p-1 rounded-lg mb-5 gap-1">
+            <div id="uploadMainBox" class="p-6 md:p-8 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center hover:border-blue-400 transition-colors">
+                <div id="uploadTabBar" class="inline-flex flex-wrap justify-center bg-slate-200/80 p-1 rounded-lg mb-5 gap-1">
                     <button id="tabDailyBtn" onclick="setUploadMode('daily')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-sm">Date-Wise Upload</button>
                     <button id="tabMonthlyBtn" onclick="setUploadMode('monthly')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900">Overall Monthly Report</button>
                     <button id="tabDetailsBtn" onclick="setUploadMode('details')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
@@ -243,15 +243,16 @@
                     </div>
                 </div>
 
-                <!-- YTD vs Current Month Active CSCs Panel -->
-                <div id="ytdActivePanel" class="hidden text-left mt-2">
-                    <div class="bg-white rounded-xl border border-indigo-200 p-4 shadow-xs space-y-4">
+                <!-- Separate YTD vs Current Month Active CSCs Dashboard -->
+                <div id="ytdActivePanel" class="hidden text-left mt-1">
+                    <div class="bg-white rounded-xl border border-indigo-200 p-4 md:p-5 shadow-xs space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                             <div>
-                                <h2 class="text-base md:text-lg font-bold text-blue-900 uppercase">DISTRICT-WISE YTD vs CURRENT MONTH ACTIVE CSC REPORT</h2>
-                                <p id="ytdActivePeriodNote" class="text-xs text-slate-500">YTD Consolidated Report &amp; Current Month Day-Wise Reports</p>
+                                <h2 id="ytdReportEditableTitle" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-base md:text-lg font-bold text-blue-900 uppercase px-1.5 py-0.5 rounded hover:bg-blue-50 focus:bg-blue-50 focus:outline-none cursor-text">DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT</h2>
+                                <p id="ytdActivePeriodNote" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-xs text-slate-500 px-1.5 py-0.5 rounded hover:bg-slate-100 focus:bg-slate-100 focus:outline-none cursor-text">YTD Consolidated Report &amp; Current Month Day-Wise Reports</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="exitYtdActiveDashboard()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold">← All Tabs</button>
                                 <label class="text-xs font-bold text-indigo-900 uppercase">Current Month:</label>
                                 <input type="month" id="ytdActiveMonthInput" onchange="renderYtdActiveReport()" class="border border-indigo-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 bg-white">
                                 <button onclick="downloadYtdActivePdf()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-2xs">Download PDF</button>
@@ -835,6 +836,14 @@
             if (mEl) mEl.innerText = `${dedicatedMonthKeys.length} day file(s)`;
         }
 
+        function exitYtdActiveDashboard() {
+            if (activeViewMode === 'ytdActive') {
+                activeViewMode = 'daily';
+                document.getElementById('viewModeSelect').value = 'daily';
+            }
+            setUploadMode('daily');
+        }
+
         function renderYtdActiveReport() {
             syncDedicatedReportKeys();
             const mInp = document.getElementById('ytdActiveMonthInput');
@@ -898,11 +907,14 @@
             collectActiveCscs(ytdMatchedKeys, ytdByDist);
             collectActiveCscs(curMonthKeys, curByDist);
             const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys()])).sort((a, b) => (canonicalDist.get(a) || a).localeCompare(canonicalDist.get(b) || b));
-            const tbody = document.getElementById('ytdActiveTableBody'), tfoot = document.getElementById('ytdActiveTableFoot'), noteEl = document.getElementById('ytdActivePeriodNote');
-            const titleEl = document.getElementById('dynamicReportTitle');
-            if (titleEl) titleEl.innerText = 'DISTRICT-WISE YTD vs CURRENT MONTH ACTIVE CSC REPORT';
+            const tbody = document.getElementById('ytdActiveTableBody'), tfoot = document.getElementById('ytdActiveTableFoot');
+            const titleEl = document.getElementById('ytdReportEditableTitle');
+            if (titleEl && !titleEl.dataset.userEdited) {
+                titleEl.innerText = 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT';
+            }
+            const noteEl = document.getElementById('ytdActivePeriodNote');
             const mLabel = formatDisplayDate(`MONTH_${selYm}`);
-            if (noteEl) {
+            if (noteEl && !noteEl.dataset.userEdited) {
                 noteEl.innerText = `YTD (${ytdMatchedKeys.length} file) vs ${mLabel} Day-Wise (${curMonthKeys.length} day file(s))`;
             }
             let gYtd = new Set(), gCur = new Set(), sumYtd = 0, sumCur = 0;
@@ -927,7 +939,7 @@
         function downloadYtdActivePdf() {
             try {
                 const { jsPDF } = window.jspdf, pdf = new jsPDF('p', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
-                const title = 'DISTRICT-WISE YTD vs CURRENT MONTH ACTIVE CSC REPORT';
+                const title = document.getElementById('ytdReportEditableTitle')?.innerText.trim() || 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT';
                 const sub = document.getElementById('ytdActivePeriodNote')?.innerText.trim() || '';
                 const head = [['Sno', 'District', 'Over all YTD Active CSCs', 'Current month Active CSCs', 'Pendency', 'Pendency in %']];
                 const body = Array.from(document.querySelectorAll('#ytdActiveTableBody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
@@ -994,16 +1006,28 @@
         function setUploadMode(mode) {
             const tabs = { daily: 'tabDailyBtn', monthly: 'tabMonthlyBtn', details: 'tabDetailsBtn', districtMap: 'tabDistrictMapBtn', ytdActive: 'tabYtdActiveBtn' };
             const panels = { daily: 'dailyUploadPanel', monthly: 'monthlyUploadPanel', details: 'uploadedDetailsPanel', districtMap: 'districtMapPanel', ytdActive: 'ytdActivePanel' };
+            const tabBar = document.getElementById('uploadTabBar');
+            const uploadBox = document.getElementById('uploadMainBox');
+
+            if (mode === 'ytdActive') {
+                if (tabBar) tabBar.classList.add('hidden');
+                if (uploadBox) uploadBox.className = "p-4 md:p-6 rounded-xl bg-slate-50";
+            } else {
+                if (tabBar) tabBar.classList.remove('hidden');
+                if (uploadBox) uploadBox.className = "p-6 md:p-8 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center hover:border-blue-400 transition-colors";
+            }
+
             const inact = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900";
             Object.keys(tabs).forEach(k => {
                 if (!document.getElementById(tabs[k]) || !document.getElementById(panels[k])) return;
                 document.getElementById(tabs[k]).className = inact + ((k === 'details' || k === 'districtMap') ? " flex items-center gap-1.5" : "");
                 document.getElementById(panels[k]).classList.add('hidden');
             });
+
             if (mode === 'monthly') { document.getElementById(tabs.monthly).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-purple-900 shadow-sm"; document.getElementById(panels.monthly).classList.remove('hidden'); }
             else if (mode === 'details') { document.getElementById(tabs.details).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-emerald-900 shadow-sm flex items-center gap-1.5"; document.getElementById(panels.details).classList.remove('hidden'); renderUploadedDetailsPanel(); }
             else if (mode === 'districtMap') { document.getElementById(tabs.districtMap).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-amber-900 shadow-sm flex items-center gap-1.5"; document.getElementById(panels.districtMap).classList.remove('hidden'); updateMasterStatusUI(); }
-            else if (mode === 'ytdActive') { document.getElementById(tabs.ytdActive).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-indigo-900 shadow-sm"; document.getElementById(panels.ytdActive).classList.remove('hidden'); renderYtdActiveReport(); }
+            else if (mode === 'ytdActive') { document.getElementById(panels.ytdActive).classList.remove('hidden'); renderYtdActiveReport(); }
             else { document.getElementById(tabs.daily).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-sm"; document.getElementById(panels.daily).classList.remove('hidden'); }
         }
 

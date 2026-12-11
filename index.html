@@ -248,7 +248,7 @@
                     <div class="bg-white rounded-xl border border-indigo-200 p-4 shadow-xs space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                             <div>
-                                <h2 class="text-base md:text-lg font-bold text-blue-900">YTD vs Current Month Active CSCs</h2>
+                                <h2 class="text-base md:text-lg font-bold text-blue-900 uppercase">DISTRICT-WISE YTD vs CURRENT MONTH ACTIVE CSC REPORT</h2>
                                 <p id="ytdActivePeriodNote" class="text-xs text-slate-500">YTD Consolidated Report &amp; Current Month Day-Wise Reports</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
@@ -899,6 +899,8 @@
             collectActiveCscs(curMonthKeys, curByDist);
             const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys()])).sort((a, b) => (canonicalDist.get(a) || a).localeCompare(canonicalDist.get(b) || b));
             const tbody = document.getElementById('ytdActiveTableBody'), tfoot = document.getElementById('ytdActiveTableFoot'), noteEl = document.getElementById('ytdActivePeriodNote');
+            const titleEl = document.getElementById('dynamicReportTitle');
+            if (titleEl) titleEl.innerText = 'DISTRICT-WISE YTD vs CURRENT MONTH ACTIVE CSC REPORT';
             const mLabel = formatDisplayDate(`MONTH_${selYm}`);
             if (noteEl) {
                 noteEl.innerText = `YTD (${ytdMatchedKeys.length} file) vs ${mLabel} Day-Wise (${curMonthKeys.length} day file(s))`;
@@ -925,12 +927,12 @@
         function downloadYtdActivePdf() {
             try {
                 const { jsPDF } = window.jspdf, pdf = new jsPDF('p', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
-                const title = document.getElementById('dynamicReportTitle')?.innerText.trim() || 'YTD vs Current Month Active CSCs';
+                const title = 'DISTRICT-WISE YTD vs CURRENT MONTH ACTIVE CSC REPORT';
                 const sub = document.getElementById('ytdActivePeriodNote')?.innerText.trim() || '';
                 const head = [['Sno', 'District', 'Over all YTD Active CSCs', 'Current month Active CSCs', 'Pendency', 'Pendency in %']];
                 const body = Array.from(document.querySelectorAll('#ytdActiveTableBody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
                 const foot = Array.from(document.querySelectorAll('#ytdActiveTableFoot tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
-                pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(30, 58, 138); pdf.text(title.toUpperCase(), pw / 2, 14, { align: 'center' });
+                pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(30, 58, 138); pdf.text(title, pw / 2, 14, { align: 'center' });
                 pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text(sub, pw / 2, 20, { align: 'center' });
                 pdf.autoTable({
                     head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid',

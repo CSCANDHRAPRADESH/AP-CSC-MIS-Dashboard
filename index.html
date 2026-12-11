@@ -14,11 +14,11 @@
         body { font-family: 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif; background-color: #f3f4f6; font-variant-numeric: tabular-nums; }
         .table-header { background-color: #1e3a8a; color: #ffffff; }
         .clean-report-table { border-collapse: collapse; width: 100%; }
-        .clean-report-table th, .clean-report-table td { border: 1px solid #cbd5e1; }
-        .clean-report-table tbody tr:nth-child(even):not(.zero-yesterday-row) { background-color: #f8fafc; }
-        .clean-report-table tbody tr:hover:not(.zero-yesterday-row) { background-color: #eff6ff; }
-        .zero-yesterday-row { background-color: #fef2f2; }
-        .zero-yesterday-row:hover { background-color: #fee2e2; }
+        .clean-report-table th, .clean-report-table td { border: 1px solid #d1d5db; vertical-align: middle; }
+        .clean-report-table tbody tr:nth-child(even):not(.zero-yesterday-row) { background-color: #fafafa; }
+        .clean-report-table tbody tr:hover:not(.zero-yesterday-row) { background-color: #f0f7ff; }
+        .zero-yesterday-row { background-color: #fde8e8; }
+        .zero-yesterday-row:hover { background-color: #fbd5d5; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f1f1; }
         ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
@@ -262,6 +262,11 @@
                                 <input type="month" id="ytdActiveMonthInput" onchange="renderYtdActiveReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
                                 <label class="text-xs font-semibold text-cyan-900">Yesterday Date:</label>
                                 <input type="date" id="yesterdayActiveDateInput" onchange="renderYtdActiveReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                                <label class="text-xs font-semibold text-slate-700">Font:</label>
+                                <select id="ytdFontWeightSelect" onchange="renderYtdActiveReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                                    <option value="bold" selected>Bold</option>
+                                    <option value="normal">Normal</option>
+                                </select>
                                 <button id="ytdDownloadImgBtn" onclick="downloadYtdActiveImage()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs">Download Image</button>
                                 <button onclick="downloadYtdActivePdf()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-2xs">Download PDF</button>
                             </div>
@@ -1078,6 +1083,10 @@
                 return;
             }
 
+            const isBoldFont = (document.getElementById('ytdFontWeightSelect')?.value || 'bold') === 'bold';
+            const cellWeightCls = isBoldFont ? 'font-bold' : 'font-normal';
+            const footWeightCls = isBoldFont ? 'font-extrabold' : 'font-semibold';
+
             const rowsData = distKeys.map(uk => {
                 const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set(), ydRawSet = yestRawByDist.get(uk) || new Set();
                 const ydNewSet = new Set();
@@ -1088,7 +1097,8 @@
                     }
                 });
                 ySet.forEach(id => gYtd.add(id)); cSet.forEach(id => gCur.add(id));
-                const yCnt = ySet.size, cCnt = cSet.size, ydCnt = ydNewSet.size, pend = Math.max(0, yCnt - cCnt);
+                const yCnt = ySet.size, cCnt = cSet.size, ydCnt = ydNewSet.size;
+                const pend = Math.max(0, yCnt - cCnt - ydCnt);
                 const pct = yCnt > 0 ? ((pend / yCnt) * 100).toFixed(1) : "0.0";
                 return { uk, distName: canonicalDist.get(uk) || uk, yCnt, cCnt, ydCnt, pend, pct };
             });
@@ -1099,26 +1109,27 @@
                 sumYtd += d.yCnt; sumCur += d.cCnt; sumYestNew += d.ydCnt;
                 const isZeroYest = d.ydCnt === 0;
                 return `<tr class="${isZeroYest ? 'zero-yesterday-row' : ''} transition-colors">
-                    <td class="py-2 px-2.5 text-center font-semibold text-slate-600">${idx + 1}</td>
-                    <td class="py-2 px-3 font-semibold text-blue-950">${d.distName}</td>
-                    <td class="py-2 px-3 text-center font-semibold text-amber-950 bg-amber-50/40">${d.yCnt.toLocaleString('en-IN')}</td>
-                    <td class="py-2 px-3 text-center font-semibold text-emerald-900 bg-emerald-50/40">${d.cCnt.toLocaleString('en-IN')}</td>
-                    <td class="py-2 px-3 text-center ${isZeroYest ? 'font-bold text-red-600 bg-red-100/80' : 'font-semibold text-cyan-950 bg-cyan-50/40'}">${d.ydCnt.toLocaleString('en-IN')}</td>
-                    <td class="py-2 px-3 text-center font-semibold text-rose-700">${d.pend.toLocaleString('en-IN')}</td>
-                    <td class="py-2 px-3 text-center font-semibold text-slate-800">${d.pct}%</td>
+                    <td class="py-2.5 px-2.5 text-center ${cellWeightCls} text-slate-700">${idx + 1}</td>
+                    <td class="py-2.5 px-3 text-left ${cellWeightCls} text-slate-900">${d.distName}</td>
+                    <td class="py-2.5 px-3 text-center ${cellWeightCls} text-slate-900">${d.yCnt.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center ${cellWeightCls} text-slate-900">${d.cCnt.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center ${isZeroYest ? `font-bold text-red-600 bg-red-100/70` : `${cellWeightCls} text-slate-900`}">${d.ydCnt.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center ${cellWeightCls} text-red-600">${d.pend.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center ${cellWeightCls} text-slate-900">${d.pct}%</td>
                 </tr>`;
             }).join('');
 
-            const totYtd = gYtd.size || sumYtd, totCur = gCur.size || sumCur, totYest = gYestNew.size || sumYestNew, totPend = Math.max(0, totYtd - totCur);
+            const totYtd = gYtd.size || sumYtd, totCur = gCur.size || sumCur, totYest = gYestNew.size || sumYestNew;
+            const totPend = Math.max(0, totYtd - totCur - totYest);
             const totPct = totYtd > 0 ? ((totPend / totYtd) * 100).toFixed(1) : "0.0";
             tfoot.innerHTML = `<tr>
                 <td class="py-2.5 px-2.5"></td>
-                <td class="py-2.5 px-3 text-blue-950 font-bold">TOTAL</td>
-                <td class="py-2.5 px-3 text-center font-bold text-amber-950">${totYtd.toLocaleString('en-IN')}</td>
-                <td class="py-2.5 px-3 text-center font-bold text-emerald-950">${totCur.toLocaleString('en-IN')}</td>
-                <td class="py-2.5 px-3 text-center font-bold text-cyan-950">${totYest.toLocaleString('en-IN')}</td>
-                <td class="py-2.5 px-3 text-center font-bold text-rose-800">${totPend.toLocaleString('en-IN')}</td>
-                <td class="py-2.5 px-3 text-center font-bold text-slate-950">${totPct}%</td>
+                <td class="py-2.5 px-3 text-left text-blue-950 ${footWeightCls}">TOTAL</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-slate-950">${totYtd.toLocaleString('en-IN')}</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-slate-950">${totCur.toLocaleString('en-IN')}</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-slate-950">${totYest.toLocaleString('en-IN')}</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-red-700">${totPend.toLocaleString('en-IN')}</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-slate-950">${totPct}%</td>
             </tr>`;
         }
 
@@ -1141,6 +1152,7 @@
                 const { jsPDF } = window.jspdf, pdf = new jsPDF('p', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
                 const title = document.getElementById('ytdReportEditableTitle')?.innerText.trim() || 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT';
                 const sub = document.getElementById('ytdActivePeriodNote')?.innerText.trim() || '';
+                const isBoldFont = (document.getElementById('ytdFontWeightSelect')?.value || 'bold') === 'bold';
                 const head = [['Sno', 'District', 'Over all YTD Active CSCs', 'Current month Active CSCs', 'Yesterday Activated IDs', 'Pendency', 'Pendency in %']];
                 const body = Array.from(document.querySelectorAll('#ytdActiveTableBody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
                 const foot = Array.from(document.querySelectorAll('#ytdActiveTableFoot tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
@@ -1148,14 +1160,17 @@
                 pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(100, 116, 139); pdf.text(sub, pw / 2, 20, { align: 'center' });
                 pdf.autoTable({
                     head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid',
-                    styles: { font: 'helvetica', fontSize: 8.2, cellPadding: 2.3, valign: 'middle' },
+                    styles: { font: 'helvetica', fontStyle: isBoldFont ? 'bold' : 'normal', fontSize: 8.2, cellPadding: 2.3, valign: 'middle' },
                     headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', halign: 'center' },
-                    footStyles: { fillColor: [226, 232, 240], textColor: 15, fontStyle: 'bold' },
+                    footStyles: { fillColor: [226, 232, 240], textColor: 15, fontStyle: isBoldFont ? 'bold' : 'normal' },
                     didParseCell: (data) => {
                         if (data.column.index !== 1) data.cell.styles.halign = 'center';
-                        if (data.column.index === 1 && data.section === 'body') { data.cell.styles.fontStyle = 'bold'; data.cell.styles.textColor = [30, 58, 138]; }
+                        else data.cell.styles.halign = 'left';
+                        if (data.column.index === 5 && data.section !== 'head') {
+                            data.cell.styles.textColor = [220, 38, 38];
+                        }
                         if (data.column.index === 4 && data.section === 'body' && data.cell.raw === '0') {
-                            data.cell.styles.fillColor = [254, 226, 226];
+                            data.cell.styles.fillColor = [253, 232, 232];
                             data.cell.styles.textColor = [220, 38, 38];
                             data.cell.styles.fontStyle = 'bold';
                         }

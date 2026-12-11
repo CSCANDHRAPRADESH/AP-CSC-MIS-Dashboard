@@ -247,8 +247,8 @@
                     <div class="bg-white rounded-xl border border-indigo-200 p-4 shadow-xs space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                             <div>
-                                <h2 class="text-base md:text-lg font-bold text-blue-900">District-Wise YTD vs Current Month Active CSCs</h2>
-                                <p id="ytdActivePeriodNote" class="text-xs text-slate-500">YTD vs Current Month Active CSCs Pendency Report</p>
+                                <h2 class="text-base md:text-lg font-bold text-blue-900">YTD vs Current Month Active CSCs</h2>
+                                <p id="ytdActivePeriodNote" class="text-xs text-slate-500">YTD Consolidated Report &amp; Current Month Day-Wise Reports</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <label class="text-xs font-bold text-indigo-900 uppercase">Current Month:</label>
@@ -256,6 +256,33 @@
                                 <button onclick="downloadYtdActivePdf()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-2xs">Download PDF</button>
                             </div>
                         </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                            <div class="bg-white p-3 rounded-lg border border-amber-300 flex flex-col gap-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-amber-900 uppercase">1. YTD Consolidated Report</span>
+                                    <span id="ytdUploadedFilesCount" class="text-[11px] font-bold text-amber-700">0 file(s)</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500">Overall YTD active CSCs kosam consolidated Excel/CSV/ZIP report add cheyandi.</p>
+                                <div>
+                                    <label for="ytdReportFileInput" class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shadow-2xs">+ Add YTD Report</label>
+                                    <input type="file" id="ytdReportFileInput" accept=".xlsx,.xls,.csv,.zip" multiple onchange="handleYtdOrMonthReportUpload(event, 'ytd')" class="hidden"/>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-3 rounded-lg border border-emerald-300 flex flex-col gap-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-emerald-900 uppercase">2. Current Month Day-Wise Reports</span>
+                                    <span id="curMonthUploadedFilesCount" class="text-[11px] font-bold text-emerald-700">0 day file(s)</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500">Selected Current Month day-wise sheets anni okesari select chesi add cheyandi.</p>
+                                <div>
+                                    <label for="curMonthReportFileInput" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-2xs">+ Add Current Month Day-Wise Files</label>
+                                    <input type="file" id="curMonthReportFileInput" accept=".xlsx,.xls,.csv,.zip" multiple onchange="handleYtdOrMonthReportUpload(event, 'month')" class="hidden"/>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse border border-gray-300 text-sm">
                                 <thead>
@@ -461,10 +488,11 @@
         let activeMatchingKeys = [], activeViewMode = 'daily', isCompareEnabled = false;
         let pendingFileQueue = [], manualColumnPrefs = {}, selectedVleKey = 'ALL', availableVles = [], currentVleProfileData = null;
         let rawPreviewState = { key: "", headers: [], allRows: [], filteredRows: [], page: 1, pageSize: 100 }, rawSearchTimer = null, quickLookedUpCscId = "";
+        let dedicatedYtdKeys = [], dedicatedMonthKeys = [];
 
         const isMonthlyKey = (k) => typeof k === 'string' && k.startsWith('MONTH_');
-        const getDailyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && !isMonthlyKey(k)).sort();
-        const getMonthlyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && isMonthlyKey(k)).sort();
+        const getDailyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && !isMonthlyKey(k) && !k.startsWith('YTD_RPT_')).sort();
+        const getMonthlyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && isMonthlyKey(k) && !k.includes('_RPT_')).sort();
         const cleanCscId = (v) => {
             if (v === null || v === undefined) return "";
             if (typeof v === 'number') return Math.round(v).toString();
@@ -574,7 +602,7 @@
             await saveDatasetToDB(MASTER_KEY, districtMasterMap);
             updateMasterStatusUI();
 
-            const allKeys = [...getDailyKeys(), ...getMonthlyKeys()];
+            const allKeys = [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys];
             let updatedRows = 0;
             for (let k of allKeys) {
                 const rows = savedDatasets[k];
@@ -596,7 +624,7 @@
             }
             alert(`Updated CSC ID ${cid} → "${newDist}" (${updatedRows} row(s) updated & saved to Master).`);
             lookupQuickCscId(cid, true);
-            populateDistrictFilter(); populateVleFilter();
+            populateDistrictFilter(); populateVleFilter(); renderYtdActiveReport();
         }
 
         function updateUnmappedAssignUI() {
@@ -632,7 +660,7 @@
             updateMasterStatusUI();
             closeUnmappedModal();
 
-            const allKeys = [...getDailyKeys(), ...getMonthlyKeys()];
+            const allKeys = [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys];
             let totalUpdated = 0;
             for (let k of allKeys) {
                 const res = applyDistrictMasterToRows(savedDatasets[k]);
@@ -640,7 +668,7 @@
                 await saveDatasetToDB(k, savedDatasets[k]);
             }
             alert(`Saved ${added.toLocaleString('en-IN')} CSC ID(s) to "${targetDist}".\nUpdated ${totalUpdated.toLocaleString('en-IN')} row(s) across saved datasets.`);
-            populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions(true); generateFilteredReport();
+            populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions(true); generateFilteredReport(); renderYtdActiveReport();
         }
 
         function updateMasterStatusUI() {
@@ -695,7 +723,7 @@
             districtMasterMap = newMap; savedDatasets[MASTER_KEY] = newMap;
             await saveDatasetToDB(MASTER_KEY, newMap);
             pendingMasterRows = []; document.getElementById('masterColumnPicker').classList.add('hidden');
-            updateMasterStatusUI(); await applyDistrictMasterToAllSaved(true);
+            updateMasterStatusUI(); await applyDistrictMasterToAllSaved(true); renderYtdActiveReport();
         }
         function applyDistrictMasterToRows(sheetRows) {
             if (!sheetRows || sheetRows.length < 2 || !Object.keys(districtMasterMap).length) return { matched: 0, unmapped: 0 };
@@ -720,7 +748,7 @@
         }
         async function applyDistrictMasterToAllSaved(showAlert = false) {
             if (!Object.keys(districtMasterMap).length) { if (showAlert) alert("Mundhu New District Master file upload cheyandi."); return; }
-            const allKeys = [...getDailyKeys(), ...getMonthlyKeys()];
+            const allKeys = [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys];
             let totalMatched = 0, totalUnmapped = 0;
             for (let k of allKeys) {
                 const res = applyDistrictMasterToRows(savedDatasets[k]);
@@ -734,7 +762,187 @@
         }
         async function clearDistrictMaster() {
             if (!confirm("Remove saved New District Master mapping?")) return;
-            districtMasterMap = {}; delete savedDatasets[MASTER_KEY]; await deleteDatasetFromDB(MASTER_KEY); updateMasterStatusUI();
+            districtMasterMap = {}; delete savedDatasets[MASTER_KEY]; await deleteDatasetFromDB(MASTER_KEY); updateMasterStatusUI(); renderYtdActiveReport();
+        }
+
+        async function handleYtdOrMonthReportUpload(e, kind) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            const mInp = document.getElementById('ytdActiveMonthInput');
+            const defaultYm = mInp?.value || new Date().toISOString().slice(0, 7);
+            if (mInp && !mInp.value) mInp.value = defaultYm;
+
+            let addedCount = 0;
+            try {
+                for (let f of files) {
+                    const fn = f.name.toLowerCase();
+                    const extractedDate = extractDateFromName(f.name, "");
+                    const fileYm = extractedDate ? extractedDate.slice(0, 7) : defaultYm;
+                    const prefix = kind === 'ytd'
+                        ? 'YTD_RPT_'
+                        : `MONTH_${fileYm}_RPT_${extractedDate ? extractedDate + '_' : ''}`;
+
+                    const batch = {};
+                    if (fn.endsWith('.zip') || f.type.includes('zip')) {
+                        const zip = await JSZip.loadAsync(f);
+                        for (let p in zip.files) {
+                            if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
+                                const subDate = extractDateFromName(p, extractedDate);
+                                const subYm = subDate ? subDate.slice(0, 7) : fileYm;
+                                const subPrefix = kind === 'ytd'
+                                    ? 'YTD_RPT_'
+                                    : `MONTH_${subYm}_RPT_${subDate ? subDate + '_' : ''}`;
+                                collectWorkbookSheets(await zip.files[p].async("arraybuffer"), subPrefix, batch, true);
+                            }
+                        }
+                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
+                        collectWorkbookSheets(await readFileAsArrayBuffer(f), prefix, batch, true);
+                    }
+
+                    for (let bKey of Object.keys(batch)) {
+                        const rows = batch[bKey];
+                        if (rows && rows.length >= 2) {
+                            applyDistrictMasterToRows(rows);
+                            const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                            const dbKey = `${bKey}${Date.now()}_${addedCount}_${safeName}`;
+                            savedDatasets[dbKey] = rows;
+                            await saveDatasetToDB(dbKey, rows);
+                            addedCount++;
+                        }
+                    }
+                }
+                e.target.value = '';
+                if (!addedCount) {
+                    alert("Valid rows unna Excel/CSV/ZIP file select cheyandi.");
+                    return;
+                }
+                renderSavedDatesUI();
+                renderYtdActiveReport();
+            } catch (err) {
+                alert("Upload error: " + err.message);
+                e.target.value = '';
+            }
+        }
+
+        function syncDedicatedReportKeys() {
+            const allKeys = Object.keys(savedDatasets);
+            dedicatedYtdKeys = allKeys.filter(k => k.startsWith('YTD_RPT_')).sort();
+            dedicatedMonthKeys = allKeys.filter(k => typeof k === 'string' && k.includes('_RPT_') && !k.startsWith('YTD_RPT_')).sort();
+            const yEl = document.getElementById('ytdUploadedFilesCount');
+            const mEl = document.getElementById('curMonthUploadedFilesCount');
+            if (yEl) yEl.innerText = `${dedicatedYtdKeys.length} file(s)`;
+            if (mEl) mEl.innerText = `${dedicatedMonthKeys.length} day file(s)`;
+        }
+
+        function renderYtdActiveReport() {
+            syncDedicatedReportKeys();
+            const mInp = document.getElementById('ytdActiveMonthInput');
+            const mKeys = getMonthlyKeys(), dKeys = getDailyKeys();
+            let selYm = mInp?.value || "";
+            if (!selYm) {
+                if (dedicatedMonthKeys.length) {
+                    const match = dedicatedMonthKeys[dedicatedMonthKeys.length - 1].match(/^MONTH_(\d{4}-\d{2})_RPT_/);
+                    if (match) selYm = match[1];
+                }
+                if (!selYm && mKeys.length) selYm = mKeys[mKeys.length - 1].replace('MONTH_', '');
+                else if (!selYm && dKeys.length) selYm = dKeys[dKeys.length - 1].slice(0, 7);
+                else if (!selYm) selYm = new Date().toISOString().slice(0, 7);
+                if (mInp) mInp.value = selYm;
+            }
+            const fyStartYm = selYm.slice(5, 7) >= '04' ? `${selYm.slice(0, 4)}-04` : `${Number(selYm.slice(0, 4)) - 1}-04`;
+            const fyStartDt = `${fyStartYm}-01`, monthEndDt = `${selYm}-31`;
+            const ytdMatchedKeys = dedicatedYtdKeys.length
+                ? dedicatedYtdKeys
+                : [
+                    ...mKeys.filter(k => { const ym = k.replace('MONTH_', ''); return ym >= fyStartYm && ym <= selYm; }),
+                    ...dKeys.filter(k => k >= fyStartDt && k <= monthEndDt)
+                ];
+            const monthSpecificDedicated = dedicatedMonthKeys.filter(k => k.startsWith(`MONTH_${selYm}_RPT_`));
+            const curMonthKeys = monthSpecificDedicated.length
+                ? monthSpecificDedicated
+                : [
+                    ...mKeys.filter(k => k.replace('MONTH_', '') === selYm),
+                    ...dKeys.filter(k => k.startsWith(selYm + '-'))
+                ];
+            const ytdByDist = new Map(), curByDist = new Map(), canonicalDist = new Map();
+            Object.values(districtMasterMap).forEach(d => {
+                const cd = cleanDistText(d);
+                if (cd && cd.toLowerCase() !== 'unmapped') canonicalDist.set(cd.toUpperCase(), cd);
+            });
+            function collectActiveCscs(keys, targetMap) {
+                keys.forEach(dk => {
+                    const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
+                    if (hi.idx < 0) return;
+                    const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+                    const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+                    const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+                    const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
+                    const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
+                    if (cscIdx < 0) return;
+                    for (let i = hi.idx + 1; i < rows.length; i++) {
+                        const row = rows[i], cid = cleanCscId(row[cscIdx]);
+                        if (!cid) continue;
+                        const tv = txnIdx >= 0 ? parseNumber(row[txnIdx]) : 1, av = amtIdx >= 0 ? parseNumber(row[amtIdx]) : 0, rv = revIdx >= 0 ? parseNumber(row[revIdx]) : 0;
+                        if (txnIdx >= 0 && amtIdx >= 0 && revIdx >= 0 && tv <= 0 && av <= 0 && rv <= 0) continue;
+                        let dist = (distIdx >= 0 && row[distIdx]) ? cleanDistText(row[distIdx]) : "";
+                        if (districtMasterMap[cid]) dist = districtMasterMap[cid];
+                        if (!dist) continue;
+                        const uk = dist.toUpperCase();
+                        if (!canonicalDist.has(uk)) canonicalDist.set(uk, dist);
+                        if (!targetMap.has(uk)) targetMap.set(uk, new Set());
+                        targetMap.get(uk).add(cid);
+                    }
+                });
+            }
+            collectActiveCscs(ytdMatchedKeys, ytdByDist);
+            collectActiveCscs(curMonthKeys, curByDist);
+            const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys()])).sort((a, b) => (canonicalDist.get(a) || a).localeCompare(canonicalDist.get(b) || b));
+            const tbody = document.getElementById('ytdActiveTableBody'), tfoot = document.getElementById('ytdActiveTableFoot'), noteEl = document.getElementById('ytdActivePeriodNote');
+            const mLabel = formatDisplayDate(`MONTH_${selYm}`);
+            if (noteEl) {
+                noteEl.innerText = `YTD (${ytdMatchedKeys.length} file) vs ${mLabel} Day-Wise (${curMonthKeys.length} day file(s))`;
+            }
+            let gYtd = new Set(), gCur = new Set(), sumYtd = 0, sumCur = 0;
+            if (!distKeys.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-500 font-bold">YTD Report mariyu Current Month day-wise reports add cheyandi.</td></tr>`;
+                tfoot.innerHTML = "";
+                return;
+            }
+            tbody.innerHTML = distKeys.map((uk, idx) => {
+                const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set();
+                ySet.forEach(id => gYtd.add(id)); cSet.forEach(id => gCur.add(id));
+                const yCnt = ySet.size, cCnt = cSet.size, pend = Math.max(0, yCnt - cCnt);
+                const pct = yCnt > 0 ? ((pend / yCnt) * 100).toFixed(1) : "0.0";
+                sumYtd += yCnt; sumCur += cCnt;
+                return `<tr class="hover:bg-blue-50 border-b"><td class="p-2 border-r text-center font-bold text-gray-600">${idx + 1}</td><td class="p-2 border-r font-semibold text-blue-900">${canonicalDist.get(uk) || uk}</td><td class="p-2 border-r text-center font-bold text-amber-900 bg-amber-50/40">${yCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-emerald-800 bg-emerald-50/40">${cCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-red-700">${pend.toLocaleString('en-IN')}</td><td class="p-2 text-center font-bold text-slate-800">${pct}%</td></tr>`;
+            }).join('');
+            const totYtd = gYtd.size || sumYtd, totCur = gCur.size || sumCur, totPend = Math.max(0, totYtd - totCur);
+            const totPct = totYtd > 0 ? ((totPend / totYtd) * 100).toFixed(1) : "0.0";
+            tfoot.innerHTML = `<tr class="bg-gray-200"><td class="p-2 border-r"></td><td class="p-2 border-r text-blue-900 uppercase font-extrabold">TOTAL</td><td class="p-2 border-r text-center font-extrabold text-amber-900">${totYtd.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-emerald-900">${totCur.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-red-700">${totPend.toLocaleString('en-IN')}</td><td class="p-2 text-center font-extrabold text-slate-900">${totPct}%</td></tr>`;
+        }
+
+        function downloadYtdActivePdf() {
+            try {
+                const { jsPDF } = window.jspdf, pdf = new jsPDF('p', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
+                const title = document.getElementById('dynamicReportTitle')?.innerText.trim() || 'YTD vs Current Month Active CSCs';
+                const sub = document.getElementById('ytdActivePeriodNote')?.innerText.trim() || '';
+                const head = [['Sno', 'District', 'Over all YTD Active CSCs', 'Current month Active CSCs', 'Pendency', 'Pendency in %']];
+                const body = Array.from(document.querySelectorAll('#ytdActiveTableBody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
+                const foot = Array.from(document.querySelectorAll('#ytdActiveTableFoot tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
+                pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(30, 58, 138); pdf.text(title.toUpperCase(), pw / 2, 14, { align: 'center' });
+                pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text(sub, pw / 2, 20, { align: 'center' });
+                pdf.autoTable({
+                    head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid',
+                    styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2.5, valign: 'middle' },
+                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', halign: 'center' },
+                    footStyles: { fillColor: [226, 232, 240], textColor: 15, fontStyle: 'bold' },
+                    didParseCell: (data) => {
+                        if (data.column.index !== 1) data.cell.styles.halign = 'center';
+                        if (data.column.index === 1 && data.section === 'body') { data.cell.styles.fontStyle = 'bold'; data.cell.styles.textColor = [30, 58, 138]; }
+                    }
+                });
+                pdf.save('AP_CSC_YTD_vs_Month_Active_CSCs.pdf');
+            } catch (e) { alert('Error generating PDF: ' + e.message); }
         }
 
         function openRawPreview(dateKey) {
@@ -796,105 +1004,6 @@
             else { document.getElementById(tabs.daily).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-sm"; document.getElementById(panels.daily).classList.remove('hidden'); }
         }
 
-        function renderYtdActiveReport() {
-            const mInp = document.getElementById('ytdActiveMonthInput');
-            const mKeys = getMonthlyKeys(), dKeys = getDailyKeys();
-            let selYm = mInp?.value || "";
-            if (!selYm) {
-                if (mKeys.length) selYm = mKeys[mKeys.length - 1].replace('MONTH_', '');
-                else if (dKeys.length) selYm = dKeys[dKeys.length - 1].slice(0, 7);
-                else selYm = new Date().toISOString().slice(0, 7);
-                if (mInp) mInp.value = selYm;
-            }
-            const fyStartYm = selYm.slice(5, 7) >= '04' ? `${selYm.slice(0, 4)}-04` : `${Number(selYm.slice(0, 4)) - 1}-04`;
-            const fyStartDt = `${fyStartYm}-01`, monthEndDt = `${selYm}-31`;
-            const ytdMatchedKeys = [
-                ...mKeys.filter(k => { const ym = k.replace('MONTH_', ''); return ym >= fyStartYm && ym <= selYm; }),
-                ...dKeys.filter(k => k >= fyStartDt && k <= monthEndDt)
-            ];
-            const curMonthKeys = [
-                ...mKeys.filter(k => k.replace('MONTH_', '') === selYm),
-                ...dKeys.filter(k => k.startsWith(selYm + '-'))
-            ];
-            const ytdByDist = new Map(), curByDist = new Map(), canonicalDist = new Map();
-            Object.values(districtMasterMap).forEach(d => {
-                const cd = cleanDistText(d);
-                if (cd && cd.toLowerCase() !== 'unmapped') canonicalDist.set(cd.toUpperCase(), cd);
-            });
-            function collectActiveCscs(keys, targetMap) {
-                keys.forEach(dk => {
-                    const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
-                    if (hi.idx < 0) return;
-                    const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
-                    const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
-                    const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
-                    const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
-                    const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
-                    if (cscIdx < 0) return;
-                    for (let i = hi.idx + 1; i < rows.length; i++) {
-                        const row = rows[i], cid = cleanCscId(row[cscIdx]);
-                        if (!cid) continue;
-                        const tv = txnIdx >= 0 ? parseNumber(row[txnIdx]) : 1, av = amtIdx >= 0 ? parseNumber(row[amtIdx]) : 0, rv = revIdx >= 0 ? parseNumber(row[revIdx]) : 0;
-                        if (txnIdx >= 0 && amtIdx >= 0 && revIdx >= 0 && tv <= 0 && av <= 0 && rv <= 0) continue;
-                        let dist = (distIdx >= 0 && row[distIdx]) ? cleanDistText(row[distIdx]) : "";
-                        if (districtMasterMap[cid]) dist = districtMasterMap[cid];
-                        if (!dist) continue;
-                        const uk = dist.toUpperCase();
-                        if (!canonicalDist.has(uk)) canonicalDist.set(uk, dist);
-                        if (!targetMap.has(uk)) targetMap.set(uk, new Set());
-                        targetMap.get(uk).add(cid);
-                    }
-                });
-            }
-            collectActiveCscs(ytdMatchedKeys, ytdByDist);
-            collectActiveCscs(curMonthKeys, curByDist);
-            const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys()])).sort((a, b) => (canonicalDist.get(a) || a).localeCompare(canonicalDist.get(b) || b));
-            const tbody = document.getElementById('ytdActiveTableBody'), tfoot = document.getElementById('ytdActiveTableFoot'), noteEl = document.getElementById('ytdActivePeriodNote');
-            const mLabel = formatDisplayDate(`MONTH_${selYm}`);
-            if (noteEl) noteEl.innerText = `FY (${formatDisplayDate(`MONTH_${fyStartYm}`)} – ${mLabel}) vs Current Month (${mLabel})`;
-            let gYtd = new Set(), gCur = new Set(), sumYtd = 0, sumCur = 0;
-            if (!distKeys.length) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-500 font-bold">Selected period ki data dorakaledu.</td></tr>`;
-                tfoot.innerHTML = "";
-                return;
-            }
-            tbody.innerHTML = distKeys.map((uk, idx) => {
-                const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set();
-                ySet.forEach(id => gYtd.add(id)); cSet.forEach(id => gCur.add(id));
-                const yCnt = ySet.size, cCnt = cSet.size, pend = Math.max(0, yCnt - cCnt);
-                const pct = yCnt > 0 ? ((pend / yCnt) * 100).toFixed(1) : "0.0";
-                sumYtd += yCnt; sumCur += cCnt;
-                return `<tr class="hover:bg-blue-50 border-b"><td class="p-2 border-r text-center font-bold text-gray-600">${idx + 1}</td><td class="p-2 border-r font-semibold text-blue-900">${canonicalDist.get(uk) || uk}</td><td class="p-2 border-r text-center font-bold text-amber-900 bg-amber-50/40">${yCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-emerald-800 bg-emerald-50/40">${cCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-red-700">${pend.toLocaleString('en-IN')}</td><td class="p-2 text-center font-bold text-slate-800">${pct}%</td></tr>`;
-            }).join('');
-            const totYtd = gYtd.size || sumYtd, totCur = gCur.size || sumCur, totPend = Math.max(0, totYtd - totCur);
-            const totPct = totYtd > 0 ? ((totPend / totYtd) * 100).toFixed(1) : "0.0";
-            tfoot.innerHTML = `<tr class="bg-gray-200"><td class="p-2 border-r"></td><td class="p-2 border-r text-blue-900 uppercase font-extrabold">TOTAL</td><td class="p-2 border-r text-center font-extrabold text-amber-900">${totYtd.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-emerald-900">${totCur.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-red-700">${totPend.toLocaleString('en-IN')}</td><td class="p-2 text-center font-extrabold text-slate-900">${totPct}%</td></tr>`;
-        }
-
-        function downloadYtdActivePdf() {
-            try {
-                const { jsPDF } = window.jspdf, pdf = new jsPDF('p', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
-                const title = document.getElementById('dynamicReportTitle')?.innerText.trim() || 'YTD vs Current Month Active CSCs';
-                const sub = document.getElementById('ytdActivePeriodNote')?.innerText.trim() || '';
-                const head = [['Sno', 'District', 'Over all YTD Active CSCs', 'Current month Active CSCs', 'Pendency', 'Pendency in %']];
-                const body = Array.from(document.querySelectorAll('#ytdActiveTableBody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
-                const foot = Array.from(document.querySelectorAll('#ytdActiveTableFoot tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
-                pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(30, 58, 138); pdf.text(title.toUpperCase(), pw / 2, 14, { align: 'center' });
-                pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text(sub, pw / 2, 20, { align: 'center' });
-                pdf.autoTable({
-                    head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid',
-                    styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2.5, valign: 'middle' },
-                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', halign: 'center' },
-                    footStyles: { fillColor: [226, 232, 240], textColor: 15, fontStyle: 'bold' },
-                    didParseCell: (data) => {
-                        if (data.column.index !== 1) data.cell.styles.halign = 'center';
-                        if (data.column.index === 1 && data.section === 'body') { data.cell.styles.fontStyle = 'bold'; data.cell.styles.textColor = [30, 58, 138]; }
-                    }
-                });
-                pdf.save('AP_CSC_YTD_vs_Month_Active_CSCs.pdf');
-            } catch (e) { alert('Error generating PDF: ' + e.message); }
-        }
-
         function renderUploadedDetailsPanel() {
             const mKeys = getMonthlyKeys().reverse(), dKeys = getDailyKeys().reverse(); let totalRows = 0;
             const makeList = (keys, bg, btnCls, empty) => !keys.length ? `<div class="p-4 text-center text-xs text-slate-400">${empty}</div>` : keys.map(k => {
@@ -922,15 +1031,17 @@
             loadSavedLogos();
             const d = new Date(), y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
             document.getElementById('uploadDate').value = `${y}-${m}-${day}`; document.getElementById('uploadMonth').value = `${y}-${m}`;
+            document.getElementById('ytdActiveMonthInput').value = `${y}-${m}`;
             try {
                 savedDatasets = await loadAllDatasetsFromDB();
                 if (savedDatasets[MASTER_KEY] && typeof savedDatasets[MASTER_KEY] === 'object') districtMasterMap = savedDatasets[MASTER_KEY];
-                updateMasterStatusUI(); renderSavedDatesUI();
+                syncDedicatedReportKeys();
+                updateMasterStatusUI(); renderSavedDatesUI(); renderYtdActiveReport();
             } catch (e) { console.error(e); }
         });
 
         function formatDisplayDate(k) {
-            if (isMonthlyKey(k)) { const ym = k.replace('MONTH_', ''); return /^\d{4}-\d{2}$/.test(ym) ? new Date(ym + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ym; }
+            if (isMonthlyKey(k)) { const ym = k.replace('MONTH_', '').slice(0, 7); return /^\d{4}-\d{2}$/.test(ym) ? new Date(ym + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ym; }
             return /^\d{4}-\d{2}-\d{2}$/.test(k) ? new Date(k + "T00:00:00").toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : k;
         }
         function renderSavedDatesUI() {
@@ -948,8 +1059,8 @@
             }
             renderUploadedDetailsPanel();
         }
-        async function removeDate(k) { if (!confirm(`Delete ${formatDisplayDate(k)}?`)) return; await deleteDatasetFromDB(k); delete savedDatasets[k]; renderSavedDatesUI(); }
-        async function clearAllDates() { if (!confirm("Delete ALL daily & monthly datasets? (District Master stays saved)")) return; for (let k of [...getDailyKeys(), ...getMonthlyKeys()]) { await deleteDatasetFromDB(k); delete savedDatasets[k]; } renderSavedDatesUI(); }
+        async function removeDate(k) { if (!confirm(`Delete ${formatDisplayDate(k)}?`)) return; await deleteDatasetFromDB(k); delete savedDatasets[k]; renderSavedDatesUI(); renderYtdActiveReport(); }
+        async function clearAllDates() { if (!confirm("Delete ALL daily & monthly datasets? (District Master stays saved)")) return; for (let k of [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys]) { await deleteDatasetFromDB(k); delete savedDatasets[k]; } renderSavedDatesUI(); renderYtdActiveReport(); }
         function showUploadSection() { document.getElementById('uploadSection').classList.remove('hidden'); ['downloadArea','mappingSection','topControlsBar','unmappedAssignBar','activeRevColBadge','addMoreBtn','editBtn','downloadBtn','downloadPdfBtn'].forEach(id => document.getElementById(id).classList.add('hidden')); renderSavedDatesUI(); }
 
         function extractDateFromName(n, fb) {

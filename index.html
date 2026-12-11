@@ -287,6 +287,24 @@
                             </div>
                         </div>
 
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="bg-white rounded-xl border border-amber-200 overflow-hidden">
+                                <div class="px-3.5 py-2 bg-amber-50 border-b border-amber-200 flex justify-between items-center">
+                                    <span class="text-[11px] font-extrabold text-amber-900 uppercase">Uploaded YTD Files</span>
+                                    <span id="ytdListBadge" class="text-[11px] font-bold text-amber-700">0</span>
+                                </div>
+                                <div id="ytdDedicatedFilesList" class="max-h-48 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                            </div>
+
+                            <div class="bg-white rounded-xl border border-emerald-200 overflow-hidden">
+                                <div class="px-3.5 py-2 bg-emerald-50 border-b border-emerald-200 flex justify-between items-center">
+                                    <span class="text-[11px] font-extrabold text-emerald-900 uppercase">Uploaded Current Month Day Files</span>
+                                    <span id="monthListBadge" class="text-[11px] font-bold text-emerald-700">0</span>
+                                </div>
+                                <div id="monthDedicatedFilesList" class="max-h-48 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                            </div>
+                        </div>
+
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse border border-gray-300 text-sm">
                                 <thead>
@@ -829,6 +847,65 @@
             }
         }
 
+        function getDedicatedFriendlyLabel(k) {
+            if (k.startsWith('YTD_RPT_')) {
+                const rest = k.replace(/^YTD_RPT_\d+_\d+_/, '');
+                return `YTD: ${rest || k}`;
+            }
+            const m = k.match(/^MONTH_(\d{4}-\d{2})_RPT_(?:(\d{4}-\d{2}-\d{2})_)?\d+_\d+_(.+)$/);
+            if (m) {
+                const dayPart = m[2] ? formatDisplayDate(m[2]) : m[1];
+                return `${dayPart} — ${m[3]}`;
+            }
+            return k;
+        }
+
+        function renderDedicatedFilesLists() {
+            const yList = document.getElementById('ytdDedicatedFilesList');
+            const mList = document.getElementById('monthDedicatedFilesList');
+            const yBadge = document.getElementById('ytdListBadge');
+            const mBadge = document.getElementById('monthListBadge');
+
+            if (yBadge) yBadge.innerText = `${dedicatedYtdKeys.length} file(s)`;
+            if (mBadge) mBadge.innerText = `${dedicatedMonthKeys.length} file(s)`;
+
+            if (yList) {
+                yList.innerHTML = !dedicatedYtdKeys.length
+                    ? `<div class="p-3 text-center text-slate-400">No YTD files uploaded.</div>`
+                    : dedicatedYtdKeys.map(k => {
+                        const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
+                        return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-amber-50/50">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div>
+                                <div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold">View Data</button>
+                                <button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+            }
+
+            if (mList) {
+                mList.innerHTML = !dedicatedMonthKeys.length
+                    ? `<div class="p-3 text-center text-slate-400">No Current Month day files uploaded.</div>`
+                    : dedicatedMonthKeys.map(k => {
+                        const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
+                        return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-emerald-50/50">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div>
+                                <div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold">View Data</button>
+                                <button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+            }
+        }
+
         function syncDedicatedReportKeys() {
             const allKeys = Object.keys(savedDatasets);
             dedicatedYtdKeys = allKeys.filter(k => k.startsWith('YTD_RPT_')).sort();
@@ -837,6 +914,7 @@
             const mEl = document.getElementById('curMonthUploadedFilesCount');
             if (yEl) yEl.innerText = `${dedicatedYtdKeys.length} file(s)`;
             if (mEl) mEl.innerText = `${dedicatedMonthKeys.length} day file(s)`;
+            renderDedicatedFilesLists();
         }
 
         function exitYtdActiveDashboard() {
@@ -1101,6 +1179,7 @@
         });
 
         function formatDisplayDate(k) {
+            if (typeof k === 'string' && k.includes('_RPT_')) return getDedicatedFriendlyLabel(k);
             if (isMonthlyKey(k)) { const ym = k.replace('MONTH_', '').slice(0, 7); return /^\d{4}-\d{2}$/.test(ym) ? new Date(ym + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ym; }
             return /^\d{4}-\d{2}-\d{2}$/.test(k) ? new Date(k + "T00:00:00").toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : k;
         }
@@ -1119,7 +1198,17 @@
             }
             renderUploadedDetailsPanel();
         }
-        async function removeDate(k) { if (!confirm(`Delete ${formatDisplayDate(k)}?`)) return; await deleteDatasetFromDB(k); delete savedDatasets[k]; renderSavedDatesUI(); renderYtdActiveReport(); }
+        async function removeDate(k) {
+            if (!confirm(`Delete ${formatDisplayDate(k)}?`)) return;
+            await deleteDatasetFromDB(k);
+            delete savedDatasets[k];
+            const yInp = document.getElementById('yesterdayActiveDateInput');
+            if (yInp && typeof k === 'string' && k.includes(`_RPT_${yInp.value}_`)) {
+                yInp.value = "";
+            }
+            renderSavedDatesUI();
+            renderYtdActiveReport();
+        }
         async function clearAllDates() { if (!confirm("Delete ALL daily & monthly datasets? (District Master stays saved)")) return; for (let k of [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys]) { await deleteDatasetFromDB(k); delete savedDatasets[k]; } renderSavedDatesUI(); renderYtdActiveReport(); }
         function showUploadSection() { document.getElementById('uploadSection').classList.remove('hidden'); ['downloadArea','mappingSection','topControlsBar','unmappedAssignBar','activeRevColBadge','addMoreBtn','editBtn','downloadBtn','downloadPdfBtn'].forEach(id => document.getElementById(id).classList.add('hidden')); renderSavedDatesUI(); }
 

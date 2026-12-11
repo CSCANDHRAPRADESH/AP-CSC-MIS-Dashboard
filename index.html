@@ -46,6 +46,7 @@
                             <select id="viewModeSelect" onchange="onViewModeChange()" class="text-sm font-semibold text-purple-900 bg-transparent focus:outline-none cursor-pointer">
                                 <option value="daily">Daily View</option>
                                 <option value="monthly">Monthly View</option>
+                                <option value="ytdActive">YTD vs Month Active</option>
                             </select>
                         </div>
                         <div id="dailyRangeControls" class="flex flex-wrap items-center gap-2">
@@ -1138,11 +1139,21 @@
             activeMatchingKeys = [dk]; if (setupMappingUI(true)) initializeDashboard();
         }
 
-        function setDashboardViewModeUI(mode) { activeViewMode = mode; document.getElementById('viewModeSelect').value = mode; document.getElementById('dailyRangeControls').classList.toggle('hidden', mode === 'monthly'); document.getElementById('monthlyRangeControls').classList.toggle('hidden', mode !== 'monthly'); }
+        function setDashboardViewModeUI(mode) { activeViewMode = mode; document.getElementById('viewModeSelect').value = mode; document.getElementById('dailyRangeControls').classList.toggle('hidden', mode === 'monthly' || mode === 'ytdActive'); document.getElementById('monthlyRangeControls').classList.toggle('hidden', mode !== 'monthly'); }
         function onViewModeChange() {
-            const mode = document.getElementById('viewModeSelect').value; isCompareEnabled = false; selectedVleKey = 'ALL'; document.getElementById('degrowthOnlyChk').checked = false; updateCompareUI();
-            if (mode === 'monthly') { const m = getMonthlyKeys(); if (!m.length) { alert("No Monthly Reports."); document.getElementById('viewModeSelect').value = 'daily'; return; } setDashboardViewModeUI('monthly'); document.getElementById('fromMonth').value = m[0].replace('MONTH_', ''); document.getElementById('toMonth').value = m[m.length - 1].replace('MONTH_', ''); if (updateMonthlyMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
-            else { const d = getDailyKeys(); if (!d.length) { alert("No Daily Sheets."); document.getElementById('viewModeSelect').value = 'monthly'; return; } setDashboardViewModeUI('daily'); document.getElementById('fromDate').value = d[0]; document.getElementById('toDate').value = d[d.length - 1]; if (updateMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
+            const mode = document.getElementById('viewModeSelect').value;
+            if (mode === 'ytdActive') {
+                activeViewMode = 'ytdActive';
+                document.getElementById('dailyRangeControls').classList.add('hidden');
+                document.getElementById('monthlyRangeControls').classList.add('hidden');
+                document.getElementById('uploadSection').classList.remove('hidden');
+                document.getElementById('downloadArea').classList.add('hidden');
+                setUploadMode('ytdActive');
+                return;
+            }
+            isCompareEnabled = false; selectedVleKey = 'ALL'; document.getElementById('degrowthOnlyChk').checked = false; updateCompareUI();
+            if (mode === 'monthly') { const m = getMonthlyKeys(); if (!m.length) { alert("No Monthly Reports."); document.getElementById('viewModeSelect').value = activeViewMode === 'ytdActive' ? 'daily' : activeViewMode; return; } setDashboardViewModeUI('monthly'); document.getElementById('fromMonth').value = m[0].replace('MONTH_', ''); document.getElementById('toMonth').value = m[m.length - 1].replace('MONTH_', ''); if (updateMonthlyMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
+            else { const d = getDailyKeys(); if (!d.length) { alert("No Daily Sheets."); document.getElementById('viewModeSelect').value = activeViewMode === 'ytdActive' ? 'daily' : activeViewMode; return; } setDashboardViewModeUI('daily'); document.getElementById('fromDate').value = d[0]; document.getElementById('toDate').value = d[d.length - 1]; if (updateMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
         }
         function onDateRangeChange() { setDashboardViewModeUI('daily'); if (updateMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
         function onMonthRangeChange() { setDashboardViewModeUI('monthly'); if (updateMonthlyMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }

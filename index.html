@@ -973,17 +973,20 @@
                 ];
             const monthSpecificDedicated = dedicatedMonthKeys.filter(k => k.startsWith(`MONTH_${selYm}_RPT_`));
             const curMonthKeys = monthSpecificDedicated.length
-                ? monthSpecificDedicated
+                ? monthSpecificDedicated.filter(k => {
+                    const dm = k.match(/_RPT_(\d{4}-\d{2}-\d{2})_/);
+                    return !dm || !yDate || dm[1] <= yDate;
+                })
                 : [
                     ...mKeys.filter(k => k.replace('MONTH_', '') === selYm),
-                    ...dKeys.filter(k => k.startsWith(selYm + '-'))
+                    ...dKeys.filter(k => k.startsWith(selYm + '-') && (!yDate || k <= yDate))
                 ];
             const yestDedicated = dedicatedMonthKeys.filter(k => k.includes(`_RPT_${yDate}_`));
             const yestKeys = yestDedicated.length
                 ? yestDedicated
                 : dKeys.filter(k => k === yDate);
 
-            const ytdByDist = new Map(), curByDist = new Map(), yestByDist = new Map(), canonicalDist = new Map();
+            const ytdByDist = new Map(), curByDist = new Map(), yestRawByDist = new Map(), canonicalDist = new Map();
             Object.values(districtMasterMap).forEach(d => {
                 const cd = cleanDistText(d);
                 if (cd && cd.toLowerCase() !== 'unmapped') canonicalDist.set(cd.toUpperCase(), cd);
@@ -1015,9 +1018,12 @@
             }
             collectActiveCscs(ytdMatchedKeys, ytdByDist);
             collectActiveCscs(curMonthKeys, curByDist);
-            collectActiveCscs(yestKeys, yestByDist);
+            collectActiveCscs(yestKeys, yestRawByDist);
 
-            const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys(), ...yestByDist.keys()])).sort((a, b) => (canonicalDist.get(a) || a).localeCompare(canonicalDist.get(b) || b));
+            const allYtdSet = new Set();
+            ytdByDist.forEach(s => s.forEach(id => allYtdSet.add(id)));
+
+            const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys(), ...yestRawByDist.keys()])).sort((a, b) => (canonicalDist.get(a) || a).localeCompare(canonicalDist.get(b) || b));
             const tbody = document.getElementById('ytdActiveTableBody'), tfoot = document.getElementById('ytdActiveTableFoot');
             const titleEl = document.getElementById('ytdReportEditableTitle');
             if (titleEl && !titleEl.dataset.userEdited) {
@@ -1026,23 +1032,30 @@
             const noteEl = document.getElementById('ytdActivePeriodNote');
             const mLabel = formatDisplayDate(`MONTH_${selYm}`);
             if (noteEl && !noteEl.dataset.userEdited) {
-                noteEl.innerText = `YTD (${ytdMatchedKeys.length} file) vs ${mLabel} (${curMonthKeys.length} day file(s)) • Day: ${formatDisplayDate(yDate)}`;
+                noteEl.innerText = `YTD (${ytdMatchedKeys.length} file) vs ${mLabel} up to ${formatDisplayDate(yDate)} (${curMonthKeys.length} day file(s))`;
             }
-            let gYtd = new Set(), gCur = new Set(), gYest = new Set(), sumYtd = 0, sumCur = 0, sumYest = 0;
+            let gYtd = new Set(), gCur = new Set(), gYestNew = new Set(), sumYtd = 0, sumCur = 0, sumYestNew = 0;
             if (!distKeys.length) {
                 tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-gray-500 font-bold">YTD Report mariyu Current Month day-wise reports add cheyandi.</td></tr>`;
                 tfoot.innerHTML = "";
                 return;
             }
             tbody.innerHTML = distKeys.map((uk, idx) => {
-                const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set(), ydSet = yestByDist.get(uk) || new Set();
-                ySet.forEach(id => gYtd.add(id)); cSet.forEach(id => gCur.add(id)); ydSet.forEach(id => gYest.add(id));
-                const yCnt = ySet.size, cCnt = cSet.size, ydCnt = ydSet.size, pend = Math.max(0, yCnt - cCnt);
+                const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set(), ydRawSet = yestRawByDist.get(uk) || new Set();
+                const ydNewSet = new Set();
+                ydRawSet.forEach(id => {
+                    if (!allYtdSet.has(id)) {
+                        ydNewSet.add(id);
+                        gYestNew.add(id);
+                    }
+                });
+                ySet.forEach(id => gYtd.add(id)); cSet.forEach(id => gCur.add(id));
+                const yCnt = ySet.size, cCnt = cSet.size, ydCnt = ydNewSet.size, pend = Math.max(0, yCnt - cCnt);
                 const pct = yCnt > 0 ? ((pend / yCnt) * 100).toFixed(1) : "0.0";
-                sumYtd += yCnt; sumCur += cCnt; sumYest += ydCnt;
+                sumYtd += yCnt; sumCur += cCnt; sumYestNew += ydCnt;
                 return `<tr class="hover:bg-blue-50 border-b"><td class="p-2 border-r text-center font-bold text-gray-600">${idx + 1}</td><td class="p-2 border-r font-semibold text-blue-900">${canonicalDist.get(uk) || uk}</td><td class="p-2 border-r text-center font-bold text-amber-900 bg-amber-50/40">${yCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-emerald-800 bg-emerald-50/40">${cCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-cyan-900 bg-cyan-50/40">${ydCnt.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-bold text-red-700">${pend.toLocaleString('en-IN')}</td><td class="p-2 text-center font-bold text-slate-800">${pct}%</td></tr>`;
             }).join('');
-            const totYtd = gYtd.size || sumYtd, totCur = gCur.size || sumCur, totYest = gYest.size || sumYest, totPend = Math.max(0, totYtd - totCur);
+            const totYtd = gYtd.size || sumYtd, totCur = gCur.size || sumCur, totYest = gYestNew.size || sumYestNew, totPend = Math.max(0, totYtd - totCur);
             const totPct = totYtd > 0 ? ((totPend / totYtd) * 100).toFixed(1) : "0.0";
             tfoot.innerHTML = `<tr class="bg-gray-200"><td class="p-2 border-r"></td><td class="p-2 border-r text-blue-900 uppercase font-extrabold">TOTAL</td><td class="p-2 border-r text-center font-extrabold text-amber-900">${totYtd.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-emerald-900">${totCur.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-cyan-900">${totYest.toLocaleString('en-IN')}</td><td class="p-2 border-r text-center font-extrabold text-red-700">${totPend.toLocaleString('en-IN')}</td><td class="p-2 text-center font-extrabold text-slate-900">${totPct}%</td></tr>`;
         }

@@ -347,11 +347,11 @@
 
                             <div data-html2canvas-ignore="true" class="flex flex-wrap items-center justify-center gap-2 mt-3.5 pt-3 border-t border-slate-100">
                                 <button onclick="exitElectricityView()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold">← All Tabs</button>
-                                <select id="elecSubModeSelect" onchange="renderElectricityReport()" class="border border-blue-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-blue-900 bg-blue-50">
+                                <select id="elecSubModeSelect" onchange="closeElecVleProfile();renderElectricityReport()" class="border border-blue-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-blue-900 bg-blue-50">
                                     <option value="abstract">Month-Wise Abstract (District)</option>
                                     <option value="vle">VLE-Wise Transactions (Evaru Eni)</option>
                                 </select>
-                                <select id="elecDistrictFilter" onchange="renderElectricityReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                                <select id="elecDistrictFilter" onchange="closeElecVleProfile();renderElectricityReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
                                     <option value="ALL">All Districts</option>
                                 </select>
                                 <input type="text" id="elecSearchInput" oninput="renderElectricityReport()" placeholder="Search CSC ID / VLE..." class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white w-44">
@@ -370,6 +370,28 @@
                                 <span id="elecFilesBadge" class="text-[11px] font-semibold text-amber-700">0</span>
                             </div>
                             <div id="elecDedicatedFilesList" class="max-h-40 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                        </div>
+
+                        <!-- Electricity VLE Profile Card -->
+                        <div id="elecVleProfileCard" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-amber-200">
+                                <div class="flex items-center gap-2.5">
+                                    <div id="elecVleAvatar" class="w-10 h-10 rounded-full bg-blue-900 text-white font-extrabold flex items-center justify-center text-sm">VL</div>
+                                    <div>
+                                        <span class="text-[10px] font-bold uppercase text-amber-800 block">Electricity VLE Profile</span>
+                                        <h3 id="elecVleProfileName" class="text-base md:text-lg font-extrabold text-blue-950">—</h3>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span id="elecVleTotalBadge" class="font-extrabold text-emerald-800 bg-emerald-100 border border-emerald-300 px-3 py-1 rounded-full text-xs">Total: 0 Txns</span>
+                                    <button onclick="closeElecVleProfile()" data-html2canvas-ignore="true" class="px-3 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">← Back to VLE List</button>
+                                </div>
+                            </div>
+                            <div id="elecVleInfoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs"></div>
+                            <div>
+                                <div class="text-[11px] font-extrabold text-blue-950 uppercase mb-1.5">Month-Wise Electricity Transactions</div>
+                                <div id="elecVleMonthlyGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 text-xs"></div>
+                            </div>
                         </div>
 
                         <div class="overflow-x-auto rounded-md border border-slate-300">
@@ -566,6 +588,7 @@
         let pendingFileQueue = [], manualColumnPrefs = {}, selectedVleKey = 'ALL', availableVles = [], currentVleProfileData = null;
         let rawPreviewState = { key: "", headers: [], allRows: [], filteredRows: [], page: 1, pageSize: 100 }, rawSearchTimer = null, quickLookedUpCscId = "";
         let dedicatedYtdKeys = [], dedicatedMonthKeys = [], dedicatedElecKeys = [];
+        let elecVleDataStore = new Map(), elecMonthsStore = [], selectedElecVleKey = null;
 
         const isMonthlyKey = (k) => typeof k === 'string' && k.startsWith('MONTH_');
         const getDailyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && !isMonthlyKey(k) && !k.startsWith('YTD_RPT_') && !k.startsWith('ELEC_')).sort();
@@ -580,6 +603,35 @@
         const normalizeHeader = (h) => (h || "").toString().toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
         const stripDateFromHeader = (h) => normalizeHeader(h).replace(/\b\d{4}\s\d{2}\s\d{2}\b/g, '').replace(/\b\d{2}\s\d{2}\s\d{4}\b/g, '').replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s*\d{2,4}\b/g, '').replace(/\s+/g, ' ').trim();
         const readFileAsArrayBuffer = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = (e) => res(e.target.result); r.onerror = rej; r.readAsArrayBuffer(f); });
+
+        function captureFullElementAsPng(elementId, filename, btnId) {
+            if (document.activeElement) document.activeElement.blur();
+            const el = document.getElementById(elementId);
+            const b = document.getElementById(btnId), orig = b ? b.innerHTML : '';
+            if (b) b.innerText = "Generating...";
+            const tableEl = el.querySelector('table');
+            const fullW = Math.max(el.scrollWidth, tableEl ? tableEl.scrollWidth + 48 : 0);
+
+            html2canvas(el, {
+                scale: 2, backgroundColor: "#ffffff", useCORS: true,
+                width: fullW, windowWidth: fullW + 40, scrollX: 0, scrollY: 0,
+                onclone: (clonedDoc) => {
+                    const clonedEl = clonedDoc.getElementById(elementId);
+                    if (clonedEl) {
+                        clonedEl.style.width = fullW + "px";
+                        clonedEl.style.maxWidth = "none";
+                        clonedEl.querySelectorAll('.overflow-x-auto').forEach(box => {
+                            box.style.overflow = "visible";
+                            box.style.maxWidth = "none";
+                        });
+                    }
+                }
+            }).then(c => {
+                const l = document.createElement('a');
+                l.download = filename; l.href = c.toDataURL('image/png'); l.click();
+                if (b) b.innerHTML = orig;
+            }).catch(() => { alert("Error generating image."); if (b) b.innerHTML = orig; });
+        }
 
         function openDB() {
             return new Promise((res, rej) => {
@@ -602,12 +654,7 @@
         function onQuickCscInput() {
             const cid = cleanCscId(document.getElementById('quickCscSearchInput').value);
             document.getElementById('clearQuickCscBtn').classList.toggle('hidden', !cid);
-            if (!cid) {
-                document.getElementById('quickCscResultBox').classList.add('hidden');
-                quickLookedUpCscId = "";
-                if (selectedVleKey !== 'ALL') clearVleSelection();
-                return;
-            }
+            if (!cid) { document.getElementById('quickCscResultBox').classList.add('hidden'); quickLookedUpCscId = ""; if (selectedVleKey !== 'ALL') clearVleSelection(); return; }
             lookupQuickCscId(cid, true);
         }
         function clearQuickCscLookup() {
@@ -624,16 +671,12 @@
             const cI = parseInt(document.getElementById('mapCscId').value), nI = parseInt(document.getElementById('mapVleName').value);
             const tI = parseInt(document.getElementById('mapTxn').value), rI = parseInt(document.getElementById('mapRev').value);
             const dR = findHeaderIndexByKeywords(sh, ['district', 'district name'], ['district']);
-
             let vleName = "", curDist = districtMasterMap[cid] || "", txns = 0, revP = 0, matchedRows = 0;
             const searchKeys = activeMatchingKeys.length ? activeMatchingKeys : [...getDailyKeys(), ...getMonthlyKeys()];
             searchKeys.forEach(dk => {
                 const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
                 const sC = cI >= 0 ? resolveSheetColumnIndex(hi.row, cI, sh) : findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id'], ['csc id', 'cscid', 'vle id']);
-                const sN = nI >= 0 ? resolveSheetColumnIndex(hi.row, nI, sh) : -1;
-                const sT = tI >= 0 ? resolveSheetColumnIndex(hi.row, tI, sh) : -1;
-                const sR = rI >= 0 ? resolveSheetColumnIndex(hi.row, rI, sh) : -1;
-                const sD = dR >= 0 ? resolveSheetColumnIndex(hi.row, dR, sh) : -1;
+                const sN = nI >= 0 ? resolveSheetColumnIndex(hi.row, nI, sh) : -1, sT = tI >= 0 ? resolveSheetColumnIndex(hi.row, tI, sh) : -1, sR = rI >= 0 ? resolveSheetColumnIndex(hi.row, rI, sh) : -1, sD = dR >= 0 ? resolveSheetColumnIndex(hi.row, dR, sh) : -1;
                 if (sC < 0) return;
                 for (let i = hi.idx + 1; i < rows.length; i++) {
                     if (cleanCscId(rows[i][sC]) === cid) {
@@ -645,79 +688,45 @@
                     }
                 }
             });
-
-            if (!matchedRows && !districtMasterMap[cid]) {
-                document.getElementById('quickCscResultBox').classList.add('hidden');
-                return;
-            }
+            if (!matchedRows && !districtMasterMap[cid]) { document.getElementById('quickCscResultBox').classList.add('hidden'); return; }
             quickLookedUpCscId = cid;
-            const sel = document.getElementById('quickCscDistrictSelect');
-            sel.innerHTML = '';
-            const allDists = getAllKnownDistricts();
-            if (curDist && !allDists.includes(curDist)) allDists.unshift(curDist);
-            allDists.forEach(d => sel.add(new Option(d, d)));
-            if (curDist) sel.value = curDist;
-
+            const sel = document.getElementById('quickCscDistrictSelect'); sel.innerHTML = '';
+            const allDists = getAllKnownDistricts(); if (curDist && !allDists.includes(curDist)) allDists.unshift(curDist);
+            allDists.forEach(d => sel.add(new Option(d, d))); if (curDist) sel.value = curDist;
             const namePart = vleName ? `${vleName} (${cid})` : cid;
             const statsPart = matchedRows ? ` • Txns: ${txns.toLocaleString('en-IN')} • Rev: ₹${(revP / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : " • (Master Only)";
             document.getElementById('quickCscDetailsText').innerText = `${namePart}${statsPart}`;
             document.getElementById('quickCscResultBox').classList.remove('hidden');
-
-            if (autoShowProfile && matchedRows > 0) {
-                selectedVleKey = cid;
-                updateVleDropdownBtnText();
-                refreshChecklistOptions(true);
-                generateFilteredReport();
-            }
+            if (autoShowProfile && matchedRows > 0) { selectedVleKey = cid; updateVleDropdownBtnText(); refreshChecklistOptions(true); generateFilteredReport(); }
         }
         async function saveQuickCscDistrictChange() {
             const cid = quickLookedUpCscId || cleanCscId(document.getElementById('quickCscSearchInput').value);
             const newDist = cleanDistText(document.getElementById('quickCscDistrictSelect').value);
             if (!cid || !newDist) return;
-
-            districtMasterMap[cid] = newDist;
-            savedDatasets[MASTER_KEY] = districtMasterMap;
-            await saveDatasetToDB(MASTER_KEY, districtMasterMap);
-            updateMasterStatusUI();
-
+            districtMasterMap[cid] = newDist; savedDatasets[MASTER_KEY] = districtMasterMap; await saveDatasetToDB(MASTER_KEY, districtMasterMap); updateMasterStatusUI();
             const allKeys = [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys, ...getElecKeys()];
             let updatedRows = 0;
             for (let k of allKeys) {
-                const rows = savedDatasets[k];
-                if (!rows || rows.length < 2) continue;
-                const hdr = getHeaderRowFromSheet(rows);
-                if (hdr.idx < 0) continue;
+                const rows = savedDatasets[k]; if (!rows || rows.length < 2) continue;
+                const hdr = getHeaderRowFromSheet(rows); if (hdr.idx < 0) continue;
                 const cscIdx = findHeaderIndexByKeywords(hdr.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
                 const distIdx = findHeaderIndexByKeywords(hdr.row, ['district', 'district name'], ['district']);
                 if (cscIdx === -1 || distIdx === -1) continue;
                 let changed = false;
-                for (let i = hdr.idx + 1; i < rows.length; i++) {
-                    if (cleanCscId(rows[i][cscIdx]) === cid) {
-                        rows[i][distIdx] = newDist;
-                        updatedRows++;
-                        changed = true;
-                    }
-                }
+                for (let i = hdr.idx + 1; i < rows.length; i++) { if (cleanCscId(rows[i][cscIdx]) === cid) { rows[i][distIdx] = newDist; updatedRows++; changed = true; } }
                 if (changed) await saveDatasetToDB(k, rows);
             }
             alert(`Updated CSC ID ${cid} → "${newDist}" (${updatedRows} row(s) updated & saved to Master).`);
-            lookupQuickCscId(cid, true);
-            populateDistrictFilter(); populateVleFilter(); renderYtdActiveReport(); renderElectricityReport();
+            lookupQuickCscId(cid, true); populateDistrictFilter(); populateVleFilter(); renderYtdActiveReport(); renderElectricityReport();
         }
 
         function updateUnmappedAssignUI() {
-            const bar = document.getElementById('unmappedAssignBar');
-            const cnt = currentUnmappedCscIds.size;
-            if (cnt > 0) {
-                bar.classList.remove('hidden'); bar.classList.add('flex');
-                document.getElementById('unmappedInfoText').innerText = `${cnt.toLocaleString('en-IN')} Unmapped CSC ID(s) detected`;
-            } else {
-                bar.classList.add('hidden'); bar.classList.remove('flex');
-            }
+            const bar = document.getElementById('unmappedAssignBar'), cnt = currentUnmappedCscIds.size;
+            if (cnt > 0) { bar.classList.remove('hidden'); bar.classList.add('flex'); document.getElementById('unmappedInfoText').innerText = `${cnt.toLocaleString('en-IN')} Unmapped CSC ID(s) detected`; }
+            else { bar.classList.add('hidden'); bar.classList.remove('flex'); }
         }
         function openUnmappedModal() {
-            const sel = document.getElementById('assignTargetDistrict');
-            sel.innerHTML = '';
+            const sel = document.getElementById('assignTargetDistrict'); sel.innerHTML = '';
             getAllKnownDistricts().forEach(d => sel.add(new Option(d, d)));
             document.getElementById('assignCscIdsInput').value = Array.from(currentUnmappedCscIds).join('\n');
             document.getElementById('unmappedAssignModal').classList.remove('hidden');
@@ -726,44 +735,29 @@
         function fillDetectedUnmappedIds() { document.getElementById('assignCscIdsInput').value = Array.from(currentUnmappedCscIds).join('\n'); }
         async function saveUnmappedCscIds() {
             const targetDist = cleanDistText(document.getElementById('assignTargetDistrict').value);
-            const rawText = document.getElementById('assignCscIdsInput').value || "";
-            const ids = rawText.split(/[\n,;\s]+/).map(cleanCscId).filter(Boolean);
+            const ids = (document.getElementById('assignCscIdsInput').value || "").split(/[\n,;\s]+/).map(cleanCscId).filter(Boolean);
             if (!targetDist) { alert("Please select a target District."); return; }
             if (!ids.length) { alert("Please enter at least one CSC ID."); return; }
-
-            let added = 0;
-            ids.forEach(id => { districtMasterMap[id] = targetDist; added++; });
-            savedDatasets[MASTER_KEY] = districtMasterMap;
-            await saveDatasetToDB(MASTER_KEY, districtMasterMap);
-            updateMasterStatusUI();
-            closeUnmappedModal();
-
+            ids.forEach(id => { districtMasterMap[id] = targetDist; });
+            savedDatasets[MASTER_KEY] = districtMasterMap; await saveDatasetToDB(MASTER_KEY, districtMasterMap); updateMasterStatusUI(); closeUnmappedModal();
             const allKeys = [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys, ...getElecKeys()];
             let totalUpdated = 0;
-            for (let k of allKeys) {
-                const res = applyDistrictMasterToRows(savedDatasets[k]);
-                totalUpdated += res.matched;
-                await saveDatasetToDB(k, savedDatasets[k]);
-            }
-            alert(`Saved ${added.toLocaleString('en-IN')} CSC ID(s) to "${targetDist}".\nUpdated ${totalUpdated.toLocaleString('en-IN')} row(s) across saved datasets.`);
+            for (let k of allKeys) { const res = applyDistrictMasterToRows(savedDatasets[k]); totalUpdated += res.matched; await saveDatasetToDB(k, savedDatasets[k]); }
+            alert(`Saved ${ids.length.toLocaleString('en-IN')} CSC ID(s) to "${targetDist}".\nUpdated ${totalUpdated.toLocaleString('en-IN')} row(s).`);
             populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions(true); generateFilteredReport(); renderYtdActiveReport(); renderElectricityReport();
         }
 
         function updateMasterStatusUI() {
-            const count = Object.keys(districtMasterMap).length;
-            const uniqueDists = new Set(Object.values(districtMasterMap)).size;
+            const count = Object.keys(districtMasterMap).length, uniqueDists = new Set(Object.values(districtMasterMap)).size;
             document.getElementById('tabMasterBadge').innerText = uniqueDists || count;
             const pill = document.getElementById('masterStatusPill');
             if (count > 0) {
                 pill.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300";
                 pill.innerText = `${uniqueDists} Districts • ${count.toLocaleString('en-IN')} CSC IDs`;
-                document.getElementById('applyMasterAllBtn').classList.remove('hidden');
-                document.getElementById('clearMasterBtn').classList.remove('hidden');
+                document.getElementById('applyMasterAllBtn').classList.remove('hidden'); document.getElementById('clearMasterBtn').classList.remove('hidden');
             } else {
-                pill.className = "px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600";
-                pill.innerText = "Not Uploaded";
-                document.getElementById('applyMasterAllBtn').classList.add('hidden');
-                document.getElementById('clearMasterBtn').classList.add('hidden');
+                pill.className = "px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600"; pill.innerText = "Not Uploaded";
+                document.getElementById('applyMasterAllBtn').classList.add('hidden'); document.getElementById('clearMasterBtn').classList.add('hidden');
             }
         }
         async function handleDistrictMasterUpload(e) {
@@ -771,8 +765,7 @@
             try {
                 const wb = XLSX.read(await readFileAsArrayBuffer(file), { type: 'array' });
                 const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
-                e.target.value = '';
-                if (!rows || rows.length < 2) { alert("Master file lo valid rows levu."); return; }
+                e.target.value = ''; if (!rows || rows.length < 2) { alert("Master file lo valid rows levu."); return; }
                 const hdr = getHeaderRowFromSheet(rows), headers = hdr.idx >= 0 ? hdr.row : rows[0];
                 pendingMasterRows = rows.slice(hdr.idx >= 0 ? hdr.idx + 1 : 1);
                 const cscSel = document.getElementById('masterCscCol'), distSel = document.getElementById('masterDistCol');
@@ -780,8 +773,7 @@
                 headers.forEach((h, i) => { const txt = `[Col ${i+1}] ${(h || `Col ${i+1}`).toString().substring(0, 40)}`; cscSel.add(new Option(txt, i)); distSel.add(new Option(txt, i)); });
                 const autoCsc = findHeaderIndexByKeywords(headers, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc', 'vle id', 'id'], ['name', 'district']);
                 const autoDist = findHeaderIndexByKeywords(headers, ['new district', 'new district name', 'district', 'district name'], ['new district', 'district']);
-                if (autoCsc !== -1) cscSel.value = autoCsc;
-                if (autoDist !== -1) distSel.value = autoDist;
+                if (autoCsc !== -1) cscSel.value = autoCsc; if (autoDist !== -1) distSel.value = autoDist;
                 document.getElementById('masterColumnPicker').classList.remove('hidden');
             } catch (err) { alert("Error reading Master file: " + err.message); }
         }
@@ -790,16 +782,11 @@
             if (isNaN(cscIdx) || isNaN(distIdx) || !pendingMasterRows.length) return;
             const newMap = {}, canonicalDist = {};
             pendingMasterRows.forEach(r => {
-                const id = cleanCscId(r[cscIdx]);
-                const rawDist = cleanDistText(r[distIdx]);
-                if (!id || !rawDist) return;
-                const upperKey = rawDist.toUpperCase();
-                if (!canonicalDist[upperKey]) canonicalDist[upperKey] = rawDist;
-                newMap[id] = canonicalDist[upperKey];
+                const id = cleanCscId(r[cscIdx]), rawDist = cleanDistText(r[distIdx]); if (!id || !rawDist) return;
+                const uk = rawDist.toUpperCase(); if (!canonicalDist[uk]) canonicalDist[uk] = rawDist; newMap[id] = canonicalDist[uk];
             });
             if (!Object.keys(newMap).length) { alert("Valid CSC ID & District pairs kanipinchaledu."); return; }
-            districtMasterMap = newMap; savedDatasets[MASTER_KEY] = newMap;
-            await saveDatasetToDB(MASTER_KEY, newMap);
+            districtMasterMap = newMap; savedDatasets[MASTER_KEY] = newMap; await saveDatasetToDB(MASTER_KEY, newMap);
             pendingMasterRows = []; document.getElementById('masterColumnPicker').classList.add('hidden');
             updateMasterStatusUI(); await applyDistrictMasterToAllSaved(true); renderYtdActiveReport(); renderElectricityReport();
         }
@@ -812,15 +799,9 @@
             const markUnmapped = document.getElementById('markUnmappedChk')?.checked ?? true;
             let matched = 0, unmapped = 0;
             for (let i = hdr.idx + 1; i < sheetRows.length; i++) {
-                const id = cleanCscId(sheetRows[i][cscIdx]);
-                if (!id) continue;
-                if (districtMasterMap[id]) {
-                    sheetRows[i][distIdx] = districtMasterMap[id];
-                    matched++;
-                } else {
-                    if (markUnmapped) sheetRows[i][distIdx] = "Unmapped";
-                    unmapped++;
-                }
+                const id = cleanCscId(sheetRows[i][cscIdx]); if (!id) continue;
+                if (districtMasterMap[id]) { sheetRows[i][distIdx] = districtMasterMap[id]; matched++; }
+                else { if (markUnmapped) sheetRows[i][distIdx] = "Unmapped"; unmapped++; }
             }
             return { matched, unmapped };
         }
@@ -828,15 +809,8 @@
             if (!Object.keys(districtMasterMap).length) { if (showAlert) alert("Mundhu New District Master file upload cheyandi."); return; }
             const allKeys = [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys, ...getElecKeys()];
             let totalMatched = 0, totalUnmapped = 0;
-            for (let k of allKeys) {
-                const res = applyDistrictMasterToRows(savedDatasets[k]);
-                totalMatched += res.matched; totalUnmapped += res.unmapped;
-                await saveDatasetToDB(k, savedDatasets[k]);
-            }
-            const uniqueDists = new Set(Object.values(districtMasterMap)).size;
-            if (showAlert) {
-                alert(`Mapping Complete!\n• Unique Districts in Master: ${uniqueDists}\n• Master CSC IDs: ${Object.keys(districtMasterMap).length.toLocaleString('en-IN')}\n• Matched Rows: ${totalMatched.toLocaleString('en-IN')}\n• Unmapped Rows: ${totalUnmapped.toLocaleString('en-IN')}`);
-            }
+            for (let k of allKeys) { const res = applyDistrictMasterToRows(savedDatasets[k]); totalMatched += res.matched; totalUnmapped += res.unmapped; await saveDatasetToDB(k, savedDatasets[k]); }
+            if (showAlert) alert(`Mapping Complete!\n• Districts: ${new Set(Object.values(districtMasterMap)).size}\n• Matched Rows: ${totalMatched.toLocaleString('en-IN')}\n• Unmapped Rows: ${totalUnmapped.toLocaleString('en-IN')}`);
         }
         async function clearDistrictMaster() {
             if (!confirm("Remove saved New District Master mapping?")) return;
@@ -844,318 +818,196 @@
         }
 
         async function handleYtdOrMonthReportUpload(e, kind) {
-            const files = Array.from(e.target.files || []);
-            if (!files.length) return;
-            const mInp = document.getElementById('ytdActiveMonthInput');
-            const defaultYm = mInp?.value || new Date().toISOString().slice(0, 7);
+            const files = Array.from(e.target.files || []); if (!files.length) return;
+            const mInp = document.getElementById('ytdActiveMonthInput'), defaultYm = mInp?.value || new Date().toISOString().slice(0, 7);
             if (mInp && !mInp.value) mInp.value = defaultYm;
-
             let addedCount = 0;
             try {
                 for (let f of files) {
-                    const fn = f.name.toLowerCase();
-                    const extractedDate = extractDateFromName(f.name, "");
-                    const fileYm = extractedDate ? extractedDate.slice(0, 7) : defaultYm;
-                    const prefix = kind === 'ytd'
-                        ? 'YTD_RPT_'
-                        : `MONTH_${fileYm}_RPT_${extractedDate ? extractedDate + '_' : ''}`;
-
+                    const fn = f.name.toLowerCase(), extractedDate = extractDateFromName(f.name, ""), fileYm = extractedDate ? extractedDate.slice(0, 7) : defaultYm;
+                    const prefix = kind === 'ytd' ? 'YTD_RPT_' : `MONTH_${fileYm}_RPT_${extractedDate ? extractedDate + '_' : ''}`;
                     const batch = {};
                     if (fn.endsWith('.zip') || f.type.includes('zip')) {
                         const zip = await JSZip.loadAsync(f);
-                        for (let p in zip.files) {
-                            if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
-                                const subDate = extractDateFromName(p, extractedDate);
-                                const subYm = subDate ? subDate.slice(0, 7) : fileYm;
-                                const subPrefix = kind === 'ytd'
-                                    ? 'YTD_RPT_'
-                                    : `MONTH_${subYm}_RPT_${subDate ? subDate + '_' : ''}`;
-                                collectWorkbookSheets(await zip.files[p].async("arraybuffer"), subPrefix, batch, true);
-                            }
+                        for (let p in zip.files) if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
+                            const subDate = extractDateFromName(p, extractedDate), subYm = subDate ? subDate.slice(0, 7) : fileYm;
+                            collectWorkbookSheets(await zip.files[p].async("arraybuffer"), kind === 'ytd' ? 'YTD_RPT_' : `MONTH_${subYm}_RPT_${subDate ? subDate + '_' : ''}`, batch, true);
                         }
-                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
-                        collectWorkbookSheets(await readFileAsArrayBuffer(f), prefix, batch, true);
-                    }
-
+                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) collectWorkbookSheets(await readFileAsArrayBuffer(f), prefix, batch, true);
                     for (let bKey of Object.keys(batch)) {
                         const rows = batch[bKey];
                         if (rows && rows.length >= 2) {
                             applyDistrictMasterToRows(rows);
-                            const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-                            const dbKey = `${bKey}${Date.now()}_${addedCount}_${safeName}`;
-                            savedDatasets[dbKey] = rows;
-                            await saveDatasetToDB(dbKey, rows);
-                            addedCount++;
+                            const dbKey = `${bKey}${Date.now()}_${addedCount}_${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+                            savedDatasets[dbKey] = rows; await saveDatasetToDB(dbKey, rows); addedCount++;
                         }
                     }
                 }
-                e.target.value = '';
-                if (!addedCount) {
-                    alert("Valid rows unna Excel/CSV/ZIP file select cheyandi.");
-                    return;
-                }
-                renderSavedDatesUI();
-                renderYtdActiveReport();
-            } catch (err) {
-                alert("Upload error: " + err.message);
-                e.target.value = '';
-            }
+                e.target.value = ''; if (!addedCount) { alert("Valid rows unna Excel/CSV/ZIP file select cheyandi."); return; }
+                renderSavedDatesUI(); renderYtdActiveReport();
+            } catch (err) { alert("Upload error: " + err.message); e.target.value = ''; }
         }
 
         function getDedicatedFriendlyLabel(k) {
-            if (k.startsWith('YTD_RPT_')) {
-                const rest = k.replace(/^YTD_RPT_\d+_\d+_/, '');
-                return `YTD: ${rest || k}`;
-            }
-            if (k.startsWith('ELEC_')) {
-                const m = k.match(/^ELEC_(\d{4}-\d{2})_\d+_\d+_(.+)$/);
-                if (m) return `${formatDisplayDate('MONTH_' + m[1])} — ${m[2]}`;
-                return k;
-            }
+            if (k.startsWith('YTD_RPT_')) return `YTD: ${k.replace(/^YTD_RPT_\d+_\d+_/, '') || k}`;
+            if (k.startsWith('ELEC_')) { const m = k.match(/^ELEC_(\d{4}-\d{2})_\d+_\d+_(.+)$/); return m ? `${formatDisplayDate('MONTH_' + m[1])} — ${m[2]}` : k; }
             const m = k.match(/^MONTH_(\d{4}-\d{2})_RPT_(?:(\d{4}-\d{2}-\d{2})_)?\d+_\d+_(.+)$/);
-            if (m) {
-                const dayPart = m[2] ? formatDisplayDate(m[2]) : m[1];
-                return `${dayPart} — ${m[3]}`;
-            }
-            return k;
+            return m ? `${m[2] ? formatDisplayDate(m[2]) : m[1]} — ${m[3]}` : k;
         }
-
         function renderDedicatedFilesLists() {
-            const yList = document.getElementById('ytdDedicatedFilesList');
-            const mList = document.getElementById('monthDedicatedFilesList');
-            const yBadge = document.getElementById('ytdListBadge');
-            const mBadge = document.getElementById('monthListBadge');
-
-            if (yBadge) yBadge.innerText = `${dedicatedYtdKeys.length} file(s)`;
-            if (mBadge) mBadge.innerText = `${dedicatedMonthKeys.length} file(s)`;
-
-            if (yList) {
-                yList.innerHTML = !dedicatedYtdKeys.length
-                    ? `<div class="p-3 text-center text-slate-400">No YTD files uploaded.</div>`
-                    : dedicatedYtdKeys.map(k => {
-                        const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
-                        return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-amber-50/50">
-                            <div class="min-w-0">
-                                <div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div>
-                                <div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold">View Data</button>
-                                <button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button>
-                            </div>
-                        </div>`;
-                    }).join('');
-            }
-
-            if (mList) {
-                mList.innerHTML = !dedicatedMonthKeys.length
-                    ? `<div class="p-3 text-center text-slate-400">No Current Month day files uploaded.</div>`
-                    : dedicatedMonthKeys.map(k => {
-                        const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
-                        return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-emerald-50/50">
-                            <div class="min-w-0">
-                                <div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div>
-                                <div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold">View Data</button>
-                                <button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button>
-                            </div>
-                        </div>`;
-                    }).join('');
-            }
+            const mkHtml = (keys, bg, btnCls, empty) => !keys.length ? `<div class="p-3 text-center text-slate-400">${empty}</div>` : keys.map(k => {
+                const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
+                return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 ${bg}"><div class="min-w-0"><div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div><div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded ${btnCls} text-[11px] font-bold">View Data</button><button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button></div></div>`;
+            }).join('');
+            if (document.getElementById('ytdListBadge')) document.getElementById('ytdListBadge').innerText = `${dedicatedYtdKeys.length} file(s)`;
+            if (document.getElementById('monthListBadge')) document.getElementById('monthListBadge').innerText = `${dedicatedMonthKeys.length} file(s)`;
+            if (document.getElementById('ytdDedicatedFilesList')) document.getElementById('ytdDedicatedFilesList').innerHTML = mkHtml(dedicatedYtdKeys, 'hover:bg-amber-50/50', 'bg-amber-100 hover:bg-amber-200 text-amber-900', 'No YTD files uploaded.');
+            if (document.getElementById('monthDedicatedFilesList')) document.getElementById('monthDedicatedFilesList').innerHTML = mkHtml(dedicatedMonthKeys, 'hover:bg-emerald-50/50', 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900', 'No Current Month day files uploaded.');
         }
-
         function syncDedicatedReportKeys() {
             const allKeys = Object.keys(savedDatasets);
             dedicatedYtdKeys = allKeys.filter(k => k.startsWith('YTD_RPT_')).sort();
             dedicatedMonthKeys = allKeys.filter(k => typeof k === 'string' && k.includes('_RPT_') && !k.startsWith('YTD_RPT_')).sort();
             dedicatedElecKeys = getElecKeys();
-            const yEl = document.getElementById('ytdUploadedFilesCount');
-            const mEl = document.getElementById('curMonthUploadedFilesCount');
-            if (yEl) yEl.innerText = `${dedicatedYtdKeys.length} file(s)`;
-            if (mEl) mEl.innerText = `${dedicatedMonthKeys.length} day file(s)`;
-            renderDedicatedFilesLists();
-            renderElecFilesList();
+            if (document.getElementById('ytdUploadedFilesCount')) document.getElementById('ytdUploadedFilesCount').innerText = `${dedicatedYtdKeys.length} file(s)`;
+            if (document.getElementById('curMonthUploadedFilesCount')) document.getElementById('curMonthUploadedFilesCount').innerText = `${dedicatedMonthKeys.length} day file(s)`;
+            renderDedicatedFilesLists(); renderElecFilesList();
         }
-
-        function exitYtdActiveDashboard() {
-            if (activeViewMode === 'ytdActive') {
-                activeViewMode = 'daily';
-                document.getElementById('viewModeSelect').value = 'daily';
-            }
-            setUploadMode('daily');
-        }
-
-        function exitElectricityView() {
-            if (activeViewMode === 'electricity') {
-                activeViewMode = 'daily';
-                document.getElementById('viewModeSelect').value = 'daily';
-            }
-            setUploadMode('daily');
-        }
+        function exitYtdActiveDashboard() { if (activeViewMode === 'ytdActive') { activeViewMode = 'daily'; document.getElementById('viewModeSelect').value = 'daily'; } setUploadMode('daily'); }
+        function exitElectricityView() { if (activeViewMode === 'electricity') { activeViewMode = 'daily'; document.getElementById('viewModeSelect').value = 'daily'; } setUploadMode('daily'); }
 
         // ================= ELECTRICITY BILL PAYMENT MODULE =================
         function extractYearMonthFromName(name, fallbackYm) {
-            const d = extractDateFromName(name, "");
-            if (d && /^\d{4}-\d{2}/.test(d)) return d.slice(0, 7);
+            const d = extractDateFromName(name, ""); if (d && /^\d{4}-\d{2}/.test(d)) return d.slice(0, 7);
             const moMap = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', sept:'09', oct:'10', nov:'11', dec:'12' };
-            const m1 = name.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[-_\s]*(\d{4})\b/i);
-            if (m1) return `${m1[2]}-${moMap[m1[1].toLowerCase().slice(0, 3)]}`;
-            const m2 = name.match(/\b(\d{4})[-_](\d{2})\b/);
-            if (m2) return `${m2[1]}-${m2[2]}`;
+            const m1 = name.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[-_\s]*(\d{4})\b/i); if (m1) return `${m1[2]}-${moMap[m1[1].toLowerCase().slice(0, 3)]}`;
+            const m2 = name.match(/\b(\d{4})[-_](\d{2})\b/); if (m2) return `${m2[1]}-${m2[2]}`;
             return fallbackYm;
         }
-
         async function handleElectricityUpload(e) {
-            const files = Array.from(e.target.files || []);
-            if (!files.length) return;
+            const files = Array.from(e.target.files || []); if (!files.length) return;
             const defaultYm = document.getElementById('elecUploadMonthInput')?.value || new Date().toISOString().slice(0, 7);
             let added = 0;
             try {
                 for (let f of files) {
-                    const fn = f.name.toLowerCase();
-                    const ym = extractYearMonthFromName(f.name, defaultYm);
-                    const batch = {};
+                    const fn = f.name.toLowerCase(), ym = extractYearMonthFromName(f.name, defaultYm), batch = {};
                     if (fn.endsWith('.zip') || f.type.includes('zip')) {
                         const zip = await JSZip.loadAsync(f);
-                        for (let p in zip.files) {
-                            if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
-                                const subYm = extractYearMonthFromName(p, ym);
-                                collectWorkbookSheets(await zip.files[p].async("arraybuffer"), `ELEC_${subYm}_`, batch, true);
-                            }
-                        }
-                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
-                        collectWorkbookSheets(await readFileAsArrayBuffer(f), `ELEC_${ym}_`, batch, true);
-                    }
+                        for (let p in zip.files) if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) collectWorkbookSheets(await zip.files[p].async("arraybuffer"), `ELEC_${extractYearMonthFromName(p, ym)}_`, batch, true);
+                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) collectWorkbookSheets(await readFileAsArrayBuffer(f), `ELEC_${ym}_`, batch, true);
                     for (let bKey of Object.keys(batch)) {
                         const rows = batch[bKey];
                         if (rows && rows.length >= 2) {
                             applyDistrictMasterToRows(rows);
-                            const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-                            const dbKey = `${bKey}${Date.now()}_${added}_${safeName}`;
-                            savedDatasets[dbKey] = rows;
-                            await saveDatasetToDB(dbKey, rows);
-                            added++;
+                            const dbKey = `${bKey}${Date.now()}_${added}_${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+                            savedDatasets[dbKey] = rows; await saveDatasetToDB(dbKey, rows); added++;
                         }
                     }
                 }
-                e.target.value = '';
-                if (!added) { alert("Valid rows unna Excel/CSV/ZIP file select cheyandi."); return; }
-                syncDedicatedReportKeys();
-                renderElectricityReport();
-            } catch (err) {
-                alert("Electricity upload error: " + err.message);
-                e.target.value = '';
-            }
+                e.target.value = ''; if (!added) { alert("Valid rows unna Excel/CSV/ZIP file select cheyandi."); return; }
+                syncDedicatedReportKeys(); renderElectricityReport();
+            } catch (err) { alert("Electricity upload error: " + err.message); e.target.value = ''; }
         }
-
         function renderElecFilesList() {
-            const wrap = document.getElementById('elecFilesListWrap');
-            const list = document.getElementById('elecDedicatedFilesList');
-            const badge = document.getElementById('elecFilesBadge');
+            const wrap = document.getElementById('elecFilesListWrap'), list = document.getElementById('elecDedicatedFilesList'), badge = document.getElementById('elecFilesBadge');
             if (!wrap || !list) return;
-            if (!dedicatedElecKeys.length) {
-                wrap.classList.add('hidden');
-                return;
-            }
-            wrap.classList.remove('hidden');
-            if (badge) badge.innerText = `${dedicatedElecKeys.length} file(s)`;
+            if (!dedicatedElecKeys.length) { wrap.classList.add('hidden'); return; }
+            wrap.classList.remove('hidden'); if (badge) badge.innerText = `${dedicatedElecKeys.length} file(s)`;
             list.innerHTML = dedicatedElecKeys.map(k => {
                 const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
-                return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-amber-50/50">
-                    <div class="min-w-0">
-                        <div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div>
-                        <div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold">View Data</button>
-                        <button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button>
-                    </div>
-                </div>`;
+                return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-amber-50/50"><div class="min-w-0"><div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div><div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold">View Data</button><button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button></div></div>`;
             }).join('');
         }
-
         function isElectricityRow(row, srvIdx, prodIdx) {
-            if (srvIdx >= 0) {
-                const srvVal = (row[srvIdx] || '').toString().replace(/\s+/g, ' ').trim().toUpperCase();
-                return srvVal === 'ELECTRICITY BILL PAYMENT';
-            }
-            if (prodIdx >= 0) {
-                const prodVal = (row[prodIdx] || '').toString().replace(/\s+/g, ' ').trim().toUpperCase();
-                return prodVal === 'ELECTRICITY BILL PAYMENT';
-            }
+            if (srvIdx >= 0) return (row[srvIdx] || '').toString().replace(/\s+/g, ' ').trim().toUpperCase() === 'ELECTRICITY BILL PAYMENT';
+            if (prodIdx >= 0) return (row[prodIdx] || '').toString().replace(/\s+/g, ' ').trim().toUpperCase() === 'ELECTRICITY BILL PAYMENT';
             return true;
         }
-
         function getElectricitySourceKeys() {
             if (dedicatedElecKeys.length) return dedicatedElecKeys;
-            const mKeys = getMonthlyKeys();
-            const dKeys = getDailyKeys();
+            const mKeys = getMonthlyKeys(), dKeys = getDailyKeys();
             const monthlyYmSet = new Set(mKeys.map(k => k.replace('MONTH_', '').slice(0, 7)));
-            const filteredDaily = dKeys.filter(k => !monthlyYmSet.has(k.slice(0, 7)));
-            return [...mKeys, ...filteredDaily];
+            return [...mKeys, ...dKeys.filter(k => !monthlyYmSet.has(k.slice(0, 7)))];
         }
+        function openElecDistrictVles(distName) {
+            selectedElecVleKey = null; document.getElementById('elecVleProfileCard')?.classList.add('hidden');
+            const subSel = document.getElementById('elecSubModeSelect'), distSel = document.getElementById('elecDistrictFilter');
+            if (subSel) subSel.value = 'vle'; if (distSel) distSel.value = distName;
+            renderElectricityReport();
+        }
+        function openElecVleProfile(vKey) {
+            const v = elecVleDataStore.get(vKey); if (!v) return;
+            selectedElecVleKey = vKey;
+            const card = document.getElementById('elecVleProfileCard'); if (!card) return;
+            card.classList.remove('hidden');
+            const initials = (v.name || 'VL').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'VL';
+            document.getElementById('elecVleAvatar').innerText = initials;
+            document.getElementById('elecVleProfileName').innerText = v.name !== '—' ? v.name : v.cscId;
+            document.getElementById('elecVleTotalBadge').innerText = `Total: ${v.total.toLocaleString('en-IN')} Txns`;
+            const infoFields = [
+                { l: 'CSC ID', v: v.cscId }, { l: 'District', v: v.dist },
+                v.block ? { l: 'Mandal / Block', v: v.block } : null,
+                v.village ? { l: 'Village / GP', v: v.village } : null,
+                v.mobile ? { l: 'Mobile', v: v.mobile } : null,
+                v.email ? { l: 'Email', v: v.email } : null
+            ].filter(Boolean);
+            document.getElementById('elecVleInfoGrid').innerHTML = infoFields.map(f => `<div class="bg-white border border-amber-200 rounded-lg px-3 py-2"><span class="text-[10px] font-bold uppercase text-amber-800 block">${f.l}</span><span class="font-bold text-slate-900 break-all">${f.v}</span></div>`).join('');
+            document.getElementById('elecVleMonthlyGrid').innerHTML = elecMonthsStore.map(ym => {
+                const cnt = v.months[ym] || 0, label = ym === 'Other' ? 'Txns' : formatDisplayDate('MONTH_' + ym);
+                return `<div class="bg-white border ${cnt > 0 ? 'border-blue-200' : 'border-slate-200'} rounded-lg px-3 py-2 text-center"><span class="text-[10px] font-bold uppercase text-slate-500 block">${label}</span><span class="text-sm font-extrabold ${cnt > 0 ? 'text-blue-900' : 'text-slate-400'}">${cnt.toLocaleString('en-IN')}</span></div>`;
+            }).join('');
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        function closeElecVleProfile() { selectedElecVleKey = null; document.getElementById('elecVleProfileCard')?.classList.add('hidden'); }
 
         function renderElectricityReport() {
             syncDedicatedReportKeys();
             const mode = document.getElementById('elecSubModeSelect')?.value || 'abstract';
-            const distSel = document.getElementById('elecDistrictFilter');
-            const prevDist = distSel?.value || 'ALL';
+            const distSel = document.getElementById('elecDistrictFilter'), prevDist = distSel?.value || 'ALL';
             const q = (document.getElementById('elecSearchInput')?.value || '').toLowerCase().trim();
-
-            const elecDedicated = dedicatedElecKeys;
-            const sourceKeys = getElectricitySourceKeys();
-
-            const monthSet = new Set();
-            const distMap = new Map();
-            const vleMap = new Map();
-            const allDistNames = new Set();
+            const elecDedicated = dedicatedElecKeys, sourceKeys = getElectricitySourceKeys();
+            const monthSet = new Set(), distMap = new Map(), vleMap = new Map(), allDistNames = new Set();
 
             sourceKeys.forEach(dk => {
-                const ymMatch = dk.match(/(\d{4}-\d{2})/);
-                const ym = ymMatch ? ymMatch[1] : 'Other';
-                const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
-                if (hi.idx < 0) return;
-
+                const ymMatch = dk.match(/(\d{4}-\d{2})/), ym = ymMatch ? ymMatch[1] : 'Other';
+                const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows); if (hi.idx < 0) return;
                 const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
                 const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
                 const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
                 const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
                 const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
                 const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+                const blkIdx = findHeaderIndexByKeywords(hi.row, ['block', 'mandal'], ['block', 'mandal']);
+                const vilIdx = findHeaderIndexByKeywords(hi.row, ['village', 'gram panchayat', 'gp'], ['village', 'gp']);
+                const mobIdx = findHeaderIndexByKeywords(hi.row, ['mobile', 'phone'], ['mobile', 'phone']);
+                const emlIdx = findHeaderIndexByKeywords(hi.row, ['email'], ['email']);
 
                 for (let i = hi.idx + 1; i < rows.length; i++) {
                     const r = rows[i];
                     if (!elecDedicated.length && !isElectricityRow(r, srvIdx, prodIdx)) continue;
-                    const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
-                    const vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
+                    const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '', vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
                     let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
                     if (cid && districtMasterMap[cid]) dist = districtMasterMap[cid];
                     if (!dist) dist = 'Unmapped';
                     const rowChk = `${r[0] || ''} ${dist} ${vName}`.toLowerCase();
                     if (rowChk.includes('grand total') || dist.toLowerCase() === 'total' || (r[0] || '').toString().trim().toLowerCase() === 'total') continue;
+                    const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1; if (txns <= 0) continue;
 
-                    const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
-                    if (txns <= 0) continue;
-
-                    monthSet.add(ym);
-                    allDistNames.add(dist);
-
+                    monthSet.add(ym); allDistNames.add(dist);
                     const dKey = dist.toUpperCase();
                     if (!distMap.has(dKey)) distMap.set(dKey, { name: dist, months: {}, cscSet: new Set(), total: 0 });
-                    const dObj = distMap.get(dKey);
-                    dObj.months[ym] = (dObj.months[ym] || 0) + txns;
-                    if (cid) dObj.cscSet.add(cid);
-                    dObj.total += txns;
+                    const dObj = distMap.get(dKey); dObj.months[ym] = (dObj.months[ym] || 0) + txns; if (cid) dObj.cscSet.add(cid); dObj.total += txns;
 
                     const vKey = cid || vName;
                     if (vKey) {
-                        if (!vleMap.has(vKey)) vleMap.set(vKey, { cscId: cid || '—', name: vName || '—', dist, months: {}, total: 0 });
+                        if (!vleMap.has(vKey)) vleMap.set(vKey, { key: vKey, cscId: cid || '—', name: vName || '—', dist, block: '', village: '', mobile: '', email: '', months: {}, total: 0 });
                         const vObj = vleMap.get(vKey);
                         if (vObj.name === '—' && vName) vObj.name = vName;
-                        vObj.months[ym] = (vObj.months[ym] || 0) + txns;
-                        vObj.total += txns;
+                        if (!vObj.block && blkIdx >= 0 && r[blkIdx]) vObj.block = cleanDistText(r[blkIdx]);
+                        if (!vObj.village && vilIdx >= 0 && r[vilIdx]) vObj.village = cleanDistText(r[vilIdx]);
+                        if (!vObj.mobile && mobIdx >= 0 && r[mobIdx]) vObj.mobile = cleanDistText(r[mobIdx]);
+                        if (!vObj.email && emlIdx >= 0 && r[emlIdx]) vObj.email = cleanDistText(r[emlIdx]);
+                        vObj.months[ym] = (vObj.months[ym] || 0) + txns; vObj.total += txns;
                     }
                 }
             });
@@ -1166,125 +1018,51 @@
                 sortedDists.forEach(d => distSel.add(new Option(d, d)));
                 distSel.value = sortedDists.includes(prevDist) ? prevDist : 'ALL';
             }
-            const selDist = distSel?.value || 'ALL';
-
-            const months = Array.from(monthSet).sort();
-            const headEl = document.getElementById('elecTableHead');
-            const bodyEl = document.getElementById('elecTableBody');
-            const footEl = document.getElementById('elecTableFoot');
+            const selDist = distSel?.value || 'ALL', months = Array.from(monthSet).sort();
+            elecVleDataStore = vleMap; elecMonthsStore = months;
+            const headEl = document.getElementById('elecTableHead'), bodyEl = document.getElementById('elecTableBody'), footEl = document.getElementById('elecTableFoot');
             if (!headEl || !bodyEl || !footEl) return;
-
             if (!months.length) {
                 headEl.innerHTML = `<tr class="table-header font-semibold"><th class="py-2.5 px-3 text-center">Electricity Bill Payment Report</th></tr>`;
                 bodyEl.innerHTML = `<tr><td class="p-6 text-center text-slate-500 font-bold">Electricity files upload cheyandi (leda Monthly/Daily reports lo "ELECTRICITY BILL PAYMENT" service data undali).</td></tr>`;
-                footEl.innerHTML = "";
-                return;
+                footEl.innerHTML = ""; return;
             }
-
             const monthColsHtml = months.map(ym => `<th class="py-2.5 px-3 text-center">${ym === 'Other' ? 'Txns' : formatDisplayDate('MONTH_' + ym)}</th>`).join('');
 
             if (mode === 'abstract') {
-                headEl.innerHTML = `<tr class="table-header font-semibold">
-                    <th class="py-2.5 px-2.5 text-center w-14">Sno</th>
-                    <th class="py-2.5 px-3">District</th>
-                    <th class="py-2.5 px-3 text-center">Active CSCs</th>
-                    ${monthColsHtml}
-                    <th class="py-2.5 px-3 text-center">Total Txns</th>
-                </tr>`;
-
+                headEl.innerHTML = `<tr class="table-header font-semibold"><th class="py-2.5 px-2.5 text-center w-14">Sno</th><th class="py-2.5 px-3">District</th><th class="py-2.5 px-3 text-center">Active CSCs</th>${monthColsHtml}<th class="py-2.5 px-3 text-center">Total Txns</th></tr>`;
                 let rowsArr = Array.from(distMap.values());
                 if (selDist !== 'ALL') rowsArr = rowsArr.filter(d => d.name.toUpperCase() === selDist.toUpperCase());
                 if (q) rowsArr = rowsArr.filter(d => d.name.toLowerCase().includes(q));
                 rowsArr.sort((a, b) => b.total - a.total);
-
-                const totByMonth = {};
-                months.forEach(ym => totByMonth[ym] = 0);
-                let totCscs = 0, grandTotal = 0;
+                const totByMonth = {}; months.forEach(ym => totByMonth[ym] = 0); let totCscs = 0, grandTotal = 0;
 
                 bodyEl.innerHTML = rowsArr.map((d, idx) => {
-                    totCscs += d.cscSet.size;
-                    grandTotal += d.total;
-                    const mCells = months.map(ym => {
-                        const val = d.months[ym] || 0;
-                        totByMonth[ym] += val;
-                        return `<td class="py-2 px-3 text-center font-semibold ${val === 0 ? 'text-slate-400' : 'text-slate-900'}">${val.toLocaleString('en-IN')}</td>`;
-                    }).join('');
-                    return `<tr class="transition-colors">
-                        <td class="py-2 px-2.5 text-center font-semibold text-slate-600">${idx + 1}</td>
-                        <td class="py-2 px-3 font-bold text-blue-950">${d.name}</td>
-                        <td class="py-2 px-3 text-center font-bold text-emerald-800 bg-emerald-50/40">${d.cscSet.size.toLocaleString('en-IN')}</td>
-                        ${mCells}
-                        <td class="py-2 px-3 text-center font-extrabold text-blue-900 bg-blue-50/40">${d.total.toLocaleString('en-IN')}</td>
-                    </tr>`;
+                    totCscs += d.cscSet.size; grandTotal += d.total;
+                    const mCells = months.map(ym => { const val = d.months[ym] || 0; totByMonth[ym] += val; return `<td class="py-2 px-3 text-center font-semibold ${val === 0 ? 'text-slate-400' : 'text-slate-900'}">${val.toLocaleString('en-IN')}</td>`; }).join('');
+                    const safeDist = d.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    return `<tr class="transition-colors"><td class="py-2 px-2.5 text-center font-semibold text-slate-600">${idx + 1}</td><td class="py-2 px-3 font-bold text-blue-900 cursor-pointer hover:underline" onclick="openElecDistrictVles('${safeDist}')">${d.name}</td><td class="py-2 px-3 text-center font-bold text-emerald-800 bg-emerald-50/40">${d.cscSet.size.toLocaleString('en-IN')}</td>${mCells}<td class="py-2 px-3 text-center font-extrabold text-blue-900 bg-blue-50/40">${d.total.toLocaleString('en-IN')}</td></tr>`;
                 }).join('');
-
-                footEl.innerHTML = `<tr>
-                    <td class="py-2.5 px-2.5"></td>
-                    <td class="py-2.5 px-3 font-extrabold text-blue-950">TOTAL</td>
-                    <td class="py-2.5 px-3 text-center font-extrabold text-emerald-950">${totCscs.toLocaleString('en-IN')}</td>
-                    ${months.map(ym => `<td class="py-2.5 px-3 text-center font-extrabold text-slate-950">${totByMonth[ym].toLocaleString('en-IN')}</td>`).join('')}
-                    <td class="py-2.5 px-3 text-center font-extrabold text-blue-950">${grandTotal.toLocaleString('en-IN')}</td>
-                </tr>`;
+                footEl.innerHTML = `<tr><td class="py-2.5 px-2.5"></td><td class="py-2.5 px-3 font-extrabold text-blue-950">TOTAL</td><td class="py-2.5 px-3 text-center font-extrabold text-emerald-950">${totCscs.toLocaleString('en-IN')}</td>${months.map(ym => `<td class="py-2.5 px-3 text-center font-extrabold text-slate-950">${totByMonth[ym].toLocaleString('en-IN')}</td>`).join('')}<td class="py-2.5 px-3 text-center font-extrabold text-blue-950">${grandTotal.toLocaleString('en-IN')}</td></tr>`;
             } else {
-                headEl.innerHTML = `<tr class="table-header font-semibold">
-                    <th class="py-2.5 px-2.5 text-center w-14">Sno</th>
-                    <th class="py-2.5 px-3 text-center">CSC ID</th>
-                    <th class="py-2.5 px-3">VLE Name</th>
-                    <th class="py-2.5 px-3">District</th>
-                    ${monthColsHtml}
-                    <th class="py-2.5 px-3 text-center">Total Txns</th>
-                </tr>`;
-
+                headEl.innerHTML = `<tr class="table-header font-semibold"><th class="py-2.5 px-2.5 text-center w-14">Sno</th><th class="py-2.5 px-3 text-center">CSC ID</th><th class="py-2.5 px-3">VLE Name</th><th class="py-2.5 px-3">District</th>${monthColsHtml}<th class="py-2.5 px-3 text-center">Total Txns</th></tr>`;
                 let rowsArr = Array.from(vleMap.values());
                 if (selDist !== 'ALL') rowsArr = rowsArr.filter(v => v.dist.toUpperCase() === selDist.toUpperCase());
                 if (q) rowsArr = rowsArr.filter(v => v.cscId.toLowerCase().includes(q) || v.name.toLowerCase().includes(q) || v.dist.toLowerCase().includes(q));
                 rowsArr.sort((a, b) => b.total - a.total);
-
-                const totByMonth = {};
-                months.forEach(ym => totByMonth[ym] = 0);
-                let grandTotal = 0;
+                const totByMonth = {}; months.forEach(ym => totByMonth[ym] = 0); let grandTotal = 0;
                 const displayRows = rowsArr.slice(0, 500);
 
                 bodyEl.innerHTML = displayRows.map((v, idx) => {
                     grandTotal += v.total;
-                    const mCells = months.map(ym => {
-                        const val = v.months[ym] || 0;
-                        totByMonth[ym] += val;
-                        return `<td class="py-2 px-3 text-center font-semibold ${val === 0 ? 'text-slate-400' : 'text-slate-900'}">${val.toLocaleString('en-IN')}</td>`;
-                    }).join('');
-                    return `<tr class="transition-colors">
-                        <td class="py-2 px-2.5 text-center font-semibold text-slate-600">${idx + 1}</td>
-                        <td class="py-2 px-3 text-center font-mono font-semibold text-slate-800">${v.cscId}</td>
-                        <td class="py-2 px-3 font-bold text-blue-950">${v.name}</td>
-                        <td class="py-2 px-3 font-semibold text-slate-700">${v.dist}</td>
-                        ${mCells}
-                        <td class="py-2 px-3 text-center font-extrabold text-blue-900 bg-blue-50/40">${v.total.toLocaleString('en-IN')}</td>
-                    </tr>`;
+                    const mCells = months.map(ym => { const val = v.months[ym] || 0; totByMonth[ym] += val; return `<td class="py-2 px-3 text-center font-semibold ${val === 0 ? 'text-slate-400' : 'text-slate-900'}">${val.toLocaleString('en-IN')}</td>`; }).join('');
+                    const safeKey = v.key.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    return `<tr class="transition-colors"><td class="py-2 px-2.5 text-center font-semibold text-slate-600">${idx + 1}</td><td class="py-2 px-3 text-center font-mono font-semibold text-blue-900 cursor-pointer hover:underline" onclick="openElecVleProfile('${safeKey}')">${v.cscId}</td><td class="py-2 px-3 font-bold text-blue-900 cursor-pointer hover:underline" onclick="openElecVleProfile('${safeKey}')">${v.name}</td><td class="py-2 px-3 font-semibold text-slate-700">${v.dist}</td>${mCells}<td class="py-2 px-3 text-center font-extrabold text-blue-900 bg-blue-50/40">${v.total.toLocaleString('en-IN')}</td></tr>`;
                 }).join('') + (rowsArr.length > 500 ? `<tr><td colspan="${5 + months.length}" class="p-3 text-center text-xs font-semibold text-amber-800 bg-amber-50">Showing top 500 of ${rowsArr.length.toLocaleString('en-IN')} VLEs. Use District filter or Search to narrow down.</td></tr>` : '');
-
-                footEl.innerHTML = `<tr>
-                    <td class="py-2.5 px-2.5"></td>
-                    <td colspan="3" class="py-2.5 px-3 font-extrabold text-blue-950">TOTAL (${displayRows.length.toLocaleString('en-IN')} VLEs)</td>
-                    ${months.map(ym => `<td class="py-2.5 px-3 text-center font-extrabold text-slate-950">${totByMonth[ym].toLocaleString('en-IN')}</td>`).join('')}
-                    <td class="py-2.5 px-3 text-center font-extrabold text-blue-950">${grandTotal.toLocaleString('en-IN')}</td>
-                </tr>`;
+                footEl.innerHTML = `<tr><td class="py-2.5 px-2.5"></td><td colspan="3" class="py-2.5 px-3 font-extrabold text-blue-950">TOTAL (${displayRows.length.toLocaleString('en-IN')} VLEs)</td>${months.map(ym => `<td class="py-2.5 px-3 text-center font-extrabold text-slate-950">${totByMonth[ym].toLocaleString('en-IN')}</td>`).join('')}<td class="py-2.5 px-3 text-center font-extrabold text-blue-950">${grandTotal.toLocaleString('en-IN')}</td></tr>`;
             }
         }
-
-        function downloadElectricityImage() {
-            if (document.activeElement) document.activeElement.blur();
-            const b = document.getElementById('elecDownloadImgBtn'), o = b.innerHTML; b.innerText = "Generating...";
-            html2canvas(document.getElementById('elecExportCard'), { scale: 2, backgroundColor: "#ffffff", useCORS: true })
-                .then(c => {
-                    const l = document.createElement('a');
-                    l.download = 'AP_CSC_Electricity_Bill_Payment_Report.png';
-                    l.href = c.toDataURL('image/png');
-                    l.click();
-                    b.innerHTML = o;
-                })
-                .catch(() => { alert("Error generating image."); b.innerHTML = o; });
-        }
-
+        function downloadElectricityImage() { captureFullElementAsPng('elecExportCard', 'AP_CSC_Electricity_Bill_Payment_Report.png', 'elecDownloadImgBtn'); }
         function downloadElectricityPdf() {
             try {
                 const { jsPDF } = window.jspdf, pdf = new jsPDF('l', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
@@ -1295,67 +1073,33 @@
                 const foot = Array.from(document.querySelectorAll('#elecTableFoot tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
                 pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(15, 23, 42); pdf.text(title, pw / 2, 14, { align: 'center' });
                 pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(100, 116, 139); pdf.text(sub, pw / 2, 20, { align: 'center' });
-                pdf.autoTable({
-                    head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid',
-                    styles: { font: 'helvetica', fontSize: 8, cellPadding: 2, valign: 'middle', halign: 'center' },
-                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' },
-                    footStyles: { fillColor: [226, 232, 240], textColor: 15, fontStyle: 'bold' }
-                });
+                pdf.autoTable({ head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid', styles: { font: 'helvetica', fontSize: 8, cellPadding: 2, valign: 'middle', halign: 'center' }, headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: [226, 232, 240], textColor: 15, fontStyle: 'bold' } });
                 pdf.save('AP_CSC_Electricity_Bill_Payment_Report.pdf');
             } catch (e) { alert('Error generating PDF: ' + e.message); }
         }
-        // ===================================================================
 
         function getOrdinalSuffix(dayNum) {
             const n = Number(dayNum);
             if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
-            if (n % 10 === 1) return `${n}st`;
-            if (n % 10 === 2) return `${n}nd`;
-            if (n % 10 === 3) return `${n}rd`;
+            if (n % 10 === 1) return `${n}st`; if (n % 10 === 2) return `${n}nd`; if (n % 10 === 3) return `${n}rd`;
             return `${n}th`;
         }
-
         function formatPeriodRangeSubtitle(selYm, keysList) {
             const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-            const parts = (selYm || '').split('-');
-            const yr = parts[0] || new Date().getFullYear();
-            const moName = monthNames[(Number(parts[1]) || 1) - 1] || '';
-
-            const days = keysList
-                .map(k => {
-                    const m = typeof k === 'string' && k.match(/_RPT_(\d{4}-\d{2}-\d{2})_/);
-                    return m ? Number(m[1].slice(8, 10)) : null;
-                })
-                .filter(n => n !== null && !isNaN(n))
-                .sort((a, b) => a - b);
-
-            if (days.length >= 2) {
-                return `From ${moName} (${getOrdinalSuffix(days[0])}-${getOrdinalSuffix(days[days.length - 1])})-${yr}`;
-            }
-            if (days.length === 1) {
-                return `From ${moName} (${getOrdinalSuffix(days[0])})-${yr}`;
-            }
+            const parts = (selYm || '').split('-'), yr = parts[0] || new Date().getFullYear(), moName = monthNames[(Number(parts[1]) || 1) - 1] || '';
+            const days = keysList.map(k => { const m = typeof k === 'string' && k.match(/_RPT_(\d{4}-\d{2}-\d{2})_/); return m ? Number(m[1].slice(8, 10)) : null; }).filter(n => n !== null && !isNaN(n)).sort((a, b) => a - b);
+            if (days.length >= 2) return `From ${moName} (${getOrdinalSuffix(days[0])}-${getOrdinalSuffix(days[days.length - 1])})-${yr}`;
+            if (days.length === 1) return `From ${moName} (${getOrdinalSuffix(days[0])})-${yr}`;
             return `From ${moName}-${yr}`;
         }
-
         function getYesterdayDefaultDate(selYm) {
-            const dayKeys = Object.keys(savedDatasets)
-                .filter(k => typeof k === 'string' && k.includes('_RPT_') && !k.startsWith('YTD_RPT_'))
-                .map(k => {
-                    const m = k.match(/_RPT_(\d{4}-\d{2}-\d{2})_/);
-                    return m ? m[1] : null;
-                })
-                .filter(Boolean)
-                .sort();
+            const dayKeys = Object.keys(savedDatasets).filter(k => typeof k === 'string' && k.includes('_RPT_') && !k.startsWith('YTD_RPT_')).map(k => { const m = k.match(/_RPT_(\d{4}-\d{2}-\d{2})_/); return m ? m[1] : null; }).filter(Boolean).sort();
             if (dayKeys.length) return dayKeys[dayKeys.length - 1];
-            const now = new Date();
-            now.setDate(now.getDate() - 1);
-            const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
-            const calc = `${y}-${m}-${d}`;
+            const now = new Date(); now.setDate(now.getDate() - 1);
+            const calc = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             return calc.startsWith(selYm + '-') ? calc : `${selYm}-01`;
         }
-
-        function renderYtdActiveReport() {
+function renderYtdActiveReport() {
             syncDedicatedReportKeys();
             const mInp = document.getElementById('ytdActiveMonthInput');
             const yDateInp = document.getElementById('yesterdayActiveDateInput');
@@ -1504,17 +1248,7 @@
         }
 
         function downloadYtdActiveImage() {
-            if (document.activeElement) document.activeElement.blur();
-            const b = document.getElementById('ytdDownloadImgBtn'), o = b.innerHTML; b.innerText = "Generating...";
-            html2canvas(document.getElementById('ytdExportCard'), { scale: 2, backgroundColor: "#ffffff", useCORS: true })
-                .then(c => {
-                    const l = document.createElement('a');
-                    l.download = 'AP_CSC_YTD_vs_Month_Active_CSCs.png';
-                    l.href = c.toDataURL('image/png');
-                    l.click();
-                    b.innerHTML = o;
-                })
-                .catch(() => { alert("Error generating image."); b.innerHTML = o; });
+            captureFullElementAsPng('ytdExportCard', 'AP_CSC_YTD_vs_Month_Active_CSCs.png', 'ytdDownloadImgBtn');
         }
 
         function downloadYtdActivePdf() {
@@ -2098,9 +1832,7 @@
 
         function getExportFilenameBase() { return `AP_CSC_${document.getElementById('dynamicReportTitle').innerText.trim().replace(/\s+/g, '_')}`; }
         function downloadImage() {
-            if (document.activeElement) document.activeElement.blur();
-            const b = document.getElementById('downloadBtn'), o = b.innerHTML; b.innerText = "Generating...";
-            html2canvas(document.getElementById('downloadArea'), { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(c => { let l = document.createElement('a'); l.download = `${getExportFilenameBase()}.png`; l.href = c.toDataURL('image/png'); l.click(); b.innerHTML = o; }).catch(() => { alert("Error generating image."); b.innerHTML = o; });
+            captureFullElementAsPng('downloadArea', `${getExportFilenameBase()}.png`, 'downloadBtn');
         }
         function downloadPDF() {
             if (document.activeElement) document.activeElement.blur();

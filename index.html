@@ -1077,9 +1077,24 @@
         }
 
         function isElectricityRow(row, srvIdx, prodIdx) {
-            if (srvIdx < 0 && prodIdx < 0) return true;
-            const txt = `${srvIdx >= 0 ? (row[srvIdx] || '') : ''} ${prodIdx >= 0 ? (row[prodIdx] || '') : ''}`.toLowerCase();
-            return /(electric|power|bill|epdcl|cpdcl|spdcl|discom|utility)/i.test(txt);
+            if (srvIdx >= 0) {
+                const srvVal = (row[srvIdx] || '').toString().replace(/\s+/g, ' ').trim().toUpperCase();
+                return srvVal === 'ELECTRICITY BILL PAYMENT';
+            }
+            if (prodIdx >= 0) {
+                const prodVal = (row[prodIdx] || '').toString().replace(/\s+/g, ' ').trim().toUpperCase();
+                return prodVal === 'ELECTRICITY BILL PAYMENT';
+            }
+            return true;
+        }
+
+        function getElectricitySourceKeys() {
+            if (dedicatedElecKeys.length) return dedicatedElecKeys;
+            const mKeys = getMonthlyKeys();
+            const dKeys = getDailyKeys();
+            const monthlyYmSet = new Set(mKeys.map(k => k.replace('MONTH_', '').slice(0, 7)));
+            const filteredDaily = dKeys.filter(k => !monthlyYmSet.has(k.slice(0, 7)));
+            return [...mKeys, ...filteredDaily];
         }
 
         function renderElectricityReport() {
@@ -1090,7 +1105,7 @@
             const q = (document.getElementById('elecSearchInput')?.value || '').toLowerCase().trim();
 
             const elecDedicated = dedicatedElecKeys;
-            const sourceKeys = elecDedicated.length ? elecDedicated : [...getMonthlyKeys(), ...getDailyKeys()];
+            const sourceKeys = getElectricitySourceKeys();
 
             const monthSet = new Set();
             const distMap = new Map();
@@ -1118,7 +1133,8 @@
                     let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
                     if (cid && districtMasterMap[cid]) dist = districtMasterMap[cid];
                     if (!dist) dist = 'Unmapped';
-                    if (dist.toLowerCase().includes('total')) continue;
+                    const rowChk = `${r[0] || ''} ${dist} ${vName}`.toLowerCase();
+                    if (rowChk.includes('grand total') || dist.toLowerCase() === 'total' || (r[0] || '').toString().trim().toLowerCase() === 'total') continue;
 
                     const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
                     if (txns <= 0) continue;
@@ -1160,7 +1176,7 @@
 
             if (!months.length) {
                 headEl.innerHTML = `<tr class="table-header font-semibold"><th class="py-2.5 px-3 text-center">Electricity Bill Payment Report</th></tr>`;
-                bodyEl.innerHTML = `<tr><td class="p-6 text-center text-slate-500 font-bold">Electricity files upload cheyandi (leda Monthly/Daily reports lo Electricity data undali).</td></tr>`;
+                bodyEl.innerHTML = `<tr><td class="p-6 text-center text-slate-500 font-bold">Electricity files upload cheyandi (leda Monthly/Daily reports lo "ELECTRICITY BILL PAYMENT" service data undali).</td></tr>`;
                 footEl.innerHTML = "";
                 return;
             }

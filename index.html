@@ -369,6 +369,7 @@
                                     </div>
                                     <button id="ytdDownloadImgBtn" onclick="downloadYtdActiveImage()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition">Download PNG</button>
                                     <button onclick="downloadYtdActivePdf()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition">Download PDF</button>
+
                                 </div>
                             </div>
 
@@ -476,6 +477,7 @@
                                     <input type="file" id="elecFileInput" accept=".xlsx,.xls,.csv,.zip" multiple onchange="handleElectricityUpload(event)" class="hidden"/>
                                     <button id="elecDownloadImgBtn" onclick="downloadElectricityImage()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition">Download PNG</button>
                                     <button onclick="downloadElectricityPdf()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition">Download PDF</button>
+<button id="elecDownloadExcelBtn" onclick="downloadElectricityExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">Download Excel</button>
                                 </div>
                             </div>
 
@@ -1234,6 +1236,92 @@
         }
         function downloadElectricityImage() { captureFullElementAsPng('elecExportCard', 'AP_CSC_Electricity_Bill_Payment_Report.png', 'elecDownloadImgBtn'); }
         function downloadElectricityPdf() {
+function downloadElectricityExcel() {
+    if (!elecVleDataStore || !elecVleDataStore.size) {
+        alert("Mundhu Electricity report data load / upload cheyandi.");
+        return;
+    }
+    const btn = document.getElementById('elecDownloadExcelBtn');
+    const orig = btn ? btn.innerHTML : '';
+    if (btn) btn.innerText = "Creating Excel...";
+
+    try {
+        const selDist = document.getElementById('elecDistrictFilter')?.value || 'ALL';
+        const q = (document.getElementById('elecSearchInput')?.value || '').toLowerCase().trim();
+        const monthNums = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+        const monthHeaders = ['Jan','Feb','March','April','May','June','July','August','Sep','Oct','Nov','Dec'];
+
+        let vles = Array.from(elecVleDataStore.values());
+        if (selDist !== 'ALL') vles = vles.filter(v => v.dist.toUpperCase() === selDist.toUpperCase());
+        if (q) vles = vles.filter(v => v.cscId.toLowerCase().includes(q) || v.name.toLowerCase().includes(q) || v.dist.toLowerCase().includes(q));
+        vles.sort((a, b) => b.total - a.total);
+
+        if (!vles.length) {
+            alert("Export cheyadaniki matching VLE records levu.");
+            if (btn) btn.innerHTML = orig;
+            return;
+        }
+
+        const vleRows = [['S.No.', 'CSC ID', 'VLE Name', 'District', ...monthHeaders, 'Total']];
+        const colTotals = Array(12).fill(0);
+        let grandTotal = 0;
+        const distAgg = new Map();
+
+        vles.forEach((v, idx) => {
+            const mVals = Array(12).fill(0);
+            Object.entries(v.months || {}).forEach(([ym, cnt]) => {
+                const mMatch = ym.match(/-(\d{2})$/);
+                if (mMatch) {
+                    const mi = monthNums.indexOf(mMatch[1]);
+                    if (mi !== -1) mVals[mi] += cnt;
+                }
+            });
+            mVals.forEach((val, i) => { colTotals[i] += val; });
+            grandTotal += v.total;
+
+            vleRows.push([idx + 1, String(v.cscId || ''), v.name || '', v.dist || '', ...mVals, v.total]);
+
+            const dKey = (v.dist || 'Unmapped').toUpperCase();
+            if (!distAgg.has(dKey)) distAgg.set(dKey, { name: v.dist || 'Unmapped', cscs: 0, mVals: Array(12).fill(0), total: 0 });
+            const dObj = distAgg.get(dKey);
+            dObj.cscs += 1;
+            mVals.forEach((val, i) => { dObj.mVals[i] += val; });
+            dObj.total += v.total;
+        });
+
+        vleRows.push(['', '', '', 'TOTAL', ...colTotals, grandTotal]);
+
+        const wsVle = XLSX.utils.aoa_to_sheet(vleRows);
+        for (let r = 1; r < vleRows.length - 1; r++) {
+            const cellRef = XLSX.utils.encode_cell({ r, c: 1 });
+            if (wsVle[cellRef]) { wsVle[cellRef].t = 's'; wsVle[cellRef].z = '@'; }
+        }
+        wsVle['!cols'] = [{ wch: 7 }, { wch: 16 }, { wch: 26 }, { wch: 20 }, ...monthHeaders.map(() => ({ wch: 10 })), { wch: 12 }];
+
+        const distList = Array.from(distAgg.values()).sort((a, b) => b.total - a.total);
+        const distRows = [['S.No.', 'District', 'Active CSCs', ...monthHeaders, 'Total']];
+        let totCscs = 0;
+        distList.forEach((d, idx) => {
+            totCscs += d.cscs;
+            distRows.push([idx + 1, d.name, d.cscs, ...d.mVals, d.total]);
+        });
+        distRows.push(['', 'TOTAL', totCscs, ...colTotals, grandTotal]);
+
+        const wsDist = XLSX.utils.aoa_to_sheet(distRows);
+        wsDist['!cols'] = [{ wch: 7 }, { wch: 22 }, { wch: 13 }, ...monthHeaders.map(() => ({ wch: 10 })), { wch: 12 }];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, wsVle, 'VLE Month-Wise');
+        XLSX.utils.book_append_sheet(wb, wsDist, 'District Abstract');
+
+        const scopeTag = selDist === 'ALL' ? 'Overall_AP' : selDist.replace(/\s+/g, '_');
+        XLSX.writeFile(wb, `AP_CSC_Electricity_MonthWise_${scopeTag}.xlsx`);
+    } catch (err) {
+        alert("Excel generate cheyadam lo error: " + err.message);
+    } finally {
+        if (btn) btn.innerHTML = orig;
+    }
+}
             try {
                 const { jsPDF } = window.jspdf, pdf = new jsPDF('l', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
                 const title = document.getElementById('elecReportTitle')?.innerText.trim() || 'ELECTRICITY BILL PAYMENT REPORT';

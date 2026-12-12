@@ -369,7 +369,6 @@
                                     </div>
                                     <button id="ytdDownloadImgBtn" onclick="downloadYtdActiveImage()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition">Download PNG</button>
                                     <button onclick="downloadYtdActivePdf()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition">Download PDF</button>
-
                                 </div>
                             </div>
 
@@ -477,7 +476,7 @@
                                     <input type="file" id="elecFileInput" accept=".xlsx,.xls,.csv,.zip" multiple onchange="handleElectricityUpload(event)" class="hidden"/>
                                     <button id="elecDownloadImgBtn" onclick="downloadElectricityImage()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition">Download PNG</button>
                                     <button onclick="downloadElectricityPdf()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition">Download PDF</button>
-<button id="elecDownloadExcelBtn" onclick="downloadElectricityExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">Download Excel</button>
+                                    <button id="elecDownloadExcelBtn" onclick="downloadElectricityExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">Download Excel</button>
                                 </div>
                             </div>
 
@@ -1220,7 +1219,7 @@
                     const mCells = months.map(ym => { const val = v.months[ym] || 0; totByMonth[ym] += val; return `<td class="py-2.5 px-2.5 text-center font-medium ${val === 0 ? 'text-slate-300' : 'text-slate-700'}">${val.toLocaleString('en-IN')}</td>`; }).join('');
                     const safeKey = v.key.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                     return `<tr class="transition-colors"><td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td><td class="py-2.5 px-3 text-center font-mono text-xs font-bold text-blue-700 cursor-pointer hover:underline" onclick="openElecVleProfile('${safeKey}')">${v.cscId}</td><td class="py-2.5 px-3.5 font-bold text-slate-900 cursor-pointer hover:text-blue-700 hover:underline whitespace-nowrap" onclick="openElecVleProfile('${safeKey}')">${v.name}</td><td class="py-2.5 px-3 font-medium text-slate-600 whitespace-nowrap">${v.dist}</td>${mCells}<td class="py-2.5 px-3.5 text-center font-extrabold text-blue-900 bg-blue-50/50">${v.total.toLocaleString('en-IN')}</td></tr>`;
-                }).join('') + (rowsArr.length > 500 ? `<tr><td colspan="${5 + months.length}" class="p-3 text-center text-xs font-semibold text-amber-800 bg-amber-50">Showing top 500 of ${rowsArr.length.toLocaleString('en-IN')} VLEs. Use District filter or Search to narrow down.</td></tr>` : '');
+                }).join('') + (rowsArr.length > 500 ? `<tr><td colspan="${5 + months.length}" class="p-3 text-center text-xs font-semibold text-amber-800 bg-amber-50">Showing top 500 of ${rowsArr.length.toLocaleString('en-IN')} VLEs. Use District filter, Search, or Download Excel for full list.</td></tr>` : '');
 
                 const topVle = rowsArr[0];
                 if (kpiEl) {
@@ -1236,92 +1235,6 @@
         }
         function downloadElectricityImage() { captureFullElementAsPng('elecExportCard', 'AP_CSC_Electricity_Bill_Payment_Report.png', 'elecDownloadImgBtn'); }
         function downloadElectricityPdf() {
-function downloadElectricityExcel() {
-    if (!elecVleDataStore || !elecVleDataStore.size) {
-        alert("Mundhu Electricity report data load / upload cheyandi.");
-        return;
-    }
-    const btn = document.getElementById('elecDownloadExcelBtn');
-    const orig = btn ? btn.innerHTML : '';
-    if (btn) btn.innerText = "Creating Excel...";
-
-    try {
-        const selDist = document.getElementById('elecDistrictFilter')?.value || 'ALL';
-        const q = (document.getElementById('elecSearchInput')?.value || '').toLowerCase().trim();
-        const monthNums = ['01','02','03','04','05','06','07','08','09','10','11','12'];
-        const monthHeaders = ['Jan','Feb','March','April','May','June','July','August','Sep','Oct','Nov','Dec'];
-
-        let vles = Array.from(elecVleDataStore.values());
-        if (selDist !== 'ALL') vles = vles.filter(v => v.dist.toUpperCase() === selDist.toUpperCase());
-        if (q) vles = vles.filter(v => v.cscId.toLowerCase().includes(q) || v.name.toLowerCase().includes(q) || v.dist.toLowerCase().includes(q));
-        vles.sort((a, b) => b.total - a.total);
-
-        if (!vles.length) {
-            alert("Export cheyadaniki matching VLE records levu.");
-            if (btn) btn.innerHTML = orig;
-            return;
-        }
-
-        const vleRows = [['S.No.', 'CSC ID', 'VLE Name', 'District', ...monthHeaders, 'Total']];
-        const colTotals = Array(12).fill(0);
-        let grandTotal = 0;
-        const distAgg = new Map();
-
-        vles.forEach((v, idx) => {
-            const mVals = Array(12).fill(0);
-            Object.entries(v.months || {}).forEach(([ym, cnt]) => {
-                const mMatch = ym.match(/-(\d{2})$/);
-                if (mMatch) {
-                    const mi = monthNums.indexOf(mMatch[1]);
-                    if (mi !== -1) mVals[mi] += cnt;
-                }
-            });
-            mVals.forEach((val, i) => { colTotals[i] += val; });
-            grandTotal += v.total;
-
-            vleRows.push([idx + 1, String(v.cscId || ''), v.name || '', v.dist || '', ...mVals, v.total]);
-
-            const dKey = (v.dist || 'Unmapped').toUpperCase();
-            if (!distAgg.has(dKey)) distAgg.set(dKey, { name: v.dist || 'Unmapped', cscs: 0, mVals: Array(12).fill(0), total: 0 });
-            const dObj = distAgg.get(dKey);
-            dObj.cscs += 1;
-            mVals.forEach((val, i) => { dObj.mVals[i] += val; });
-            dObj.total += v.total;
-        });
-
-        vleRows.push(['', '', '', 'TOTAL', ...colTotals, grandTotal]);
-
-        const wsVle = XLSX.utils.aoa_to_sheet(vleRows);
-        for (let r = 1; r < vleRows.length - 1; r++) {
-            const cellRef = XLSX.utils.encode_cell({ r, c: 1 });
-            if (wsVle[cellRef]) { wsVle[cellRef].t = 's'; wsVle[cellRef].z = '@'; }
-        }
-        wsVle['!cols'] = [{ wch: 7 }, { wch: 16 }, { wch: 26 }, { wch: 20 }, ...monthHeaders.map(() => ({ wch: 10 })), { wch: 12 }];
-
-        const distList = Array.from(distAgg.values()).sort((a, b) => b.total - a.total);
-        const distRows = [['S.No.', 'District', 'Active CSCs', ...monthHeaders, 'Total']];
-        let totCscs = 0;
-        distList.forEach((d, idx) => {
-            totCscs += d.cscs;
-            distRows.push([idx + 1, d.name, d.cscs, ...d.mVals, d.total]);
-        });
-        distRows.push(['', 'TOTAL', totCscs, ...colTotals, grandTotal]);
-
-        const wsDist = XLSX.utils.aoa_to_sheet(distRows);
-        wsDist['!cols'] = [{ wch: 7 }, { wch: 22 }, { wch: 13 }, ...monthHeaders.map(() => ({ wch: 10 })), { wch: 12 }];
-
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, wsVle, 'VLE Month-Wise');
-        XLSX.utils.book_append_sheet(wb, wsDist, 'District Abstract');
-
-        const scopeTag = selDist === 'ALL' ? 'Overall_AP' : selDist.replace(/\s+/g, '_');
-        XLSX.writeFile(wb, `AP_CSC_Electricity_MonthWise_${scopeTag}.xlsx`);
-    } catch (err) {
-        alert("Excel generate cheyadam lo error: " + err.message);
-    } finally {
-        if (btn) btn.innerHTML = orig;
-    }
-}
             try {
                 const { jsPDF } = window.jspdf, pdf = new jsPDF('l', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
                 const title = document.getElementById('elecReportTitle')?.innerText.trim() || 'ELECTRICITY BILL PAYMENT REPORT';
@@ -1334,6 +1247,113 @@ function downloadElectricityExcel() {
                 pdf.autoTable({ head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid', styles: { font: 'helvetica', fontSize: 8, cellPadding: 2, valign: 'middle', halign: 'center' }, headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' } });
                 pdf.save('AP_CSC_Electricity_Bill_Payment_Report.pdf');
             } catch (e) { alert('Error generating PDF: ' + e.message); }
+        }
+        function downloadElectricityExcel() {
+            if (typeof XLSX === 'undefined') {
+                alert("Excel library load avvaledu. Internet check chesi page refresh cheyandi.");
+                return;
+            }
+            if (!elecVleDataStore || !elecVleDataStore.size) renderElectricityReport();
+            if (!elecVleDataStore || !elecVleDataStore.size) {
+                alert("Mundhu Electricity report data load / upload cheyandi.");
+                return;
+            }
+
+            const btn = document.getElementById('elecDownloadExcelBtn');
+            const orig = btn ? btn.innerHTML : 'Download Excel';
+            if (btn) { btn.innerText = "Creating Excel..."; btn.disabled = true; }
+
+            setTimeout(() => {
+                try {
+                    const selDist = document.getElementById('elecDistrictFilter')?.value || 'ALL';
+                    const q = (document.getElementById('elecSearchInput')?.value || '').toLowerCase().trim();
+                    const monthNums = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+                    const monthHeaders = ['Jan','Feb','March','April','May','June','July','August','Sep','Oct','Nov','Dec'];
+
+                    let vles = Array.from(elecVleDataStore.values());
+                    if (selDist !== 'ALL') vles = vles.filter(v => (v.dist || '').toUpperCase() === selDist.toUpperCase());
+                    if (q) vles = vles.filter(v =>
+                        (v.cscId || '').toString().toLowerCase().includes(q) ||
+                        (v.name || '').toString().toLowerCase().includes(q) ||
+                        (v.dist || '').toString().toLowerCase().includes(q)
+                    );
+                    vles.sort((a, b) => b.total - a.total);
+
+                    if (!vles.length) {
+                        alert("Export cheyadaniki matching VLE records levu.");
+                        return;
+                    }
+
+                    const vleRows = [['S.No.', 'CSC ID', 'VLE Name', 'District', ...monthHeaders, 'Total']];
+                    const colTotals = Array(12).fill(0);
+                    let grandTotal = 0;
+                    const distAgg = new Map();
+
+                    vles.forEach((v, idx) => {
+                        const mVals = Array(12).fill(0);
+                        Object.entries(v.months || {}).forEach(([ym, cnt]) => {
+                            const mMatch = ym.match(/-(\d{2})$/);
+                            if (mMatch) {
+                                const mi = monthNums.indexOf(mMatch[1]);
+                                if (mi !== -1) mVals[mi] += cnt;
+                            }
+                        });
+                        mVals.forEach((val, i) => { colTotals[i] += val; });
+                        grandTotal += (v.total || 0);
+
+                        vleRows.push([idx + 1, String(v.cscId || ''), v.name || '', v.dist || '', ...mVals, v.total || 0]);
+
+                        const dName = v.dist || 'Unmapped';
+                        const dKey = dName.toUpperCase();
+                        if (!distAgg.has(dKey)) distAgg.set(dKey, { name: dName, cscs: 0, mVals: Array(12).fill(0), total: 0 });
+                        const dObj = distAgg.get(dKey);
+                        dObj.cscs += 1;
+                        mVals.forEach((val, i) => { dObj.mVals[i] += val; });
+                        dObj.total += (v.total || 0);
+                    });
+
+                    vleRows.push(['', '', '', 'TOTAL', ...colTotals, grandTotal]);
+
+                    const wsVle = XLSX.utils.aoa_to_sheet(vleRows);
+                    for (let r = 1; r < vleRows.length - 1; r++) {
+                        const cellRef = XLSX.utils.encode_cell({ r, c: 1 });
+                        if (wsVle[cellRef]) { wsVle[cellRef].t = 's'; wsVle[cellRef].z = '@'; }
+                    }
+                    wsVle['!cols'] = [{ wch: 7 }, { wch: 16 }, { wch: 26 }, { wch: 20 }, ...monthHeaders.map(() => ({ wch: 10 })), { wch: 12 }];
+
+                    const distList = Array.from(distAgg.values()).sort((a, b) => b.total - a.total);
+                    const distRows = [['S.No.', 'District', 'Active CSCs', ...monthHeaders, 'Total']];
+                    let totCscs = 0;
+                    distList.forEach((d, idx) => {
+                        totCscs += d.cscs;
+                        distRows.push([idx + 1, d.name, d.cscs, ...d.mVals, d.total]);
+                    });
+                    distRows.push(['', 'TOTAL', totCscs, ...colTotals, grandTotal]);
+
+                    const wsDist = XLSX.utils.aoa_to_sheet(distRows);
+                    wsDist['!cols'] = [{ wch: 7 }, { wch: 22 }, { wch: 13 }, ...monthHeaders.map(() => ({ wch: 10 })), { wch: 12 }];
+
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, wsVle, 'VLE Month-Wise');
+                    XLSX.utils.book_append_sheet(wb, wsDist, 'District Abstract');
+
+                    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                    const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const scopeTag = selDist === 'ALL' ? 'Overall_AP' : selDist.replace(/[^a-zA-Z0-9_-]+/g, '_');
+                    a.href = url;
+                    a.download = `AP_CSC_Electricity_MonthWise_${scopeTag}.xlsx`;
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+                } catch (err) {
+                    console.error(err);
+                    alert("Excel download error: " + err.message);
+                } finally {
+                    if (btn) { btn.innerHTML = orig; btn.disabled = false; }
+                }
+            }, 50);
         }
 
         function getOrdinalSuffix(dayNum) {

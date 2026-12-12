@@ -11,14 +11,20 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
-        .table-header { background-color: #1e3a8a; color: white; }
+        body { font-family: 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif; background-color: #f3f4f6; font-variant-numeric: tabular-nums; }
+        .table-header { background-color: #1e3a8a; color: #ffffff; }
+        .clean-report-table { border-collapse: collapse; width: 100%; }
+        .clean-report-table th, .clean-report-table td { border: 1px solid #d1d5db; vertical-align: middle; }
+        .clean-report-table tbody tr:nth-child(even):not(.zero-yesterday-row) { background-color: #fafafa; }
+        .clean-report-table tbody tr:hover:not(.zero-yesterday-row) { background-color: #f0f7ff; }
+        .zero-yesterday-row { background-color: #fde8e8; }
+        .zero-yesterday-row:hover { background-color: #fbd5d5; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
     </style>
 </head>
-<body class="p-4 md:p-6 text-gray-800">
+<body class="p-4 md:p-6 text-slate-800">
     <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-lg p-6 md:p-8 relative">
 
         <!-- Top Action Bar -->
@@ -46,6 +52,8 @@
                             <select id="viewModeSelect" onchange="onViewModeChange()" class="text-sm font-semibold text-purple-900 bg-transparent focus:outline-none cursor-pointer">
                                 <option value="daily">Daily View</option>
                                 <option value="monthly">Monthly View</option>
+                                <option value="ytdActive">YTD vs Month Active</option>
+                                <option value="electricity">Electricity Bill Payment</option>
                             </select>
                         </div>
                         <div id="dailyRangeControls" class="flex flex-wrap items-center gap-2">
@@ -105,13 +113,12 @@
                     </div>
                 </div>
 
-                <!-- CSC ID Quick Search & District Change Strip -->
+                <!-- CSC ID Instant Lookup & District Change Strip -->
                 <div class="pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border border-cyan-500 shadow-2xs">
                             <label for="quickCscSearchInput" class="text-xs font-bold text-cyan-900 uppercase">CSC ID:</label>
-                            <input type="text" id="quickCscSearchInput" oninput="onQuickCscInput()" onkeydown="if(event.key==='Enter') lookupQuickCscId()" placeholder="Enter CSC ID to check / change district..." class="text-sm font-semibold text-slate-800 focus:outline-none w-52 sm:w-64">
-                            <button onclick="lookupQuickCscId()" class="px-2.5 py-0.5 rounded bg-cyan-700 hover:bg-cyan-800 text-white text-xs font-bold">Find</button>
+                            <input type="text" id="quickCscSearchInput" oninput="onQuickCscInput()" placeholder="Type CSC ID for instant VLE profile..." class="text-sm font-semibold text-slate-800 focus:outline-none w-52 sm:w-64">
                             <button id="clearQuickCscBtn" onclick="clearQuickCscLookup()" class="hidden text-slate-400 hover:text-red-600 font-bold text-xs px-1">✕</button>
                         </div>
                         <div id="quickCscResultBox" class="hidden flex flex-wrap items-center gap-2 bg-cyan-50 border border-cyan-300 px-3 py-1.5 rounded-md text-xs">
@@ -120,7 +127,6 @@
                             <label for="quickCscDistrictSelect" class="font-bold text-cyan-900 uppercase">District:</label>
                             <select id="quickCscDistrictSelect" class="border border-cyan-400 rounded px-2 py-1 text-xs font-bold text-slate-800 bg-white"></select>
                             <button onclick="saveQuickCscDistrictChange()" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-2xs">Update District</button>
-                            <button onclick="viewQuickCscFullReport()" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-2xs">View Profile</button>
                         </div>
                     </div>
                 </div>
@@ -138,10 +144,8 @@
 
         <!-- UPLOAD & DATA MANAGEMENT SECTION -->
         <div id="uploadSection" class="mb-6 space-y-4">
-            <div class="p-6 md:p-8 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center hover:border-blue-400 transition-colors">
-
-                <!-- 4-Tab Switcher -->
-                <div class="inline-flex flex-wrap justify-center bg-slate-200/80 p-1 rounded-lg mb-5 gap-1">
+            <div id="uploadMainBox" class="p-6 md:p-8 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center hover:border-blue-400 transition-colors">
+                <div id="uploadTabBar" class="inline-flex flex-wrap justify-center bg-slate-200/80 p-1 rounded-lg mb-5 gap-1">
                     <button id="tabDailyBtn" onclick="setUploadMode('daily')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-sm">Date-Wise Upload</button>
                     <button id="tabMonthlyBtn" onclick="setUploadMode('monthly')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900">Overall Monthly Report</button>
                     <button id="tabDetailsBtn" onclick="setUploadMode('details')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
@@ -152,9 +156,10 @@
                         <span>District Mapping</span>
                         <span id="tabMasterBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-600 text-white font-bold">0</span>
                     </button>
+                    <button id="tabYtdActiveBtn" onclick="setUploadMode('ytdActive')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900">YTD vs Month Active</button>
+                    <button id="tabElectricityBtn" onclick="setUploadMode('electricity')" class="px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900">Electricity Bill Payment</button>
                 </div>
 
-                <!-- 1. Daily Upload Panel -->
                 <div id="dailyUploadPanel">
                     <h2 id="uploadLabel" class="text-lg font-bold text-slate-800 mb-1">Upload Date-Wise Excel, CSV or ZIP</h2>
                     <p class="text-xs text-slate-500 mb-5">Select one or multiple daily files at once. Set Default Date before choosing files if filenames don't have dates.</p>
@@ -168,7 +173,6 @@
                     </div>
                 </div>
 
-                <!-- 2. Overall Monthly Upload Panel -->
                 <div id="monthlyUploadPanel" class="hidden">
                     <h2 id="monthlyUploadLabel" class="text-lg font-bold text-purple-900 mb-1">Upload Overall Monthly Report</h2>
                     <p class="text-xs text-slate-500 mb-5">Select the Month and upload the consolidated monthly Excel, CSV or ZIP file.</p>
@@ -182,7 +186,6 @@
                     </div>
                 </div>
 
-                <!-- 3. Uploaded Data Details Panel -->
                 <div id="uploadedDetailsPanel" class="hidden text-left mt-2">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200">
                         <div>
@@ -212,7 +215,6 @@
                     </div>
                 </div>
 
-                <!-- 4. New District Mapping Panel (CSC ID -> 28 New Districts) -->
                 <div id="districtMapPanel" class="hidden text-left mt-2">
                     <div class="bg-white rounded-xl border border-amber-300 p-5 shadow-xs space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 pb-3">
@@ -248,9 +250,139 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Separate YTD vs Current Month Active CSCs Dashboard -->
+                <div id="ytdActivePanel" class="hidden text-left mt-1">
+                    <div id="ytdExportCard" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 md:p-6 space-y-4">
+                        <div class="text-center border-b border-slate-200 pb-4">
+                            <h2 id="ytdReportEditableTitle" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight px-2 py-0.5 rounded hover:bg-slate-50 focus:bg-slate-50 focus:outline-none cursor-text">DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT</h2>
+                            <p id="ytdActivePeriodNote" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-sm md:text-base font-normal text-slate-500 mt-1 px-2 py-0.5 rounded hover:bg-slate-50 focus:bg-slate-50 focus:outline-none cursor-text">From December (1st-10th)-2026</p>
+
+                            <div data-html2canvas-ignore="true" class="flex flex-wrap items-center justify-center gap-2 mt-3.5 pt-3 border-t border-slate-100">
+                                <button onclick="exitYtdActiveDashboard()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold">← All Tabs</button>
+                                <label class="text-xs font-semibold text-indigo-900">Current Month:</label>
+                                <input type="month" id="ytdActiveMonthInput" onchange="renderYtdActiveReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                                <label class="text-xs font-semibold text-cyan-900">Yesterday Date:</label>
+                                <input type="date" id="yesterdayActiveDateInput" onchange="renderYtdActiveReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                                <label class="text-xs font-semibold text-slate-700">Font:</label>
+                                <select id="ytdFontWeightSelect" onchange="renderYtdActiveReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                                    <option value="bold" selected>Bold</option>
+                                    <option value="normal">Normal</option>
+                                </select>
+                                <button id="ytdDownloadImgBtn" onclick="downloadYtdActiveImage()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs">Download Image</button>
+                                <button onclick="downloadYtdActivePdf()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-2xs">Download PDF</button>
+                            </div>
+                        </div>
+
+                        <div data-html2canvas-ignore="true" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                            <div class="bg-white p-3 rounded-lg border border-amber-300 flex flex-col gap-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-amber-900">1. YTD Consolidated Report</span>
+                                    <span id="ytdUploadedFilesCount" class="text-[11px] font-semibold text-amber-700">0 file(s)</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500">Overall YTD active CSCs kosam consolidated Excel/CSV/ZIP report add cheyandi.</p>
+                                <div>
+                                    <label for="ytdReportFileInput" class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer shadow-2xs">+ Add YTD Report</label>
+                                    <input type="file" id="ytdReportFileInput" accept=".xlsx,.xls,.csv,.zip" multiple onchange="handleYtdOrMonthReportUpload(event, 'ytd')" class="hidden"/>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-3 rounded-lg border border-emerald-300 flex flex-col gap-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-emerald-900">2. Current Month Day-Wise Reports</span>
+                                    <span id="curMonthUploadedFilesCount" class="text-[11px] font-semibold text-emerald-700">0 day file(s)</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500">Selected Current Month day-wise sheets anni okesari select chesi add cheyandi.</p>
+                                <div>
+                                    <label for="curMonthReportFileInput" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shadow-2xs">+ Add Current Month Day-Wise Files</label>
+                                    <input type="file" id="curMonthReportFileInput" accept=".xlsx,.xls,.csv,.zip" multiple onchange="handleYtdOrMonthReportUpload(event, 'month')" class="hidden"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div data-html2canvas-ignore="true" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="bg-white rounded-xl border border-amber-200 overflow-hidden">
+                                <div class="px-3.5 py-2 bg-amber-50 border-b border-amber-200 flex justify-between items-center">
+                                    <span class="text-[11px] font-bold text-amber-900">Uploaded YTD Files</span>
+                                    <span id="ytdListBadge" class="text-[11px] font-semibold text-amber-700">0</span>
+                                </div>
+                                <div id="ytdDedicatedFilesList" class="max-h-48 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                            </div>
+
+                            <div class="bg-white rounded-xl border border-emerald-200 overflow-hidden">
+                                <div class="px-3.5 py-2 bg-emerald-50 border-b border-emerald-200 flex justify-between items-center">
+                                    <span class="text-[11px] font-bold text-emerald-900">Uploaded Current Month Day Files</span>
+                                    <span id="monthListBadge" class="text-[11px] font-semibold text-emerald-700">0</span>
+                                </div>
+                                <div id="monthDedicatedFilesList" class="max-h-48 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto rounded-md border border-slate-300">
+                            <table class="clean-report-table text-left text-[13px]">
+                                <thead>
+                                    <tr class="table-header font-semibold">
+                                        <th class="py-2.5 px-2.5 text-center w-14">Sno</th>
+                                        <th class="py-2.5 px-3">District</th>
+                                        <th class="py-2.5 px-3 text-center">Over all YTD Active CSCs</th>
+                                        <th class="py-2.5 px-3 text-center">Current month Active CSCs</th>
+                                        <th class="py-2.5 px-3 text-center">Yesterday Activated IDs</th>
+                                        <th class="py-2.5 px-3 text-center">Pendency</th>
+                                        <th class="py-2.5 px-3 text-center">Pendency in %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ytdActiveTableBody" class="bg-white"></tbody>
+                                <tfoot id="ytdActiveTableFoot" class="bg-slate-200 font-bold text-slate-900"></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Separate Electricity Bill Payment Dashboard -->
+                <div id="electricityPanel" class="hidden text-left mt-1">
+                    <div id="elecExportCard" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 md:p-6 space-y-4">
+                        <div class="text-center border-b border-slate-200 pb-4">
+                            <h2 id="elecReportTitle" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight px-2 py-0.5 rounded hover:bg-slate-50 focus:bg-slate-50 focus:outline-none cursor-text">ELECTRICITY BILL PAYMENT - MONTH-WISE REPORT</h2>
+                            <p id="elecReportSubtitle" contenteditable="true" spellcheck="false" oninput="this.dataset.userEdited='1'" class="text-sm md:text-base font-normal text-slate-500 mt-1 px-2 py-0.5 rounded hover:bg-slate-50 focus:bg-slate-50 focus:outline-none cursor-text">Month-Wise Abstract &amp; VLE Transaction Tracker</p>
+
+                            <div data-html2canvas-ignore="true" class="flex flex-wrap items-center justify-center gap-2 mt-3.5 pt-3 border-t border-slate-100">
+                                <button onclick="exitElectricityView()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold">← All Tabs</button>
+                                <select id="elecSubModeSelect" onchange="renderElectricityReport()" class="border border-blue-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-blue-900 bg-blue-50">
+                                    <option value="abstract">Month-Wise Abstract (District)</option>
+                                    <option value="vle">VLE-Wise Transactions (Evaru Eni)</option>
+                                </select>
+                                <select id="elecDistrictFilter" onchange="renderElectricityReport()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+                                    <option value="ALL">All Districts</option>
+                                </select>
+                                <input type="text" id="elecSearchInput" oninput="renderElectricityReport()" placeholder="Search CSC ID / VLE..." class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white w-44">
+                                <label class="text-xs font-semibold text-slate-700">Month:</label>
+                                <input type="month" id="elecUploadMonthInput" class="border border-amber-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 bg-white">
+                                <label for="elecFileInput" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer shadow-2xs">+ Add Electricity Files</label>
+                                <input type="file" id="elecFileInput" accept=".xlsx,.xls,.csv,.zip" multiple onchange="handleElectricityUpload(event)" class="hidden"/>
+                                <button id="elecDownloadImgBtn" onclick="downloadElectricityImage()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs">Download Image</button>
+                                <button onclick="downloadElectricityPdf()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-2xs">Download PDF</button>
+                            </div>
+                        </div>
+
+                        <div data-html2canvas-ignore="true" id="elecFilesListWrap" class="hidden bg-white rounded-xl border border-amber-200 overflow-hidden">
+                            <div class="px-3.5 py-2 bg-amber-50 border-b border-amber-200 flex justify-between items-center">
+                                <span class="text-[11px] font-bold text-amber-900">Uploaded Electricity Files</span>
+                                <span id="elecFilesBadge" class="text-[11px] font-semibold text-amber-700">0</span>
+                            </div>
+                            <div id="elecDedicatedFilesList" class="max-h-40 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                        </div>
+
+                        <div class="overflow-x-auto rounded-md border border-slate-300">
+                            <table class="clean-report-table text-left text-[13px]">
+                                <thead id="elecTableHead"></thead>
+                                <tbody id="elecTableBody" class="bg-white"></tbody>
+                                <tfoot id="elecTableFoot" class="bg-slate-200 font-bold text-slate-900"></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Multi-File Queue Panel -->
             <div id="multiFileQueuePanel" class="hidden bg-white border border-blue-200 rounded-xl shadow-sm overflow-hidden">
                 <div class="px-5 py-3 bg-blue-50 border-b border-blue-200 flex flex-wrap justify-between items-center gap-2">
                     <div>
@@ -265,7 +397,6 @@
                 <div class="max-h-64 overflow-y-auto divide-y divide-slate-100" id="multiFileQueueList"></div>
             </div>
 
-            <!-- Compact Saved Data Bar -->
             <div id="savedDatesContainer" class="hidden bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
                     <h3 id="savedCountTitle" class="text-sm font-bold text-slate-800">0 Datasets Ready</h3>
@@ -290,7 +421,7 @@
                     <span class="font-bold text-slate-700 text-sm">Sort By:</span>
                     <select id="sortBy" class="w-full border-slate-300 border p-2 rounded-lg bg-white text-sm mt-2">
                         <option value="txns" selected>Transactions (Highest to Lowest)</option>
-                        <option value="cscs">Unique CSCs (Highest to Lowest)</option>
+                        <option value="monthCscs">Active CSCs (Highest to Lowest)</option>
                         <option value="degrowth">Degrowth (Highest Drop First)</option>
                         <option value="amt">Total Amount (Highest to Lowest)</option>
                         <option value="rev">Total Revenue (Highest to Lowest)</option>
@@ -343,10 +474,9 @@
                 <div id="vleProfileGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs"></div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-                <div class="bg-yellow-100 p-3 rounded-lg shadow border-l-4 border-yellow-500 text-center"><h3 id="card1Label" class="text-gray-600 text-xs font-bold uppercase">Total Unique CSCs</h3><p id="totParticipants" class="text-lg font-extrabold text-yellow-700 mt-1">0</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                <div class="bg-emerald-100 p-3 rounded-lg shadow border-l-4 border-emerald-600 text-center"><h3 id="card2Label" class="text-gray-600 text-xs font-bold uppercase">Month CSCs</h3><p id="totMonthCscs" class="text-lg font-extrabold text-emerald-800 mt-1">0</p></div>
                 <div class="bg-green-100 p-3 rounded-lg shadow border-l-4 border-green-600 text-center"><h3 class="text-gray-600 text-xs font-bold uppercase">Total Transactions</h3><p id="totTxns" class="text-lg font-extrabold text-green-800 mt-1">0</p></div>
-                <div class="bg-indigo-100 p-3 rounded-lg shadow border-l-4 border-indigo-600 text-center"><h3 class="text-gray-600 text-xs font-bold uppercase">Total Amount (₹)</h3><p id="totAmount" class="text-base font-extrabold text-indigo-800 mt-1">0</p></div>
                 <div class="bg-purple-100 p-3 rounded-lg shadow border-l-4 border-purple-600 text-center"><h3 class="text-gray-600 text-xs font-bold uppercase">Total Revenue (₹)</h3><p id="totRevenue" class="text-base font-extrabold text-purple-800 mt-1">0</p></div>
             </div>
 
@@ -362,7 +492,7 @@
                             <th class="p-2 border border-gray-300 text-center w-10">S.No.</th>
                             <th id="tableGroupHeader" class="p-2 border border-gray-300">Group Name</th>
                             <th id="tableProductHeader" class="p-2 border border-gray-300 hidden">Product Name</th>
-                            <th id="tableCscHeader" class="p-2 border border-gray-300 text-center">Unique CSCs</th>
+                            <th id="tableMonthCscHeader" class="p-2 border border-gray-300 text-center">Month CSCs</th>
                             <th class="p-2 border border-gray-300 text-center">Transactions</th>
                             <th id="tableDegrowthHeader" class="p-2 border border-gray-300 text-center hidden">Growth / Degrowth</th>
                             <th class="p-2 border border-gray-300 text-right">Total Amount (₹)</th>
@@ -375,8 +505,7 @@
             </div>
         </div>
     </div>
-
-    <!-- ADD UNMAPPED CSCs TO NEW DISTRICT MODAL -->
+<!-- ADD UNMAPPED CSCs TO NEW DISTRICT MODAL -->
     <div id="unmappedAssignModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border">
             <div class="px-5 py-3.5 bg-amber-700 text-white flex justify-between items-center">
@@ -436,10 +565,12 @@
         let activeMatchingKeys = [], activeViewMode = 'daily', isCompareEnabled = false;
         let pendingFileQueue = [], manualColumnPrefs = {}, selectedVleKey = 'ALL', availableVles = [], currentVleProfileData = null;
         let rawPreviewState = { key: "", headers: [], allRows: [], filteredRows: [], page: 1, pageSize: 100 }, rawSearchTimer = null, quickLookedUpCscId = "";
+        let dedicatedYtdKeys = [], dedicatedMonthKeys = [], dedicatedElecKeys = [];
 
         const isMonthlyKey = (k) => typeof k === 'string' && k.startsWith('MONTH_');
-        const getDailyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && !isMonthlyKey(k)).sort();
-        const getMonthlyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && isMonthlyKey(k)).sort();
+        const getDailyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && !isMonthlyKey(k) && !k.startsWith('YTD_RPT_') && !k.startsWith('ELEC_')).sort();
+        const getMonthlyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && isMonthlyKey(k) && !k.includes('_RPT_')).sort();
+        const getElecKeys = () => Object.keys(savedDatasets).filter(k => typeof k === 'string' && k.startsWith('ELEC_')).sort();
         const cleanCscId = (v) => {
             if (v === null || v === undefined) return "";
             if (typeof v === 'number') return Math.round(v).toString();
@@ -450,7 +581,6 @@
         const stripDateFromHeader = (h) => normalizeHeader(h).replace(/\b\d{4}\s\d{2}\s\d{2}\b/g, '').replace(/\b\d{2}\s\d{2}\s\d{4}\b/g, '').replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s*\d{2,4}\b/g, '').replace(/\s+/g, ' ').trim();
         const readFileAsArrayBuffer = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = (e) => res(e.target.result); r.onerror = rej; r.readAsArrayBuffer(f); });
 
-        // --- INDEXEDDB ---
         function openDB() {
             return new Promise((res, rej) => {
                 const req = indexedDB.open(DB_NAME, 1);
@@ -462,7 +592,6 @@
         async function loadAllDatasetsFromDB() { const db = await openDB(); return new Promise((res, rej) => { const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll(); req.onsuccess = (e) => { const r = {}; e.target.result.forEach(i => r[i.dateKey] = i.rows); res(r); }; req.onerror = (e) => rej(e.target.error); }); }
         async function deleteDatasetFromDB(dateKey) { const db = await openDB(); return new Promise((res, rej) => { const tx = db.transaction(STORE_NAME, "readwrite"); tx.objectStore(STORE_NAME).delete(dateKey); tx.oncomplete = res; tx.onerror = (e) => rej(e.target.error); }); }
 
-        // --- QUICK CSC ID LOOKUP & DISTRICT CHANGE ---
         function getAllKnownDistricts() {
             const distSet = new Set(Object.values(districtMasterMap).filter(d => d && d.toLowerCase() !== 'unmapped'));
             Array.from(document.querySelectorAll('#districtFilterSelect option')).forEach(opt => {
@@ -471,19 +600,26 @@
             return Array.from(distSet).sort();
         }
         function onQuickCscInput() {
-            const val = cleanCscId(document.getElementById('quickCscSearchInput').value);
-            document.getElementById('clearQuickCscBtn').classList.toggle('hidden', !val);
-            if (!val) { document.getElementById('quickCscResultBox').classList.add('hidden'); quickLookedUpCscId = ""; }
+            const cid = cleanCscId(document.getElementById('quickCscSearchInput').value);
+            document.getElementById('clearQuickCscBtn').classList.toggle('hidden', !cid);
+            if (!cid) {
+                document.getElementById('quickCscResultBox').classList.add('hidden');
+                quickLookedUpCscId = "";
+                if (selectedVleKey !== 'ALL') clearVleSelection();
+                return;
+            }
+            lookupQuickCscId(cid, true);
         }
         function clearQuickCscLookup() {
             document.getElementById('quickCscSearchInput').value = "";
             document.getElementById('clearQuickCscBtn').classList.add('hidden');
             document.getElementById('quickCscResultBox').classList.add('hidden');
             quickLookedUpCscId = "";
+            if (selectedVleKey !== 'ALL') clearVleSelection();
         }
-        function lookupQuickCscId() {
-            const cid = cleanCscId(document.getElementById('quickCscSearchInput').value);
-            if (!cid) { alert("Please enter a CSC ID."); return; }
+        function lookupQuickCscId(targetCid = null, autoShowProfile = true) {
+            const cid = targetCid || cleanCscId(document.getElementById('quickCscSearchInput').value);
+            if (!cid) return;
             const sh = getSampleHeaderRow();
             const cI = parseInt(document.getElementById('mapCscId').value), nI = parseInt(document.getElementById('mapVleName').value);
             const tI = parseInt(document.getElementById('mapTxn').value), rI = parseInt(document.getElementById('mapRev').value);
@@ -511,7 +647,7 @@
             });
 
             if (!matchedRows && !districtMasterMap[cid]) {
-                alert(`CSC ID "${cid}" uploaded data leda Master list lo kanipinchaledu.`);
+                document.getElementById('quickCscResultBox').classList.add('hidden');
                 return;
             }
             quickLookedUpCscId = cid;
@@ -526,6 +662,13 @@
             const statsPart = matchedRows ? ` • Txns: ${txns.toLocaleString('en-IN')} • Rev: ₹${(revP / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : " • (Master Only)";
             document.getElementById('quickCscDetailsText').innerText = `${namePart}${statsPart}`;
             document.getElementById('quickCscResultBox').classList.remove('hidden');
+
+            if (autoShowProfile && matchedRows > 0) {
+                selectedVleKey = cid;
+                updateVleDropdownBtnText();
+                refreshChecklistOptions(true);
+                generateFilteredReport();
+            }
         }
         async function saveQuickCscDistrictChange() {
             const cid = quickLookedUpCscId || cleanCscId(document.getElementById('quickCscSearchInput').value);
@@ -537,7 +680,7 @@
             await saveDatasetToDB(MASTER_KEY, districtMasterMap);
             updateMasterStatusUI();
 
-            const allKeys = [...getDailyKeys(), ...getMonthlyKeys()];
+            const allKeys = [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys, ...getElecKeys()];
             let updatedRows = 0;
             for (let k of allKeys) {
                 const rows = savedDatasets[k];
@@ -558,19 +701,10 @@
                 if (changed) await saveDatasetToDB(k, rows);
             }
             alert(`Updated CSC ID ${cid} → "${newDist}" (${updatedRows} row(s) updated & saved to Master).`);
-            lookupQuickCscId();
-            populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions(); generateFilteredReport();
-        }
-        function viewQuickCscFullReport() {
-            const cid = quickLookedUpCscId || cleanCscId(document.getElementById('quickCscSearchInput').value);
-            if (!cid) return;
-            selectedVleKey = cid;
-            updateVleDropdownBtnText();
-            refreshChecklistOptions();
-            generateFilteredReport();
+            lookupQuickCscId(cid, true);
+            populateDistrictFilter(); populateVleFilter(); renderYtdActiveReport(); renderElectricityReport();
         }
 
-        // --- UNMAPPED CSCs ADD TO NEW DISTRICT ---
         function updateUnmappedAssignUI() {
             const bar = document.getElementById('unmappedAssignBar');
             const cnt = currentUnmappedCscIds.size;
@@ -604,7 +738,7 @@
             updateMasterStatusUI();
             closeUnmappedModal();
 
-            const allKeys = [...getDailyKeys(), ...getMonthlyKeys()];
+            const allKeys = [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys, ...getElecKeys()];
             let totalUpdated = 0;
             for (let k of allKeys) {
                 const res = applyDistrictMasterToRows(savedDatasets[k]);
@@ -612,10 +746,9 @@
                 await saveDatasetToDB(k, savedDatasets[k]);
             }
             alert(`Saved ${added.toLocaleString('en-IN')} CSC ID(s) to "${targetDist}".\nUpdated ${totalUpdated.toLocaleString('en-IN')} row(s) across saved datasets.`);
-            populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions(); generateFilteredReport();
+            populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions(true); generateFilteredReport(); renderYtdActiveReport(); renderElectricityReport();
         }
 
-        // --- NEW DISTRICT MASTER MAPPING ---
         function updateMasterStatusUI() {
             const count = Object.keys(districtMasterMap).length;
             const uniqueDists = new Set(Object.values(districtMasterMap)).size;
@@ -668,7 +801,7 @@
             districtMasterMap = newMap; savedDatasets[MASTER_KEY] = newMap;
             await saveDatasetToDB(MASTER_KEY, newMap);
             pendingMasterRows = []; document.getElementById('masterColumnPicker').classList.add('hidden');
-            updateMasterStatusUI(); await applyDistrictMasterToAllSaved(true);
+            updateMasterStatusUI(); await applyDistrictMasterToAllSaved(true); renderYtdActiveReport(); renderElectricityReport();
         }
         function applyDistrictMasterToRows(sheetRows) {
             if (!sheetRows || sheetRows.length < 2 || !Object.keys(districtMasterMap).length) return { matched: 0, unmapped: 0 };
@@ -693,7 +826,7 @@
         }
         async function applyDistrictMasterToAllSaved(showAlert = false) {
             if (!Object.keys(districtMasterMap).length) { if (showAlert) alert("Mundhu New District Master file upload cheyandi."); return; }
-            const allKeys = [...getDailyKeys(), ...getMonthlyKeys()];
+            const allKeys = [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys, ...getElecKeys()];
             let totalMatched = 0, totalUnmapped = 0;
             for (let k of allKeys) {
                 const res = applyDistrictMasterToRows(savedDatasets[k]);
@@ -707,10 +840,700 @@
         }
         async function clearDistrictMaster() {
             if (!confirm("Remove saved New District Master mapping?")) return;
-            districtMasterMap = {}; delete savedDatasets[MASTER_KEY]; await deleteDatasetFromDB(MASTER_KEY); updateMasterStatusUI();
+            districtMasterMap = {}; delete savedDatasets[MASTER_KEY]; await deleteDatasetFromDB(MASTER_KEY); updateMasterStatusUI(); renderYtdActiveReport(); renderElectricityReport();
         }
 
-        // --- RAW EXCEL DATA PREVIEW ---
+        async function handleYtdOrMonthReportUpload(e, kind) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            const mInp = document.getElementById('ytdActiveMonthInput');
+            const defaultYm = mInp?.value || new Date().toISOString().slice(0, 7);
+            if (mInp && !mInp.value) mInp.value = defaultYm;
+
+            let addedCount = 0;
+            try {
+                for (let f of files) {
+                    const fn = f.name.toLowerCase();
+                    const extractedDate = extractDateFromName(f.name, "");
+                    const fileYm = extractedDate ? extractedDate.slice(0, 7) : defaultYm;
+                    const prefix = kind === 'ytd'
+                        ? 'YTD_RPT_'
+                        : `MONTH_${fileYm}_RPT_${extractedDate ? extractedDate + '_' : ''}`;
+
+                    const batch = {};
+                    if (fn.endsWith('.zip') || f.type.includes('zip')) {
+                        const zip = await JSZip.loadAsync(f);
+                        for (let p in zip.files) {
+                            if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
+                                const subDate = extractDateFromName(p, extractedDate);
+                                const subYm = subDate ? subDate.slice(0, 7) : fileYm;
+                                const subPrefix = kind === 'ytd'
+                                    ? 'YTD_RPT_'
+                                    : `MONTH_${subYm}_RPT_${subDate ? subDate + '_' : ''}`;
+                                collectWorkbookSheets(await zip.files[p].async("arraybuffer"), subPrefix, batch, true);
+                            }
+                        }
+                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
+                        collectWorkbookSheets(await readFileAsArrayBuffer(f), prefix, batch, true);
+                    }
+
+                    for (let bKey of Object.keys(batch)) {
+                        const rows = batch[bKey];
+                        if (rows && rows.length >= 2) {
+                            applyDistrictMasterToRows(rows);
+                            const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                            const dbKey = `${bKey}${Date.now()}_${addedCount}_${safeName}`;
+                            savedDatasets[dbKey] = rows;
+                            await saveDatasetToDB(dbKey, rows);
+                            addedCount++;
+                        }
+                    }
+                }
+                e.target.value = '';
+                if (!addedCount) {
+                    alert("Valid rows unna Excel/CSV/ZIP file select cheyandi.");
+                    return;
+                }
+                renderSavedDatesUI();
+                renderYtdActiveReport();
+            } catch (err) {
+                alert("Upload error: " + err.message);
+                e.target.value = '';
+            }
+        }
+
+        function getDedicatedFriendlyLabel(k) {
+            if (k.startsWith('YTD_RPT_')) {
+                const rest = k.replace(/^YTD_RPT_\d+_\d+_/, '');
+                return `YTD: ${rest || k}`;
+            }
+            if (k.startsWith('ELEC_')) {
+                const m = k.match(/^ELEC_(\d{4}-\d{2})_\d+_\d+_(.+)$/);
+                if (m) return `${formatDisplayDate('MONTH_' + m[1])} — ${m[2]}`;
+                return k;
+            }
+            const m = k.match(/^MONTH_(\d{4}-\d{2})_RPT_(?:(\d{4}-\d{2}-\d{2})_)?\d+_\d+_(.+)$/);
+            if (m) {
+                const dayPart = m[2] ? formatDisplayDate(m[2]) : m[1];
+                return `${dayPart} — ${m[3]}`;
+            }
+            return k;
+        }
+
+        function renderDedicatedFilesLists() {
+            const yList = document.getElementById('ytdDedicatedFilesList');
+            const mList = document.getElementById('monthDedicatedFilesList');
+            const yBadge = document.getElementById('ytdListBadge');
+            const mBadge = document.getElementById('monthListBadge');
+
+            if (yBadge) yBadge.innerText = `${dedicatedYtdKeys.length} file(s)`;
+            if (mBadge) mBadge.innerText = `${dedicatedMonthKeys.length} file(s)`;
+
+            if (yList) {
+                yList.innerHTML = !dedicatedYtdKeys.length
+                    ? `<div class="p-3 text-center text-slate-400">No YTD files uploaded.</div>`
+                    : dedicatedYtdKeys.map(k => {
+                        const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
+                        return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-amber-50/50">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div>
+                                <div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold">View Data</button>
+                                <button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+            }
+
+            if (mList) {
+                mList.innerHTML = !dedicatedMonthKeys.length
+                    ? `<div class="p-3 text-center text-slate-400">No Current Month day files uploaded.</div>`
+                    : dedicatedMonthKeys.map(k => {
+                        const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
+                        return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-emerald-50/50">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div>
+                                <div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold">View Data</button>
+                                <button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+            }
+        }
+
+        function syncDedicatedReportKeys() {
+            const allKeys = Object.keys(savedDatasets);
+            dedicatedYtdKeys = allKeys.filter(k => k.startsWith('YTD_RPT_')).sort();
+            dedicatedMonthKeys = allKeys.filter(k => typeof k === 'string' && k.includes('_RPT_') && !k.startsWith('YTD_RPT_')).sort();
+            dedicatedElecKeys = getElecKeys();
+            const yEl = document.getElementById('ytdUploadedFilesCount');
+            const mEl = document.getElementById('curMonthUploadedFilesCount');
+            if (yEl) yEl.innerText = `${dedicatedYtdKeys.length} file(s)`;
+            if (mEl) mEl.innerText = `${dedicatedMonthKeys.length} day file(s)`;
+            renderDedicatedFilesLists();
+            renderElecFilesList();
+        }
+
+        function exitYtdActiveDashboard() {
+            if (activeViewMode === 'ytdActive') {
+                activeViewMode = 'daily';
+                document.getElementById('viewModeSelect').value = 'daily';
+            }
+            setUploadMode('daily');
+        }
+
+        function exitElectricityView() {
+            if (activeViewMode === 'electricity') {
+                activeViewMode = 'daily';
+                document.getElementById('viewModeSelect').value = 'daily';
+            }
+            setUploadMode('daily');
+        }
+
+        // ================= ELECTRICITY BILL PAYMENT MODULE =================
+        function extractYearMonthFromName(name, fallbackYm) {
+            const d = extractDateFromName(name, "");
+            if (d && /^\d{4}-\d{2}/.test(d)) return d.slice(0, 7);
+            const moMap = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', sept:'09', oct:'10', nov:'11', dec:'12' };
+            const m1 = name.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[-_\s]*(\d{4})\b/i);
+            if (m1) return `${m1[2]}-${moMap[m1[1].toLowerCase().slice(0, 3)]}`;
+            const m2 = name.match(/\b(\d{4})[-_](\d{2})\b/);
+            if (m2) return `${m2[1]}-${m2[2]}`;
+            return fallbackYm;
+        }
+
+        async function handleElectricityUpload(e) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            const defaultYm = document.getElementById('elecUploadMonthInput')?.value || new Date().toISOString().slice(0, 7);
+            let added = 0;
+            try {
+                for (let f of files) {
+                    const fn = f.name.toLowerCase();
+                    const ym = extractYearMonthFromName(f.name, defaultYm);
+                    const batch = {};
+                    if (fn.endsWith('.zip') || f.type.includes('zip')) {
+                        const zip = await JSZip.loadAsync(f);
+                        for (let p in zip.files) {
+                            if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
+                                const subYm = extractYearMonthFromName(p, ym);
+                                collectWorkbookSheets(await zip.files[p].async("arraybuffer"), `ELEC_${subYm}_`, batch, true);
+                            }
+                        }
+                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
+                        collectWorkbookSheets(await readFileAsArrayBuffer(f), `ELEC_${ym}_`, batch, true);
+                    }
+                    for (let bKey of Object.keys(batch)) {
+                        const rows = batch[bKey];
+                        if (rows && rows.length >= 2) {
+                            applyDistrictMasterToRows(rows);
+                            const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                            const dbKey = `${bKey}${Date.now()}_${added}_${safeName}`;
+                            savedDatasets[dbKey] = rows;
+                            await saveDatasetToDB(dbKey, rows);
+                            added++;
+                        }
+                    }
+                }
+                e.target.value = '';
+                if (!added) { alert("Valid rows unna Excel/CSV/ZIP file select cheyandi."); return; }
+                syncDedicatedReportKeys();
+                renderElectricityReport();
+            } catch (err) {
+                alert("Electricity upload error: " + err.message);
+                e.target.value = '';
+            }
+        }
+
+        function renderElecFilesList() {
+            const wrap = document.getElementById('elecFilesListWrap');
+            const list = document.getElementById('elecDedicatedFilesList');
+            const badge = document.getElementById('elecFilesBadge');
+            if (!wrap || !list) return;
+            if (!dedicatedElecKeys.length) {
+                wrap.classList.add('hidden');
+                return;
+            }
+            wrap.classList.remove('hidden');
+            if (badge) badge.innerText = `${dedicatedElecKeys.length} file(s)`;
+            list.innerHTML = dedicatedElecKeys.map(k => {
+                const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
+                return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-amber-50/50">
+                    <div class="min-w-0">
+                        <div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div>
+                        <div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold">View Data</button>
+                        <button onclick="removeDate('${k}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">Delete</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function isElectricityRow(row, srvIdx, prodIdx) {
+            if (srvIdx < 0 && prodIdx < 0) return true;
+            const txt = `${srvIdx >= 0 ? (row[srvIdx] || '') : ''} ${prodIdx >= 0 ? (row[prodIdx] || '') : ''}`.toLowerCase();
+            return /(electric|power|bill|epdcl|cpdcl|spdcl|discom|utility)/i.test(txt);
+        }
+
+        function renderElectricityReport() {
+            syncDedicatedReportKeys();
+            const mode = document.getElementById('elecSubModeSelect')?.value || 'abstract';
+            const distSel = document.getElementById('elecDistrictFilter');
+            const prevDist = distSel?.value || 'ALL';
+            const q = (document.getElementById('elecSearchInput')?.value || '').toLowerCase().trim();
+
+            const elecDedicated = dedicatedElecKeys;
+            const sourceKeys = elecDedicated.length ? elecDedicated : [...getMonthlyKeys(), ...getDailyKeys()];
+
+            const monthSet = new Set();
+            const distMap = new Map();
+            const vleMap = new Map();
+            const allDistNames = new Set();
+
+            sourceKeys.forEach(dk => {
+                const ymMatch = dk.match(/(\d{4}-\d{2})/);
+                const ym = ymMatch ? ymMatch[1] : 'Other';
+                const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
+                if (hi.idx < 0) return;
+
+                const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+                const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
+                const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+                const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
+                const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
+                const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+
+                for (let i = hi.idx + 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    if (!elecDedicated.length && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+                    const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
+                    const vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
+                    let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
+                    if (cid && districtMasterMap[cid]) dist = districtMasterMap[cid];
+                    if (!dist) dist = 'Unmapped';
+                    if (dist.toLowerCase().includes('total')) continue;
+
+                    const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+                    if (txns <= 0) continue;
+
+                    monthSet.add(ym);
+                    allDistNames.add(dist);
+
+                    const dKey = dist.toUpperCase();
+                    if (!distMap.has(dKey)) distMap.set(dKey, { name: dist, months: {}, cscSet: new Set(), total: 0 });
+                    const dObj = distMap.get(dKey);
+                    dObj.months[ym] = (dObj.months[ym] || 0) + txns;
+                    if (cid) dObj.cscSet.add(cid);
+                    dObj.total += txns;
+
+                    const vKey = cid || vName;
+                    if (vKey) {
+                        if (!vleMap.has(vKey)) vleMap.set(vKey, { cscId: cid || '—', name: vName || '—', dist, months: {}, total: 0 });
+                        const vObj = vleMap.get(vKey);
+                        if (vObj.name === '—' && vName) vObj.name = vName;
+                        vObj.months[ym] = (vObj.months[ym] || 0) + txns;
+                        vObj.total += txns;
+                    }
+                }
+            });
+
+            if (distSel) {
+                const sortedDists = Array.from(allDistNames).sort();
+                distSel.innerHTML = '<option value="ALL">All Districts</option>';
+                sortedDists.forEach(d => distSel.add(new Option(d, d)));
+                distSel.value = sortedDists.includes(prevDist) ? prevDist : 'ALL';
+            }
+            const selDist = distSel?.value || 'ALL';
+
+            const months = Array.from(monthSet).sort();
+            const headEl = document.getElementById('elecTableHead');
+            const bodyEl = document.getElementById('elecTableBody');
+            const footEl = document.getElementById('elecTableFoot');
+            if (!headEl || !bodyEl || !footEl) return;
+
+            if (!months.length) {
+                headEl.innerHTML = `<tr class="table-header font-semibold"><th class="py-2.5 px-3 text-center">Electricity Bill Payment Report</th></tr>`;
+                bodyEl.innerHTML = `<tr><td class="p-6 text-center text-slate-500 font-bold">Electricity files upload cheyandi (leda Monthly/Daily reports lo Electricity data undali).</td></tr>`;
+                footEl.innerHTML = "";
+                return;
+            }
+
+            const monthColsHtml = months.map(ym => `<th class="py-2.5 px-3 text-center">${ym === 'Other' ? 'Txns' : formatDisplayDate('MONTH_' + ym)}</th>`).join('');
+
+            if (mode === 'abstract') {
+                headEl.innerHTML = `<tr class="table-header font-semibold">
+                    <th class="py-2.5 px-2.5 text-center w-14">Sno</th>
+                    <th class="py-2.5 px-3">District</th>
+                    <th class="py-2.5 px-3 text-center">Active CSCs</th>
+                    ${monthColsHtml}
+                    <th class="py-2.5 px-3 text-center">Total Txns</th>
+                </tr>`;
+
+                let rowsArr = Array.from(distMap.values());
+                if (selDist !== 'ALL') rowsArr = rowsArr.filter(d => d.name.toUpperCase() === selDist.toUpperCase());
+                if (q) rowsArr = rowsArr.filter(d => d.name.toLowerCase().includes(q));
+                rowsArr.sort((a, b) => b.total - a.total);
+
+                const totByMonth = {};
+                months.forEach(ym => totByMonth[ym] = 0);
+                let totCscs = 0, grandTotal = 0;
+
+                bodyEl.innerHTML = rowsArr.map((d, idx) => {
+                    totCscs += d.cscSet.size;
+                    grandTotal += d.total;
+                    const mCells = months.map(ym => {
+                        const val = d.months[ym] || 0;
+                        totByMonth[ym] += val;
+                        return `<td class="py-2 px-3 text-center font-semibold ${val === 0 ? 'text-slate-400' : 'text-slate-900'}">${val.toLocaleString('en-IN')}</td>`;
+                    }).join('');
+                    return `<tr class="transition-colors">
+                        <td class="py-2 px-2.5 text-center font-semibold text-slate-600">${idx + 1}</td>
+                        <td class="py-2 px-3 font-bold text-blue-950">${d.name}</td>
+                        <td class="py-2 px-3 text-center font-bold text-emerald-800 bg-emerald-50/40">${d.cscSet.size.toLocaleString('en-IN')}</td>
+                        ${mCells}
+                        <td class="py-2 px-3 text-center font-extrabold text-blue-900 bg-blue-50/40">${d.total.toLocaleString('en-IN')}</td>
+                    </tr>`;
+                }).join('');
+
+                footEl.innerHTML = `<tr>
+                    <td class="py-2.5 px-2.5"></td>
+                    <td class="py-2.5 px-3 font-extrabold text-blue-950">TOTAL</td>
+                    <td class="py-2.5 px-3 text-center font-extrabold text-emerald-950">${totCscs.toLocaleString('en-IN')}</td>
+                    ${months.map(ym => `<td class="py-2.5 px-3 text-center font-extrabold text-slate-950">${totByMonth[ym].toLocaleString('en-IN')}</td>`).join('')}
+                    <td class="py-2.5 px-3 text-center font-extrabold text-blue-950">${grandTotal.toLocaleString('en-IN')}</td>
+                </tr>`;
+            } else {
+                headEl.innerHTML = `<tr class="table-header font-semibold">
+                    <th class="py-2.5 px-2.5 text-center w-14">Sno</th>
+                    <th class="py-2.5 px-3 text-center">CSC ID</th>
+                    <th class="py-2.5 px-3">VLE Name</th>
+                    <th class="py-2.5 px-3">District</th>
+                    ${monthColsHtml}
+                    <th class="py-2.5 px-3 text-center">Total Txns</th>
+                </tr>`;
+
+                let rowsArr = Array.from(vleMap.values());
+                if (selDist !== 'ALL') rowsArr = rowsArr.filter(v => v.dist.toUpperCase() === selDist.toUpperCase());
+                if (q) rowsArr = rowsArr.filter(v => v.cscId.toLowerCase().includes(q) || v.name.toLowerCase().includes(q) || v.dist.toLowerCase().includes(q));
+                rowsArr.sort((a, b) => b.total - a.total);
+
+                const totByMonth = {};
+                months.forEach(ym => totByMonth[ym] = 0);
+                let grandTotal = 0;
+                const displayRows = rowsArr.slice(0, 500);
+
+                bodyEl.innerHTML = displayRows.map((v, idx) => {
+                    grandTotal += v.total;
+                    const mCells = months.map(ym => {
+                        const val = v.months[ym] || 0;
+                        totByMonth[ym] += val;
+                        return `<td class="py-2 px-3 text-center font-semibold ${val === 0 ? 'text-slate-400' : 'text-slate-900'}">${val.toLocaleString('en-IN')}</td>`;
+                    }).join('');
+                    return `<tr class="transition-colors">
+                        <td class="py-2 px-2.5 text-center font-semibold text-slate-600">${idx + 1}</td>
+                        <td class="py-2 px-3 text-center font-mono font-semibold text-slate-800">${v.cscId}</td>
+                        <td class="py-2 px-3 font-bold text-blue-950">${v.name}</td>
+                        <td class="py-2 px-3 font-semibold text-slate-700">${v.dist}</td>
+                        ${mCells}
+                        <td class="py-2 px-3 text-center font-extrabold text-blue-900 bg-blue-50/40">${v.total.toLocaleString('en-IN')}</td>
+                    </tr>`;
+                }).join('') + (rowsArr.length > 500 ? `<tr><td colspan="${5 + months.length}" class="p-3 text-center text-xs font-semibold text-amber-800 bg-amber-50">Showing top 500 of ${rowsArr.length.toLocaleString('en-IN')} VLEs. Use District filter or Search to narrow down.</td></tr>` : '');
+
+                footEl.innerHTML = `<tr>
+                    <td class="py-2.5 px-2.5"></td>
+                    <td colspan="3" class="py-2.5 px-3 font-extrabold text-blue-950">TOTAL (${displayRows.length.toLocaleString('en-IN')} VLEs)</td>
+                    ${months.map(ym => `<td class="py-2.5 px-3 text-center font-extrabold text-slate-950">${totByMonth[ym].toLocaleString('en-IN')}</td>`).join('')}
+                    <td class="py-2.5 px-3 text-center font-extrabold text-blue-950">${grandTotal.toLocaleString('en-IN')}</td>
+                </tr>`;
+            }
+        }
+
+        function downloadElectricityImage() {
+            if (document.activeElement) document.activeElement.blur();
+            const b = document.getElementById('elecDownloadImgBtn'), o = b.innerHTML; b.innerText = "Generating...";
+            html2canvas(document.getElementById('elecExportCard'), { scale: 2, backgroundColor: "#ffffff", useCORS: true })
+                .then(c => {
+                    const l = document.createElement('a');
+                    l.download = 'AP_CSC_Electricity_Bill_Payment_Report.png';
+                    l.href = c.toDataURL('image/png');
+                    l.click();
+                    b.innerHTML = o;
+                })
+                .catch(() => { alert("Error generating image."); b.innerHTML = o; });
+        }
+
+        function downloadElectricityPdf() {
+            try {
+                const { jsPDF } = window.jspdf, pdf = new jsPDF('l', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
+                const title = document.getElementById('elecReportTitle')?.innerText.trim() || 'ELECTRICITY BILL PAYMENT REPORT';
+                const sub = document.getElementById('elecReportSubtitle')?.innerText.trim() || '';
+                const head = [Array.from(document.querySelectorAll('#elecTableHead th')).map(th => th.innerText.trim())];
+                const body = Array.from(document.querySelectorAll('#elecTableBody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
+                const foot = Array.from(document.querySelectorAll('#elecTableFoot tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
+                pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(15, 23, 42); pdf.text(title, pw / 2, 14, { align: 'center' });
+                pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(100, 116, 139); pdf.text(sub, pw / 2, 20, { align: 'center' });
+                pdf.autoTable({
+                    head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid',
+                    styles: { font: 'helvetica', fontSize: 8, cellPadding: 2, valign: 'middle', halign: 'center' },
+                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' },
+                    footStyles: { fillColor: [226, 232, 240], textColor: 15, fontStyle: 'bold' }
+                });
+                pdf.save('AP_CSC_Electricity_Bill_Payment_Report.pdf');
+            } catch (e) { alert('Error generating PDF: ' + e.message); }
+        }
+        // ===================================================================
+
+        function getOrdinalSuffix(dayNum) {
+            const n = Number(dayNum);
+            if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
+            if (n % 10 === 1) return `${n}st`;
+            if (n % 10 === 2) return `${n}nd`;
+            if (n % 10 === 3) return `${n}rd`;
+            return `${n}th`;
+        }
+
+        function formatPeriodRangeSubtitle(selYm, keysList) {
+            const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            const parts = (selYm || '').split('-');
+            const yr = parts[0] || new Date().getFullYear();
+            const moName = monthNames[(Number(parts[1]) || 1) - 1] || '';
+
+            const days = keysList
+                .map(k => {
+                    const m = typeof k === 'string' && k.match(/_RPT_(\d{4}-\d{2}-\d{2})_/);
+                    return m ? Number(m[1].slice(8, 10)) : null;
+                })
+                .filter(n => n !== null && !isNaN(n))
+                .sort((a, b) => a - b);
+
+            if (days.length >= 2) {
+                return `From ${moName} (${getOrdinalSuffix(days[0])}-${getOrdinalSuffix(days[days.length - 1])})-${yr}`;
+            }
+            if (days.length === 1) {
+                return `From ${moName} (${getOrdinalSuffix(days[0])})-${yr}`;
+            }
+            return `From ${moName}-${yr}`;
+        }
+
+        function getYesterdayDefaultDate(selYm) {
+            const dayKeys = Object.keys(savedDatasets)
+                .filter(k => typeof k === 'string' && k.includes('_RPT_') && !k.startsWith('YTD_RPT_'))
+                .map(k => {
+                    const m = k.match(/_RPT_(\d{4}-\d{2}-\d{2})_/);
+                    return m ? m[1] : null;
+                })
+                .filter(Boolean)
+                .sort();
+            if (dayKeys.length) return dayKeys[dayKeys.length - 1];
+            const now = new Date();
+            now.setDate(now.getDate() - 1);
+            const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+            const calc = `${y}-${m}-${d}`;
+            return calc.startsWith(selYm + '-') ? calc : `${selYm}-01`;
+        }
+
+        function renderYtdActiveReport() {
+            syncDedicatedReportKeys();
+            const mInp = document.getElementById('ytdActiveMonthInput');
+            const yDateInp = document.getElementById('yesterdayActiveDateInput');
+            const mKeys = getMonthlyKeys(), dKeys = getDailyKeys();
+            let selYm = mInp?.value || "";
+            if (!selYm) {
+                if (dedicatedMonthKeys.length) {
+                    const match = dedicatedMonthKeys[dedicatedMonthKeys.length - 1].match(/^MONTH_(\d{4}-\d{2})_RPT_/);
+                    if (match) selYm = match[1];
+                }
+                if (!selYm && mKeys.length) selYm = mKeys[mKeys.length - 1].replace('MONTH_', '');
+                else if (!selYm && dKeys.length) selYm = dKeys[dKeys.length - 1].slice(0, 7);
+                else if (!selYm) selYm = new Date().toISOString().slice(0, 7);
+                if (mInp) mInp.value = selYm;
+            }
+            let yDate = yDateInp?.value || "";
+            if (!yDate) {
+                yDate = getYesterdayDefaultDate(selYm);
+                if (yDateInp) yDateInp.value = yDate;
+            }
+            const fyStartYm = selYm.slice(5, 7) >= '04' ? `${selYm.slice(0, 4)}-04` : `${Number(selYm.slice(0, 4)) - 1}-04`;
+            const fyStartDt = `${fyStartYm}-01`, monthEndDt = `${selYm}-31`;
+            const ytdMatchedKeys = dedicatedYtdKeys.length
+                ? dedicatedYtdKeys
+                : [
+                    ...mKeys.filter(k => { const ym = k.replace('MONTH_', ''); return ym >= fyStartYm && ym <= selYm; }),
+                    ...dKeys.filter(k => k >= fyStartDt && k <= monthEndDt)
+                ];
+            const monthSpecificDedicated = dedicatedMonthKeys.filter(k => k.startsWith(`MONTH_${selYm}_RPT_`));
+            const curMonthKeys = monthSpecificDedicated.length
+                ? monthSpecificDedicated.filter(k => {
+                    const dm = k.match(/_RPT_(\d{4}-\d{2}-\d{2})_/);
+                    return !dm || !yDate || dm[1] <= yDate;
+                })
+                : [
+                    ...mKeys.filter(k => k.replace('MONTH_', '') === selYm),
+                    ...dKeys.filter(k => k.startsWith(selYm + '-') && (!yDate || k <= yDate))
+                ];
+            const yestDedicated = dedicatedMonthKeys.filter(k => k.includes(`_RPT_${yDate}_`));
+            const yestKeys = yestDedicated.length
+                ? yestDedicated
+                : dKeys.filter(k => k === yDate);
+
+            const ytdByDist = new Map(), curByDist = new Map(), yestRawByDist = new Map(), canonicalDist = new Map();
+            Object.values(districtMasterMap).forEach(d => {
+                const cd = cleanDistText(d);
+                if (cd && cd.toLowerCase() !== 'unmapped') canonicalDist.set(cd.toUpperCase(), cd);
+            });
+            function collectActiveCscs(keys, targetMap) {
+                keys.forEach(dk => {
+                    const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
+                    if (hi.idx < 0) return;
+                    const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+                    const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+                    const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+                    const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
+                    const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
+                    if (cscIdx < 0) return;
+                    for (let i = hi.idx + 1; i < rows.length; i++) {
+                        const row = rows[i], cid = cleanCscId(row[cscIdx]);
+                        if (!cid) continue;
+                        const tv = txnIdx >= 0 ? parseNumber(row[txnIdx]) : 1, av = amtIdx >= 0 ? parseNumber(row[amtIdx]) : 0, rv = revIdx >= 0 ? parseNumber(row[revIdx]) : 0;
+                        if (txnIdx >= 0 && amtIdx >= 0 && revIdx >= 0 && tv <= 0 && av <= 0 && rv <= 0) continue;
+                        let dist = (distIdx >= 0 && row[distIdx]) ? cleanDistText(row[distIdx]) : "";
+                        if (districtMasterMap[cid]) dist = districtMasterMap[cid];
+                        if (!dist) continue;
+                        const uk = dist.toUpperCase();
+                        if (!canonicalDist.has(uk)) canonicalDist.set(uk, dist);
+                        if (!targetMap.has(uk)) targetMap.set(uk, new Set());
+                        targetMap.get(uk).add(cid);
+                    }
+                });
+            }
+            collectActiveCscs(ytdMatchedKeys, ytdByDist);
+            collectActiveCscs(curMonthKeys, curByDist);
+            collectActiveCscs(yestKeys, yestRawByDist);
+
+            const allYtdSet = new Set();
+            ytdByDist.forEach(s => s.forEach(id => allYtdSet.add(id)));
+
+            const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys(), ...yestRawByDist.keys()]));
+            const tbody = document.getElementById('ytdActiveTableBody'), tfoot = document.getElementById('ytdActiveTableFoot');
+            const titleEl = document.getElementById('ytdReportEditableTitle');
+            if (titleEl && !titleEl.dataset.userEdited) {
+                titleEl.innerText = 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT';
+            }
+            const noteEl = document.getElementById('ytdActivePeriodNote');
+            if (noteEl && !noteEl.dataset.userEdited) {
+                noteEl.innerText = formatPeriodRangeSubtitle(selYm, curMonthKeys);
+            }
+            let gYtd = new Set(), gCur = new Set(), gYestNew = new Set(), sumYtd = 0, sumCur = 0, sumYestNew = 0;
+            if (!distKeys.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-gray-500 font-bold">YTD Report mariyu Current Month day-wise reports add cheyandi.</td></tr>`;
+                tfoot.innerHTML = "";
+                return;
+            }
+
+            const isBoldFont = (document.getElementById('ytdFontWeightSelect')?.value || 'bold') === 'bold';
+            const cellWeightCls = isBoldFont ? 'font-bold' : 'font-normal';
+            const footWeightCls = isBoldFont ? 'font-extrabold' : 'font-semibold';
+
+            const rowsData = distKeys.map(uk => {
+                const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set(), ydRawSet = yestRawByDist.get(uk) || new Set();
+                const ydNewSet = new Set();
+                ydRawSet.forEach(id => {
+                    if (!allYtdSet.has(id)) {
+                        ydNewSet.add(id);
+                        gYestNew.add(id);
+                    }
+                });
+                ySet.forEach(id => gYtd.add(id)); cSet.forEach(id => gCur.add(id));
+                const yCnt = ySet.size, cCnt = cSet.size, ydCnt = ydNewSet.size;
+                const pend = Math.max(0, yCnt - cCnt - ydCnt);
+                const pct = yCnt > 0 ? ((pend / yCnt) * 100).toFixed(1) : "0.0";
+                return { uk, distName: canonicalDist.get(uk) || uk, yCnt, cCnt, ydCnt, pend, pct };
+            });
+
+            rowsData.sort((a, b) => (b.ydCnt - a.ydCnt) || a.distName.localeCompare(b.distName));
+
+            tbody.innerHTML = rowsData.map((d, idx) => {
+                sumYtd += d.yCnt; sumCur += d.cCnt; sumYestNew += d.ydCnt;
+                const isZeroYest = d.ydCnt === 0;
+                return `<tr class="${isZeroYest ? 'zero-yesterday-row' : ''} transition-colors">
+                    <td class="py-2.5 px-2.5 text-center ${cellWeightCls} text-slate-700">${idx + 1}</td>
+                    <td class="py-2.5 px-3 text-left ${cellWeightCls} text-slate-900">${d.distName}</td>
+                    <td class="py-2.5 px-3 text-center ${cellWeightCls} text-slate-900">${d.yCnt.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center ${cellWeightCls} text-slate-900">${d.cCnt.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center ${isZeroYest ? `font-bold text-red-600 bg-red-100/70` : `${cellWeightCls} text-slate-900`}">${d.ydCnt.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center ${cellWeightCls} text-red-600">${d.pend.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center ${cellWeightCls} text-slate-900">${d.pct}%</td>
+                </tr>`;
+            }).join('');
+
+            const totYtd = gYtd.size || sumYtd, totCur = gCur.size || sumCur, totYest = gYestNew.size || sumYestNew;
+            const totPend = Math.max(0, totYtd - totCur - totYest);
+            const totPct = totYtd > 0 ? ((totPend / totYtd) * 100).toFixed(1) : "0.0";
+            tfoot.innerHTML = `<tr>
+                <td class="py-2.5 px-2.5"></td>
+                <td class="py-2.5 px-3 text-left text-blue-950 ${footWeightCls}">TOTAL</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-slate-950">${totYtd.toLocaleString('en-IN')}</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-slate-950">${totCur.toLocaleString('en-IN')}</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-slate-950">${totYest.toLocaleString('en-IN')}</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-red-700">${totPend.toLocaleString('en-IN')}</td>
+                <td class="py-2.5 px-3 text-center ${footWeightCls} text-slate-950">${totPct}%</td>
+            </tr>`;
+        }
+
+        function downloadYtdActiveImage() {
+            if (document.activeElement) document.activeElement.blur();
+            const b = document.getElementById('ytdDownloadImgBtn'), o = b.innerHTML; b.innerText = "Generating...";
+            html2canvas(document.getElementById('ytdExportCard'), { scale: 2, backgroundColor: "#ffffff", useCORS: true })
+                .then(c => {
+                    const l = document.createElement('a');
+                    l.download = 'AP_CSC_YTD_vs_Month_Active_CSCs.png';
+                    l.href = c.toDataURL('image/png');
+                    l.click();
+                    b.innerHTML = o;
+                })
+                .catch(() => { alert("Error generating image."); b.innerHTML = o; });
+        }
+
+        function downloadYtdActivePdf() {
+            try {
+                const { jsPDF } = window.jspdf, pdf = new jsPDF('p', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
+                const title = document.getElementById('ytdReportEditableTitle')?.innerText.trim() || 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT';
+                const sub = document.getElementById('ytdActivePeriodNote')?.innerText.trim() || '';
+                const isBoldFont = (document.getElementById('ytdFontWeightSelect')?.value || 'bold') === 'bold';
+                const head = [['Sno', 'District', 'Over all YTD Active CSCs', 'Current month Active CSCs', 'Yesterday Activated IDs', 'Pendency', 'Pendency in %']];
+                const body = Array.from(document.querySelectorAll('#ytdActiveTableBody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
+                const foot = Array.from(document.querySelectorAll('#ytdActiveTableFoot tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim()));
+                pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(15, 23, 42); pdf.text(title, pw / 2, 14, { align: 'center' });
+                pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(100, 116, 139); pdf.text(sub, pw / 2, 20, { align: 'center' });
+                pdf.autoTable({
+                    head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid',
+                    styles: { font: 'helvetica', fontStyle: isBoldFont ? 'bold' : 'normal', fontSize: 8.2, cellPadding: 2.3, valign: 'middle' },
+                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', halign: 'center' },
+                    footStyles: { fillColor: [226, 232, 240], textColor: 15, fontStyle: isBoldFont ? 'bold' : 'normal' },
+                    didParseCell: (data) => {
+                        if (data.column.index !== 1) data.cell.styles.halign = 'center';
+                        else data.cell.styles.halign = 'left';
+                        if (data.column.index === 5 && data.section !== 'head') {
+                            data.cell.styles.textColor = [220, 38, 38];
+                        }
+                        if (data.column.index === 4 && data.section === 'body' && data.cell.raw === '0') {
+                            data.cell.styles.fillColor = [253, 232, 232];
+                            data.cell.styles.textColor = [220, 38, 38];
+                            data.cell.styles.fontStyle = 'bold';
+                        }
+                    }
+                });
+                pdf.save('AP_CSC_YTD_vs_Month_Active_CSCs.pdf');
+            } catch (e) { alert('Error generating PDF: ' + e.message); }
+        }
+
         function openRawPreview(dateKey) {
             const rows = savedDatasets[dateKey]; if (!rows || !rows.length) { alert("No data found."); return; }
             const hdr = getHeaderRowFromSheet(rows), headers = hdr.idx >= 0 ? hdr.row : (rows[0] || []), bodyRows = rows.slice(hdr.idx >= 0 ? hdr.idx + 1 : 1);
@@ -754,17 +1577,35 @@
             bodyEl.innerHTML = ""; bodyEl.appendChild(frag);
         }
 
-        // --- UPLOAD TABS & SAVED DATA ---
         function setUploadMode(mode) {
-            const tabs = { daily: 'tabDailyBtn', monthly: 'tabMonthlyBtn', details: 'tabDetailsBtn', districtMap: 'tabDistrictMapBtn' };
-            const panels = { daily: 'dailyUploadPanel', monthly: 'monthlyUploadPanel', details: 'uploadedDetailsPanel', districtMap: 'districtMapPanel' };
+            const tabs = { daily: 'tabDailyBtn', monthly: 'tabMonthlyBtn', details: 'tabDetailsBtn', districtMap: 'tabDistrictMapBtn', ytdActive: 'tabYtdActiveBtn', electricity: 'tabElectricityBtn' };
+            const panels = { daily: 'dailyUploadPanel', monthly: 'monthlyUploadPanel', details: 'uploadedDetailsPanel', districtMap: 'districtMapPanel', ytdActive: 'ytdActivePanel', electricity: 'electricityPanel' };
+            const tabBar = document.getElementById('uploadTabBar');
+            const uploadBox = document.getElementById('uploadMainBox');
+
+            if (mode === 'ytdActive' || mode === 'electricity') {
+                if (tabBar) tabBar.classList.add('hidden');
+                if (uploadBox) uploadBox.className = "p-4 md:p-6 rounded-xl bg-slate-50";
+            } else {
+                if (tabBar) tabBar.classList.remove('hidden');
+                if (uploadBox) uploadBox.className = "p-6 md:p-8 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center hover:border-blue-400 transition-colors";
+            }
+
             const inact = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900";
-            Object.keys(tabs).forEach(k => { document.getElementById(tabs[k]).className = inact + ((k === 'details' || k === 'districtMap') ? " flex items-center gap-1.5" : ""); document.getElementById(panels[k]).classList.add('hidden'); });
+            Object.keys(tabs).forEach(k => {
+                if (!document.getElementById(tabs[k]) || !document.getElementById(panels[k])) return;
+                document.getElementById(tabs[k]).className = inact + ((k === 'details' || k === 'districtMap') ? " flex items-center gap-1.5" : "");
+                document.getElementById(panels[k]).classList.add('hidden');
+            });
+
             if (mode === 'monthly') { document.getElementById(tabs.monthly).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-purple-900 shadow-sm"; document.getElementById(panels.monthly).classList.remove('hidden'); }
             else if (mode === 'details') { document.getElementById(tabs.details).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-emerald-900 shadow-sm flex items-center gap-1.5"; document.getElementById(panels.details).classList.remove('hidden'); renderUploadedDetailsPanel(); }
             else if (mode === 'districtMap') { document.getElementById(tabs.districtMap).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-amber-900 shadow-sm flex items-center gap-1.5"; document.getElementById(panels.districtMap).classList.remove('hidden'); updateMasterStatusUI(); }
+            else if (mode === 'ytdActive') { document.getElementById(panels.ytdActive).classList.remove('hidden'); renderYtdActiveReport(); }
+            else if (mode === 'electricity') { document.getElementById(panels.electricity).classList.remove('hidden'); renderElectricityReport(); }
             else { document.getElementById(tabs.daily).className = "px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-sm"; document.getElementById(panels.daily).classList.remove('hidden'); }
         }
+
         function renderUploadedDetailsPanel() {
             const mKeys = getMonthlyKeys().reverse(), dKeys = getDailyKeys().reverse(); let totalRows = 0;
             const makeList = (keys, bg, btnCls, empty) => !keys.length ? `<div class="p-4 text-center text-xs text-slate-400">${empty}</div>` : keys.map(k => {
@@ -792,15 +1633,19 @@
             loadSavedLogos();
             const d = new Date(), y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
             document.getElementById('uploadDate').value = `${y}-${m}-${day}`; document.getElementById('uploadMonth').value = `${y}-${m}`;
+            document.getElementById('ytdActiveMonthInput').value = `${y}-${m}`;
+            const eMo = document.getElementById('elecUploadMonthInput'); if (eMo) eMo.value = `${y}-${m}`;
             try {
                 savedDatasets = await loadAllDatasetsFromDB();
                 if (savedDatasets[MASTER_KEY] && typeof savedDatasets[MASTER_KEY] === 'object') districtMasterMap = savedDatasets[MASTER_KEY];
-                updateMasterStatusUI(); renderSavedDatesUI();
+                syncDedicatedReportKeys();
+                updateMasterStatusUI(); renderSavedDatesUI(); renderYtdActiveReport(); renderElectricityReport();
             } catch (e) { console.error(e); }
         });
 
         function formatDisplayDate(k) {
-            if (isMonthlyKey(k)) { const ym = k.replace('MONTH_', ''); return /^\d{4}-\d{2}$/.test(ym) ? new Date(ym + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ym; }
+            if (typeof k === 'string' && (k.includes('_RPT_') || k.startsWith('ELEC_'))) return getDedicatedFriendlyLabel(k);
+            if (isMonthlyKey(k)) { const ym = k.replace('MONTH_', '').slice(0, 7); return /^\d{4}-\d{2}$/.test(ym) ? new Date(ym + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ym; }
             return /^\d{4}-\d{2}-\d{2}$/.test(k) ? new Date(k + "T00:00:00").toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : k;
         }
         function renderSavedDatesUI() {
@@ -818,11 +1663,21 @@
             }
             renderUploadedDetailsPanel();
         }
-        async function removeDate(k) { if (!confirm(`Delete ${formatDisplayDate(k)}?`)) return; await deleteDatasetFromDB(k); delete savedDatasets[k]; renderSavedDatesUI(); }
-        async function clearAllDates() { if (!confirm("Delete ALL daily & monthly datasets? (District Master stays saved)")) return; for (let k of [...getDailyKeys(), ...getMonthlyKeys()]) { await deleteDatasetFromDB(k); delete savedDatasets[k]; } renderSavedDatesUI(); }
+        async function removeDate(k) {
+            if (!confirm(`Delete ${formatDisplayDate(k)}?`)) return;
+            await deleteDatasetFromDB(k);
+            delete savedDatasets[k];
+            const yInp = document.getElementById('yesterdayActiveDateInput');
+            if (yInp && typeof k === 'string' && k.includes(`_RPT_${yInp.value}_`)) {
+                yInp.value = "";
+            }
+            renderSavedDatesUI();
+            renderYtdActiveReport();
+            renderElectricityReport();
+        }
+        async function clearAllDates() { if (!confirm("Delete ALL daily, monthly & electricity datasets? (District Master stays saved)")) return; for (let k of [...getDailyKeys(), ...getMonthlyKeys(), ...dedicatedYtdKeys, ...dedicatedMonthKeys, ...getElecKeys()]) { await deleteDatasetFromDB(k); delete savedDatasets[k]; } renderSavedDatesUI(); renderYtdActiveReport(); renderElectricityReport(); }
         function showUploadSection() { document.getElementById('uploadSection').classList.remove('hidden'); ['downloadArea','mappingSection','topControlsBar','unmappedAssignBar','activeRevColBadge','addMoreBtn','editBtn','downloadBtn','downloadPdfBtn'].forEach(id => document.getElementById(id).classList.add('hidden')); renderSavedDatesUI(); }
 
-        // --- FILE UPLOADS ---
         function extractDateFromName(n, fb) {
             let m1 = n.match(/(\d{4})[-_](\d{2})[-_](\d{2})/); if (m1) return `${m1[1]}-${m1[2]}-${m1[3]}`;
             let m2 = n.match(/(\d{2})[-_](\d{2})[-_](\d{4})/); if (m2) return `${m2[3]}-${m2[2]}-${m2[1]}`;
@@ -898,16 +1753,34 @@
             activeMatchingKeys = [dk]; if (setupMappingUI(true)) initializeDashboard();
         }
 
-        // --- VIEW MODE, FILTERS & MAPPING ---
-        function setDashboardViewModeUI(mode) { activeViewMode = mode; document.getElementById('viewModeSelect').value = mode; document.getElementById('dailyRangeControls').classList.toggle('hidden', mode === 'monthly'); document.getElementById('monthlyRangeControls').classList.toggle('hidden', mode !== 'monthly'); }
+        function setDashboardViewModeUI(mode) { activeViewMode = mode; document.getElementById('viewModeSelect').value = mode; document.getElementById('dailyRangeControls').classList.toggle('hidden', mode !== 'daily'); document.getElementById('monthlyRangeControls').classList.toggle('hidden', mode !== 'monthly'); }
         function onViewModeChange() {
-            const mode = document.getElementById('viewModeSelect').value; isCompareEnabled = false; selectedVleKey = 'ALL'; document.getElementById('degrowthOnlyChk').checked = false; updateCompareUI();
-            if (mode === 'monthly') { const m = getMonthlyKeys(); if (!m.length) { alert("No Monthly Reports."); document.getElementById('viewModeSelect').value = 'daily'; return; } setDashboardViewModeUI('monthly'); document.getElementById('fromMonth').value = m[0].replace('MONTH_', ''); document.getElementById('toMonth').value = m[m.length - 1].replace('MONTH_', ''); if (updateMonthlyMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
-            else { const d = getDailyKeys(); if (!d.length) { alert("No Daily Sheets."); document.getElementById('viewModeSelect').value = 'monthly'; return; } setDashboardViewModeUI('daily'); document.getElementById('fromDate').value = d[0]; document.getElementById('toDate').value = d[d.length - 1]; if (updateMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
+            const mode = document.getElementById('viewModeSelect').value;
+            if (mode === 'ytdActive') {
+                activeViewMode = 'ytdActive';
+                document.getElementById('dailyRangeControls').classList.add('hidden');
+                document.getElementById('monthlyRangeControls').classList.add('hidden');
+                document.getElementById('uploadSection').classList.remove('hidden');
+                document.getElementById('downloadArea').classList.add('hidden');
+                setUploadMode('ytdActive');
+                return;
+            }
+            if (mode === 'electricity') {
+                activeViewMode = 'electricity';
+                document.getElementById('dailyRangeControls').classList.add('hidden');
+                document.getElementById('monthlyRangeControls').classList.add('hidden');
+                document.getElementById('uploadSection').classList.remove('hidden');
+                document.getElementById('downloadArea').classList.add('hidden');
+                setUploadMode('electricity');
+                return;
+            }
+            isCompareEnabled = false; selectedVleKey = 'ALL'; document.getElementById('degrowthOnlyChk').checked = false; updateCompareUI();
+            if (mode === 'monthly') { const m = getMonthlyKeys(); if (!m.length) { alert("No Monthly Reports."); document.getElementById('viewModeSelect').value = (activeViewMode === 'ytdActive' || activeViewMode === 'electricity') ? 'daily' : activeViewMode; return; } setDashboardViewModeUI('monthly'); document.getElementById('fromMonth').value = m[0].replace('MONTH_', ''); document.getElementById('toMonth').value = m[m.length - 1].replace('MONTH_', ''); if (updateMonthlyMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
+            else { const d = getDailyKeys(); if (!d.length) { alert("No Daily Sheets."); document.getElementById('viewModeSelect').value = (activeViewMode === 'ytdActive' || activeViewMode === 'electricity') ? 'daily' : activeViewMode; return; } setDashboardViewModeUI('daily'); document.getElementById('fromDate').value = d[0]; document.getElementById('toDate').value = d[d.length - 1]; if (updateMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
         }
         function onDateRangeChange() { setDashboardViewModeUI('daily'); if (updateMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
         function onMonthRangeChange() { setDashboardViewModeUI('monthly'); if (updateMonthlyMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
-        function onGenerateReportClick() { if (activeViewMode === 'monthly') { if (!updateMonthlyMatchingKeys()) return; } else { if (!updateMatchingKeys()) return; } generateFilteredReport(); }
+        function onGenerateReportClick() { if (activeViewMode === 'monthly') { if (!updateMonthlyMatchingKeys()) return; } else { if (!updateMatchingKeys()) return; } refreshChecklistOptions(true); generateFilteredReport(); }
         function updateMatchingKeys() { let f = document.getElementById('fromDate').value, t = document.getElementById('toDate').value; if (f && t && f > t) { [f, t] = [t, f]; document.getElementById('fromDate').value = f; document.getElementById('toDate').value = t; } activeMatchingKeys = getDailyKeys().filter(k => (!f || k >= f) && (!t || k <= t)); if (!activeMatchingKeys.length) { alert("No Daily sheets in this range."); return false; } return true; }
         function updateMonthlyMatchingKeys() { let f = document.getElementById('fromMonth').value, t = document.getElementById('toMonth').value; if (f && t && f > t) { [f, t] = [t, f]; document.getElementById('fromMonth').value = f; document.getElementById('toMonth').value = t; } activeMatchingKeys = getMonthlyKeys().filter(k => { const ym = k.replace('MONTH_', ''); return (!f || ym >= f) && (!t || ym <= t); }); if (!activeMatchingKeys.length) { alert("No Monthly reports in this range."); return false; } return true; }
         function getHeaderRowFromSheet(r) { if (!r || !r.length) return { idx: -1, row: [] }; for (let i = 0; i < Math.min(50, r.length); i++) if (Array.isArray(r[i]) && r[i].filter(c => c != null && c.toString().trim() !== "").length >= 3) return { idx: i, row: r[i] }; return { idx: -1, row: [] }; }
@@ -958,7 +1831,7 @@
         }
         function initializeDashboard() {
             if (isNaN(parseInt(document.getElementById('mapGroup').value))) return;
-            populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions();
+            populateDistrictFilter(); populateVleFilter(); refreshChecklistOptions(true);
             ['mappingSection','uploadSection'].forEach(id => document.getElementById(id).classList.add('hidden'));
             ['downloadArea','topControlsBar','activeRevColBadge','addMoreBtn','downloadBtn','downloadPdfBtn','editBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
             generateFilteredReport();
@@ -1004,14 +1877,22 @@
             });
             el.appendChild(frag);
         }
-        function selectVleOption(k) { selectedVleKey = k; document.getElementById('vleDropdownMenu').classList.add('hidden'); updateVleDropdownBtnText(); refreshChecklistOptions(); generateFilteredReport(); }
-        function selectVleRowDrilldown(n) { selectedVleKey = { type: 'name', value: n }; updateVleDropdownBtnText(); refreshChecklistOptions(); generateFilteredReport(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-        function clearVleSelection() { selectedVleKey = 'ALL'; updateVleDropdownBtnText(); refreshChecklistOptions(); generateFilteredReport(); }
-        function onDistrictFilterChange() { populateVleFilter(); refreshChecklistOptions(); generateFilteredReport(); }
-        function selectDistrictDrilldown(d) { const s = document.getElementById('districtFilterSelect'); if (s) { s.value = d; populateVleFilter(); refreshChecklistOptions(); generateFilteredReport(); } }
-        function matchesSelectedVle(row, sC, sN, sG, isVle) { if (selectedVleKey === 'ALL') return true; let rc = sC >= 0 ? cleanCscId(row[sC]) : "", rn = (sN >= 0 && row[sN] != null) ? row[sN].toString().trim() : "", rg = (sG >= 0 && row[sG] != null) ? row[sG].toString().trim() : ""; if (typeof selectedVleKey === 'object') { const t = selectedVleKey.value; return rn === t || (isVle && rg === t) || rc === t; } return (rc || rn) === selectedVleKey; }
-        function refreshChecklistOptions() {
+        function selectVleOption(k) { selectedVleKey = k; document.getElementById('vleDropdownMenu').classList.add('hidden'); updateVleDropdownBtnText(); refreshChecklistOptions(true); generateFilteredReport(); }
+        function selectVleRowDrilldown(n) { selectedVleKey = { type: 'name', value: n }; updateVleDropdownBtnText(); refreshChecklistOptions(true); generateFilteredReport(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        function clearVleSelection() { selectedVleKey = 'ALL'; updateVleDropdownBtnText(); refreshChecklistOptions(true); generateFilteredReport(); }
+        function onDistrictFilterChange() { populateVleFilter(); refreshChecklistOptions(true); generateFilteredReport(); }
+        function selectDistrictDrilldown(d) { const s = document.getElementById('districtFilterSelect'); if (s) { s.value = d; populateVleFilter(); refreshChecklistOptions(true); generateFilteredReport(); } }
+        function matchesSelectedVle(row, sC, sN, sG, isVle) {
+            if (selectedVleKey === 'ALL') return true;
+            let rc = sC >= 0 ? cleanCscId(row[sC]) : "", rn = (sN >= 0 && row[sN] != null) ? row[sN].toString().trim() : "", rg = (sG >= 0 && row[sG] != null) ? row[sG].toString().trim() : "";
+            if (typeof selectedVleKey === 'object') { const t = selectedVleKey.value.toLowerCase(); return rn.toLowerCase() === t || (isVle && rg.toLowerCase() === t) || rc.toLowerCase() === t; }
+            const q = selectedVleKey.toLowerCase();
+            return rc.toLowerCase() === q || rn.toLowerCase() === q;
+        }
+        function refreshChecklistOptions(forceAllChecked = false) {
             const sh = getSampleHeaderRow(); let gI = parseInt(document.getElementById('mapGroup').value); if (isNaN(gI)) return;
+            const prevChecked = new Set(Array.from(document.querySelectorAll('.option-checkbox:checked')).map(c => c.value.toUpperCase()));
+            const hadPrev = document.querySelectorAll('.option-checkbox').length > 0;
             let rT = document.querySelector('input[name="reportType"]:checked').value, gN = normalizeHeader(sh[gI] || ""), isVle = (rT === 'VLE' || gN.includes('vlename') || (gN.includes('vle') && gN.includes('name')));
             const selD = document.getElementById('districtFilterSelect')?.value || 'ALL', dR = findHeaderIndexByKeywords(sh, ['district', 'district name'], ['district']), sR = findHeaderIndexByKeywords(sh, ['service group', 'service', 'service name', 'group'], ['service', 'group']);
             const isVleD = (selectedVleKey !== 'ALL'), useSrv = (isVleD || (rT === 'District' && selD !== 'ALL')) && sR !== -1, cI = parseInt(document.getElementById('mapCscId').value), nI = parseInt(document.getElementById('mapVleName').value);
@@ -1026,8 +1907,19 @@
                 }
             });
             const list = document.getElementById('optionsList'); list.innerHTML = ''; const frag = document.createDocumentFragment();
-            Array.from(itemsMap.values()).sort().forEach((it, idx) => { let div = document.createElement('div'); div.className = 'option-item p-2 hover:bg-blue-50 flex items-center border-b'; div.innerHTML = `<input type="checkbox" id="chk_${idx}" value="${it}" onchange="updateSelectAllState()" class="option-checkbox w-4 h-4 text-blue-600 rounded" checked><label for="chk_${idx}" class="ml-2 w-full text-sm cursor-pointer">${it}</label>`; frag.appendChild(div); });
-            list.appendChild(frag); document.getElementById('selectAllCheckbox').checked = true; updateDropdownBtnText();
+            let anyChecked = false;
+            Array.from(itemsMap.values()).sort().forEach((it, idx) => {
+                const isChk = (forceAllChecked || isVleD || !hadPrev) ? true : prevChecked.has(it.toUpperCase());
+                if (isChk) anyChecked = true;
+                let div = document.createElement('div'); div.className = 'option-item p-2 hover:bg-blue-50 flex items-center border-b';
+                div.innerHTML = `<input type="checkbox" id="chk_${idx}" value="${it}" onchange="updateSelectAllState()" class="option-checkbox w-4 h-4 text-blue-600 rounded" ${isChk ? 'checked' : ''}><label for="chk_${idx}" class="ml-2 w-full text-sm cursor-pointer">${it}</label>`;
+                frag.appendChild(div);
+            });
+            if (!anyChecked && itemsMap.size > 0) {
+                frag.querySelectorAll('.option-checkbox').forEach(c => c.checked = true);
+            }
+            list.appendChild(frag); updateSelectAllState(); updateDropdownBtnText();
+            return Array.from(itemsMap.values());
         }
         function toggleCompareMode() {
             const keys = activeViewMode === 'monthly' ? getMonthlyKeys() : getDailyKeys();
@@ -1046,7 +1938,6 @@
         function updateSelectAllState() { let v = Array.from(document.querySelectorAll('.option-checkbox')).filter(c => c.closest('.option-item').style.display !== 'none'); document.getElementById('selectAllCheckbox').checked = v.length > 0 && v.every(c => c.checked); updateDropdownBtnText(); }
         function updateDropdownBtnText() { let chk = document.querySelectorAll('.option-checkbox:checked'), tot = document.querySelectorAll('.option-checkbox'); document.getElementById('dropdownBtnText').innerText = !chk.length ? "None Selected" : (chk.length === tot.length ? "All Selected" : `${chk.length} Selected`); }
 
-        // --- REPORT CALCULATION & RENDER ---
         function generateFilteredReport() {
             document.getElementById('dropdownMenu').classList.add('hidden');
             currentUnmappedCscIds.clear();
@@ -1058,11 +1949,18 @@
             const dR = findHeaderIndexByKeywords(sh, ['district', 'district name'], ['district']), sR = findHeaderIndexByKeywords(sh, ['service group', 'service', 'service name', 'group'], ['service', 'group'], ['product']), pAuto = findHeaderIndexByKeywords(sh, ['product', 'product name', 'sub service'], ['product']);
             const bR = findHeaderIndexByKeywords(sh, ['block', 'mandal'], ['block', 'mandal']), vR = findHeaderIndexByKeywords(sh, ['village', 'gram panchayat', 'gp'], ['village', 'gp']), mR = findHeaderIndexByKeywords(sh, ['mobile', 'phone'], ['mobile', 'phone']), eR = findHeaderIndexByKeywords(sh, ['email'], ['email']);
             const isVleD = (selectedVleKey !== 'ALL'), isDistD = (!isVleD && rT === 'District' && selD !== 'ALL' && sR !== -1), effP = (pI >= 0 && rT === 'Service & Product') ? pI : (isVleD ? pAuto : -1), isDual = (rT === 'Service & Product') || (isVleD && effP >= 0);
-            let selSet = new Set(Array.from(document.querySelectorAll('.option-checkbox:checked')).map(c => c.value.toUpperCase()));
+
+            let checkedBoxes = Array.from(document.querySelectorAll('.option-checkbox:checked'));
+            let selSet = new Set(checkedBoxes.map(c => c.value.toUpperCase()));
+            if (!selSet.size && isVleD) {
+                const refItems = refreshChecklistOptions(true) || [];
+                refItems.forEach(it => selSet.add(it.toUpperCase()));
+            }
             if (!selSet.size) { alert("Select at least one item."); return; }
 
             let fk = activeMatchingKeys[0], lk = activeMatchingKeys[activeMatchingKeys.length - 1], map = {}, actSrv = new Set();
             let prof = { names: new Set(), cscIds: new Set(), districts: new Set(), blocks: new Set(), villages: new Set(), mobiles: new Set(), emails: new Set() };
+
             activeMatchingKeys.forEach(dk => {
                 let rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
                 let sG = resolveSheetColumnIndex(hi.row, gI, sh), sP = effP >= 0 ? resolveSheetColumnIndex(hi.row, effP, sh) : -1, sC = useC ? resolveSheetColumnIndex(hi.row, cI, sh) : -1, sN = useN ? resolveSheetColumnIndex(hi.row, nI, sh) : -1;
@@ -1089,35 +1987,50 @@
                     }
 
                     let key = rgk.toUpperCase(), prod = ""; if (isDual && sP >= 0) { prod = cleanDistText(row[sP]) || "—"; key = key + "|||" + prod.toUpperCase(); }
-                    if (!map[key]) map[key] = { name: rgk, product: prod, txns: 0, rowCount: 0, cscSet: new Set(), amtP: 0, revP: 0, st: 0, en: 0 };
+                    if (!map[key]) {
+                        map[key] = { name: rgk, product: prod, txns: 0, rowCount: 0, monthCscSet: new Set(), amtP: 0, revP: 0, st: 0, en: 0 };
+                    }
                     let tv = parseNumber(row[sT]), ap = Math.round(parseNumber(row[sA]) * 100), rp = Math.round(parseNumber(row[sRev]) * 100);
                     if (isVleD && (tv > 0 || ap > 0 || rp > 0)) actSrv.add(rgk.toUpperCase());
-                    map[key].rowCount++; if (useC && cid) map[key].cscSet.add(cid);
+                    map[key].rowCount++;
+                    if (useC && cid) map[key].monthCscSet.add(cid);
                     map[key].txns += tv; map[key].amtP += ap; map[key].revP += rp; if (dk === fk) map[key].st += tv; if (dk === lk) map[key].en += tv;
                 }
             });
 
             updateUnmappedAssignUI();
 
-            let arr = Object.values(map).map(d => { let diff = d.en - d.st, pct = d.st > 0 ? (diff / d.st) * 100 : (d.en > 0 ? 100 : 0); return { ...d, amount: d.amtP / 100, revenue: d.revP / 100, uniqueCscs: useC ? d.cscSet.size : d.rowCount, diff, pct }; });
+            let arr = Object.values(map).map(d => {
+                let diff = d.en - d.st, pct = d.st > 0 ? (diff / d.st) * 100 : (d.en > 0 ? 100 : 0);
+                const monthCscs = useC ? d.monthCscSet.size : d.rowCount;
+                return { ...d, amount: d.amtP / 100, revenue: d.revP / 100, monthCscs, diff, pct };
+            });
             let degCnt = arr.filter(d => d.diff < 0).length; if (degOnly) arr = arr.filter(d => d.diff < 0);
             if ((sOpt === 'degrowth' && isCmp) || degOnly) arr.sort((a, b) => a.diff - b.diff);
-            else if (sOpt === 'cscs') arr.sort((a, b) => b.uniqueCscs - a.uniqueCscs);
+            else if (sOpt === 'monthCscs') arr.sort((a, b) => b.monthCscs - a.monthCscs);
             else if (sOpt === 'txns') arr.sort((a, b) => b.txns - a.txns);
             else if (sOpt === 'amt') arr.sort((a, b) => b.amtP - a.amtP);
             else if (sOpt === 'rev') arr.sort((a, b) => b.revP - a.revP);
             else arr.sort((a, b) => a.name.localeCompare(b.name));
 
-            let gCsc = new Set(), tot = { txns: 0, uniqueCscs: 0, amtP: 0, revP: 0, st: 0, en: 0 };
-            arr.forEach(d => { if (useC) d.cscSet.forEach(id => gCsc.add(id)); else tot.uniqueCscs += d.rowCount; tot.txns += d.txns; tot.amtP += d.amtP; tot.revP += d.revP; tot.st += d.st; tot.en += d.en; });
-            if (useC) tot.uniqueCscs = gCsc.size; tot.amount = tot.amtP / 100; tot.revenue = tot.revP / 100;
+            let gMonthCsc = new Set(), tot = { txns: 0, monthCscs: 0, amtP: 0, revP: 0, st: 0, en: 0 };
+            arr.forEach(d => {
+                if (useC) d.monthCscSet.forEach(id => gMonthCsc.add(id));
+                else tot.monthCscs += d.monthCscs;
+                tot.txns += d.txns; tot.amtP += d.amtP; tot.revP += d.revP; tot.st += d.st; tot.en += d.en;
+            });
+            if (useC) tot.monthCscs = gMonthCsc.size;
+            tot.amount = tot.amtP / 100; tot.revenue = tot.revP / 100;
 
             const actCnt = isVleD ? (actSrv.size || new Set(arr.map(d => d.name.toUpperCase())).size) : 0;
-            const tb = document.getElementById('tableBody'), tf = document.getElementById('tableFoot'), ph = document.getElementById('tableProductHeader'), gh = document.getElementById('tableGroupHeader'), ch = document.getElementById('tableCscHeader'), dh = document.getElementById('tableDegrowthHeader'), db = document.getElementById('degrowthSummaryBanner'), vpc = document.getElementById('vleProfileCard'), c1 = document.getElementById('card1Label');
+            const tb = document.getElementById('tableBody'), tf = document.getElementById('tableFoot'), ph = document.getElementById('tableProductHeader'), gh = document.getElementById('tableGroupHeader'), mh = document.getElementById('tableMonthCscHeader'), dh = document.getElementById('tableDegrowthHeader'), db = document.getElementById('degrowthSummaryBanner'), vpc = document.getElementById('vleProfileCard'), c2 = document.getElementById('card2Label');
             tb.innerHTML = '';
 
+            const periodLabel = formatDisplayDate(lk);
             if (isVleD) {
-                gh.innerText = 'Service Name'; ph.classList.toggle('hidden', !isDual); ch.innerText = 'Status'; c1.innerText = 'Active Services'; vpc.classList.remove('hidden');
+                gh.innerText = 'Service Name'; ph.classList.toggle('hidden', !isDual);
+                mh.innerText = 'Status'; c2.innerText = 'Total Txns';
+                vpc.classList.remove('hidden');
                 const vName = Array.from(prof.names).filter(Boolean).join(', ') || (typeof selectedVleKey === 'object' ? selectedVleKey.value : selectedVleKey);
                 document.getElementById('vleAvatarInitials').innerText = vName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'VL';
                 document.getElementById('vleProfileName').innerText = vName; document.getElementById('vleActiveServicesBadge').innerText = `Active in ${actCnt} Services`;
@@ -1127,12 +2040,16 @@
                 if (prof.blocks.size) flds.push({ label: 'Mandal / Block', value: Array.from(prof.blocks).join(', ') });
                 if (prof.villages.size) flds.push({ label: 'Village / GP', value: Array.from(prof.villages).join(', ') });
                 if (prof.mobiles.size) flds.push({ label: 'Mobile', value: Array.from(prof.mobiles).join(', ') });
+                if (prof.emails.size) flds.push({ label: 'Email', value: Array.from(prof.emails).join(', ') });
                 flds.push({ label: 'Active Services', value: `${actCnt} Services` }, { label: 'Total Txns', value: tot.txns.toLocaleString('en-IN') });
                 currentVleProfileData = { name: vName, activeServicesText: `Active in ${actCnt} Services`, fields: flds };
                 document.getElementById('vleProfileGrid').innerHTML = flds.map(f => `<div class="bg-white border border-amber-200 rounded-lg px-3 py-2"><span class="text-[10px] font-bold uppercase text-amber-800 block">${f.label}</span><span class="font-bold text-slate-900 text-xs">${f.value}</span></div>`).join('');
             } else {
-                vpc.classList.add('hidden'); currentVleProfileData = null; ch.innerText = 'Unique CSCs'; c1.innerText = 'Total Unique CSCs';
-                gh.innerText = isDistD ? 'Service Name' : (isVle ? 'VLE Name' : (rT === 'District' ? 'District Name' : 'Service Name')); ph.classList.toggle('hidden', !isDual);
+                vpc.classList.add('hidden'); currentVleProfileData = null;
+                mh.innerText = `${periodLabel} CSCs`;
+                c2.innerText = `${periodLabel} CSCs`;
+                gh.innerText = isDistD ? 'Service Name' : (isVle ? 'VLE Name' : (rT === 'District' ? 'District Name' : 'Service Name'));
+                ph.classList.toggle('hidden', !isDual);
             }
 
             dh.classList.toggle('hidden', !isCmp); db.classList.toggle('hidden', !isCmp);
@@ -1145,22 +2062,21 @@
                 let sn = d.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                 let nc = clkDist ? `<td class="p-2 border-r font-semibold text-blue-900 cursor-pointer hover:underline" onclick="selectDistrictDrilldown('${sn}')">${d.name}</td>` : (clkVle ? `<td class="p-2 border-r font-semibold text-blue-900 cursor-pointer hover:underline" onclick="selectVleRowDrilldown('${sn}')">${d.name}</td>` : `<td class="p-2 border-r font-semibold text-blue-900">${d.name}</td>`);
                 let pc = isDual ? `<td class="p-2 border-r font-semibold text-gray-700">${d.product}</td>` : "";
-                let cc = isVleD ? `<td class="p-2 border-r text-center font-bold ${d.txns > 0 ? 'text-emerald-700' : 'text-gray-400'}">${d.txns > 0 ? 'Active' : 'Inactive'}</td>` : `<td class="p-2 border-r text-center font-semibold text-amber-800">${d.uniqueCscs.toLocaleString('en-IN')}</td>`;
+                let mc = isVleD ? `<td class="p-2 border-r text-center font-bold ${d.txns > 0 ? 'text-emerald-700' : 'text-gray-400'}">${d.txns > 0 ? 'Active' : 'Inactive'}</td>` : `<td class="p-2 border-r text-center font-bold text-emerald-800 bg-emerald-50/40">${d.monthCscs.toLocaleString('en-IN')}</td>`;
                 let dc = ""; if (isCmp) { let s = d.diff > 0 ? "+" : "", a = d.diff < 0 ? "▼" : (d.diff > 0 ? "▲" : "•"); dc = `<td class="p-2 border-r text-center ${d.diff < 0 ? 'text-red-600 font-extrabold' : 'text-green-700 font-bold'}"><div>${a} ${s}${d.diff.toLocaleString('en-IN')} (${s}${d.pct.toFixed(1)}%)</div><div class="text-[10px] text-gray-500 font-normal">${d.st.toLocaleString('en-IN')} → ${d.en.toLocaleString('en-IN')}</div></td>`; }
-                tr.innerHTML = `<td class="p-2 border-r text-center font-bold text-gray-600">${idx + 1}</td>${nc}${pc}${cc}<td class="p-2 border-r text-center font-semibold">${d.txns.toLocaleString('en-IN')}</td>${dc}<td class="p-2 border-r text-right text-gray-700">₹${d.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="p-2 text-right text-green-700 font-bold">₹${d.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>`;
+                tr.innerHTML = `<td class="p-2 border-r text-center font-bold text-gray-600">${idx + 1}</td>${nc}${pc}${mc}<td class="p-2 border-r text-center font-semibold">${d.txns.toLocaleString('en-IN')}</td>${dc}<td class="p-2 border-r text-right text-gray-700">₹${d.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="p-2 text-right text-green-700 font-bold">₹${d.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>`;
                 frag.appendChild(tr);
             });
             tb.appendChild(frag);
 
             let fd = ""; if (isCmp) { let td = tot.en - tot.st, tp = tot.st > 0 ? ((td / tot.st) * 100).toFixed(1) : "0.0", s = td > 0 ? "+" : "", a = td < 0 ? "▼" : "▲"; fd = `<td class="p-2 border-r text-center font-extrabold ${td < 0 ? 'text-red-700' : 'text-green-700'}">${a} ${s}${td.toLocaleString('en-IN')} (${s}${tp}%)</td>`; }
-            let fc = isVleD ? `<td class="p-2 border-r"></td>` : `<td class="p-2 border-r text-center font-extrabold text-amber-900">${tot.uniqueCscs.toLocaleString('en-IN')}</td>`;
-            tf.innerHTML = `<tr class="bg-gray-200"><td class="p-2 border-r"></td><td class="p-2 border-r text-blue-900 uppercase font-extrabold" ${isDual ? 'colspan="2"' : ''}>GRAND TOTAL</td>${fc}<td class="p-2 border-r text-center font-extrabold">${tot.txns.toLocaleString('en-IN')}</td>${fd}<td class="p-2 border-r text-right font-extrabold">₹${tot.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="p-2 text-right text-green-700 font-extrabold">₹${tot.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td></tr>`;
+            let fm = isVleD ? `<td class="p-2 border-r"></td>` : `<td class="p-2 border-r text-center font-extrabold text-emerald-900">${tot.monthCscs.toLocaleString('en-IN')}</td>`;
+            tf.innerHTML = `<tr class="bg-gray-200"><td class="p-2 border-r"></td><td class="p-2 border-r text-blue-900 uppercase font-extrabold" ${isDual ? 'colspan="2"' : ''}>GRAND TOTAL</td>${fm}<td class="p-2 border-r text-center font-extrabold">${tot.txns.toLocaleString('en-IN')}</td>${fd}<td class="p-2 border-r text-right font-extrabold">₹${tot.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="p-2 text-right text-green-700 font-extrabold">₹${tot.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td></tr>`;
 
             document.getElementById('dynamicReportTitle').innerText = (isVleD && currentVleProfileData) ? `${currentVleProfileData.name.toUpperCase()} - ACTIVE SERVICES REPORT` : (isDistD ? `${selD.toUpperCase()} DISTRICT - SERVICE-WISE REPORT` : `${selD !== 'ALL' ? selD.toUpperCase() + ' - ' : ''}${rT.toUpperCase()}-WISE DIGITAL SEVA REPORT`);
             document.getElementById('reportDate').innerText = isMo ? (fk === lk ? `Month: ${formatDisplayDate(fk)}` : `Period: ${formatDisplayDate(fk)} to ${formatDisplayDate(lk)}`) : (fk === lk ? `Date: ${formatDisplayDate(fk)}` : `Period: ${formatDisplayDate(fk)} to ${formatDisplayDate(lk)} (${activeMatchingKeys.length} Days)`);
+            document.getElementById('totMonthCscs').innerText = isVleD ? tot.txns.toLocaleString('en-IN') : tot.monthCscs.toLocaleString('en-IN');
             document.getElementById('totTxns').innerText = tot.txns.toLocaleString('en-IN');
-            document.getElementById('totParticipants').innerText = isVleD ? actCnt.toLocaleString('en-IN') : tot.uniqueCscs.toLocaleString('en-IN');
-            document.getElementById('totAmount').innerText = '₹' + tot.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             document.getElementById('totRevenue').innerText = '₹' + tot.revenue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
         }
 
@@ -1174,21 +2090,76 @@
             if (document.activeElement) document.activeElement.blur();
             const b = document.getElementById('downloadPdfBtn'), o = b.innerHTML; b.innerText = "Generating...";
             try {
-                const { jsPDF } = window.jspdf, pdf = new jsPDF('p', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), mx = 9;
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), mx = 9;
                 const tt = document.getElementById('dynamicReportTitle').innerText.trim(), dt = document.getElementById('reportDate').innerText.trim();
-                const cln = (s) => (s || '').toString().replace(/\(₹\)/g, '(Rs.)').replace(/₹/g, 'Rs. ').replace(/▼/g, 'v ').replace(/▲/g, '^ ').replace(/→/g, '->').trim();
+                const cImg = document.getElementById('cscLogoImg'), dImg = document.getElementById('diLogoImg');
+                const cln = (s) => (s || '').toString().replace(/\(₹\)/g, '(Rs.)').replace(/₹/g, 'Rs. ').replace(/▼/g, 'v ').replace(/▲/g, '^ ').replace(/→/g, '->').replace(/\s+/g, ' ').trim();
+
+                function dLogo(el, x, y, mw, mh, ar) {
+                    if (!el || el.classList.contains('hidden') || !el.src || !el.src.startsWith('data:image/')) return;
+                    const natW = el.naturalWidth || 160, natH = el.naturalHeight || 90;
+                    const r = Math.min(mw / natW, mh / natH), dw = natW * r, dh = natH * r;
+                    const fmt = el.src.includes('image/jpeg') || el.src.includes('image/jpg') ? 'JPEG' : 'PNG';
+                    pdf.addImage(el.src, fmt, ar ? (x + mw - dw) : x, y + (mh - dh) / 2, dw, dh);
+                }
+
+                function dHead(pn) {
+                    pdf.setFillColor(248, 250, 252); pdf.rect(mx, 5.5, pw - mx * 2, 20.5, 'F');
+                    dLogo(cImg, mx + 1, 7, 24, 15, false); dLogo(dImg, pw - mx - 29, 7, 28, 15, true);
+                    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(30, 58, 138);
+                    const wt = pdf.splitTextToSize(cln(tt).toUpperCase(), pw - 82); pdf.text(wt, pw / 2, 12.2, { align: 'center' });
+                    pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text(cln(dt), pw / 2, Math.max(20.5, 12.2 + wt.length * 4.5), { align: 'center' });
+                    pdf.setDrawColor(30, 58, 138); pdf.setLineWidth(0.5); pdf.line(mx, 26.5, pw - mx, 26.5);
+                    pdf.setDrawColor(203, 213, 225); pdf.setLineWidth(0.3); pdf.line(mx, ph - 10, pw - mx, ph - 10);
+                    pdf.setFont('helvetica', 'italic'); pdf.setFontSize(8); pdf.setTextColor(100, 116, 139); pdf.text('AP CSC e-Governance - Official MIS Report', mx, ph - 5.5);
+                    pdf.setFont('helvetica', 'bold'); pdf.text(`Page ${pn}`, pw - mx, ph - 5.5, { align: 'right' });
+                }
+
+                const thCells = Array.from(document.querySelectorAll('#tableContainer thead th')).filter(th => !th.classList.contains('hidden')).map(th => cln(th.innerText));
+                const bodyRows = Array.from(document.querySelectorAll('#tableContainer tbody tr'));
+                const hasData = bodyRows.length > 0 && !bodyRows[0].innerText.toLowerCase().includes('no matching records');
+                const dtBody = hasData ? bodyRows.map((tr, idx) => {
+                    const tds = Array.from(tr.querySelectorAll('td')).filter(td => !td.classList.contains('hidden')).map(td => cln(td.innerText));
+                    if (tds.length > 0) tds[0] = String(idx + 1);
+                    return tds;
+                }) : [['1', 'No matching records found.']];
+                const footCells = Array.from(document.querySelectorAll('#tableContainer tfoot td')).filter(td => !td.classList.contains('hidden')).map(td => cln(td.innerText));
+
+                let cy = 30.5;
+                if (currentVleProfileData) {
+                    const dl = currentVleProfileData.fields.map(f => `${cln(f.label)}: ${cln(f.value)}`).join('  |  '), wd = pdf.splitTextToSize(dl, pw - mx * 2 - 6), bh = 10 + wd.length * 4.2;
+                    pdf.setFillColor(255, 251, 235); pdf.setDrawColor(245, 158, 11); pdf.roundedRect(mx, cy, pw - mx * 2, bh, 1.5, 1.5, 'FD');
+                    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9.5); pdf.setTextColor(30, 58, 138); pdf.text(`VLE PROFILE: ${cln(currentVleProfileData.name).toUpperCase()}`, mx + 3, cy + 5.2);
+                    pdf.setTextColor(21, 128, 61); pdf.text(cln(currentVleProfileData.activeServicesText), pw - mx - 3, cy + 5.2, { align: 'right' });
+                    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.setTextColor(51, 65, 85); pdf.text(wd, mx + 3, cy + 10); cy += bh + 3.5;
+                }
+                const cards = [
+                    { l: cln(document.getElementById('card2Label').innerText).toUpperCase(), v: cln(document.getElementById('totMonthCscs').innerText), bg: [220, 252, 231], bd: [22, 163, 74], tx: [22, 101, 52] },
+                    { l: 'TOTAL TRANSACTIONS', v: cln(document.getElementById('totTxns').innerText), bg: [224, 231, 255], bd: [79, 70, 229], tx: [49, 46, 129] },
+                    { l: 'TOTAL REVENUE', v: cln(document.getElementById('totRevenue').innerText), bg: [243, 232, 255], bd: [147, 51, 234], tx: [88, 28, 135] }
+                ], cw = (pw - mx * 2 - 6) / 3;
+                cards.forEach((c, i) => {
+                    const x = mx + i * (cw + 3); pdf.setFillColor(...c.bg); pdf.setDrawColor(...c.bd); pdf.roundedRect(x, cy, cw, 15.5, 1.5, 1.5, 'FD');
+                    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(7.5); pdf.setTextColor(71, 85, 105); pdf.text(c.l, x + cw / 2, cy + 5.5, { align: 'center' });
+                    pdf.setFontSize(10); pdf.setTextColor(...c.tx); pdf.text(c.v, x + cw / 2, cy + 12, { align: 'center' });
+                });
                 pdf.autoTable({
-                    html: '#tableContainer table', startY: 32, margin: { top: 30, left: mx, right: mx, bottom: 14 }, theme: 'grid', showHead: 'everyPage', showFoot: 'lastPage',
-                    styles: { font: 'times', fontSize: 8.5, cellPadding: 2.4, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.25 },
-                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', halign: 'center' },
-                    footStyles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], fontStyle: 'bold' },
-                    didParseCell: (d) => { if (d.cell.text) d.cell.text = d.cell.text.map(cln); },
-                    didDrawPage: (d) => {
-                        pdf.setFont('times', 'bold'); pdf.setFontSize(12); pdf.setTextColor(30, 58, 138); pdf.text(cln(tt).toUpperCase(), pw / 2, 13, { align: 'center' });
-                        pdf.setFontSize(9.5); pdf.setTextColor(71, 85, 105); pdf.text(cln(dt), pw / 2, 20, { align: 'center' });
-                        pdf.setDrawColor(30, 58, 138); pdf.line(mx, 25, pw - mx, 25);
-                        pdf.setFontSize(8.5); pdf.text(`Page ${d.pageNumber}`, pw - mx, ph - 6, { align: 'right' });
-                    }
+                    head: [thCells], body: dtBody, foot: footCells.length ? [footCells] : [],
+                    startY: cy + 19.5, margin: { top: 30, left: mx, right: mx, bottom: 14 }, theme: 'grid', rowPageBreak: 'avoid', showHead: 'everyPage', showFoot: 'lastPage',
+                    styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2.6, minCellHeight: 7.8, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.25, valign: 'middle' },
+                    alternateRowStyles: { fillColor: [248, 250, 252] },
+                    headStyles: { fillColor: [30, 58, 138], textColor: [255, 255, 255], font: 'helvetica', fontStyle: 'bold', fontSize: 8.5, halign: 'center' },
+                    footStyles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], font: 'helvetica', fontStyle: 'bold', fontSize: 8.5 },
+                    didParseCell: function(data) {
+                        const colCount = data.table.columns.length;
+                        if (data.column.index === 0) { data.cell.styles.cellWidth = 12; data.cell.styles.halign = 'center'; data.cell.styles.fontStyle = 'bold'; }
+                        else if (data.column.index === 1 && data.section === 'body') { data.cell.styles.fontStyle = 'bold'; data.cell.styles.textColor = [30, 58, 138]; }
+                        else if (data.column.index >= colCount - 2 && data.section !== 'head') { data.cell.styles.halign = 'right'; if (data.column.index === colCount - 1) { data.cell.styles.fontStyle = 'bold'; data.cell.styles.textColor = [21, 128, 61]; } }
+                        else if (data.column.index >= colCount - 4 && data.section !== 'head') { data.cell.styles.halign = 'center'; }
+                    },
+                    didDrawPage: function(data) { dHead(data.pageNumber); }
                 });
                 pdf.save(`${getExportFilenameBase()}.pdf`); b.innerHTML = o;
             } catch (err) { alert("Error generating PDF: " + err.message); b.innerHTML = o; }

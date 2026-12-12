@@ -254,7 +254,7 @@
                 <div id="monthlyUploadPanel" class="hidden max-w-xl mx-auto py-4">
                     <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl font-bold">M</div>
                     <h2 id="monthlyUploadLabel" class="text-lg font-extrabold text-indigo-950 mb-1">Upload Overall Monthly Report</h2>
-                    <p class="text-xs text-slate-500 mb-5">Select the Report Month and upload the consolidated monthly Excel, CSV or ZIP file.</p>
+                    <p class="text-xs text-slate-500 mb-5">Select exact Report Month and upload the consolidated monthly Excel, CSV or ZIP file.</p>
                     <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
                         <div class="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-indigo-200 shadow-2xs">
                             <label for="uploadMonth" class="text-[11px] font-bold text-indigo-700 uppercase">Report Month</label>
@@ -265,12 +265,12 @@
                     </div>
                 </div>
 
-                <!-- FY-Wise Separate Upload Panel (FY 2024-25, FY 2025-26, FY 2026-27) -->
+                <!-- FY-Wise Strict Manual Upload Panel (FY 2024-25, FY 2025-26, FY 2026-27) -->
                 <div id="fyUploadPanel" class="hidden text-left mt-2 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                         <div>
-                            <h2 class="text-base md:text-lg font-extrabold text-slate-900">Financial Year-Wise Separate Upload</h2>
-                            <p class="text-xs text-slate-500">Aa FY box lo upload chesina files aa Financial Year ke lock avthayi (Dec 2026 lo mix avvavu).</p>
+                            <h2 class="text-base md:text-lg font-extrabold text-slate-900">Financial Year-Wise Separate Upload (Strict Manual Selection)</h2>
+                            <p class="text-xs text-slate-500">Meeru select chesina exact Month &amp; Year ke save avthundi (auto-guessing off). Already upload chesinavi kuda <b>Edit Month</b> tho fix cheyochu.</p>
                         </div>
                         <button onclick="openDashboardFromSaved()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">Open Dashboard →</button>
                     </div>
@@ -287,9 +287,9 @@
                             </div>
                             <div class="p-4 space-y-3 border-b border-slate-100">
                                 <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Month Selection</label>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Exact Month &amp; Year</label>
                                     <select id="fyMonthSel_2024-2025" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none">
-                                        <option value="AUTO">Auto-Detect Month (Multi-File / ZIP)</option>
+                                        <option value="MULTI">Select Month Per File (Multi-File Popup)</option>
                                         <option value="2024-04">Apr 2024</option><option value="2024-05">May 2024</option><option value="2024-06">Jun 2024</option>
                                         <option value="2024-07">Jul 2024</option><option value="2024-08">Aug 2024</option><option value="2024-09">Sep 2024</option>
                                         <option value="2024-10">Oct 2024</option><option value="2024-11">Nov 2024</option><option value="2024-12">Dec 2024</option>
@@ -313,9 +313,9 @@
                             </div>
                             <div class="p-4 space-y-3 border-b border-slate-100">
                                 <div>
-                                    <label class="block text-[10px] font-bold uppercase text-blue-700 mb-1">Month Selection</label>
+                                    <label class="block text-[10px] font-bold uppercase text-blue-700 mb-1">Exact Month &amp; Year</label>
                                     <select id="fyMonthSel_2025-2026" class="w-full border border-blue-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 bg-blue-50/50 focus:outline-none">
-                                        <option value="AUTO">Auto-Detect Month (Multi-File / ZIP)</option>
+                                        <option value="MULTI">Select Month Per File (Multi-File Popup)</option>
                                         <option value="2025-04">Apr 2025</option><option value="2025-05">May 2025</option><option value="2025-06">Jun 2025</option>
                                         <option value="2025-07">Jul 2025</option><option value="2025-08">Aug 2025</option><option value="2025-09">Sep 2025</option>
                                         <option value="2025-10">Oct 2025</option><option value="2025-11">Nov 2025</option><option value="2025-12">Dec 2025</option>
@@ -339,9 +339,9 @@
                             </div>
                             <div class="p-4 space-y-3 border-b border-slate-100">
                                 <div>
-                                    <label class="block text-[10px] font-bold uppercase text-emerald-700 mb-1">Month Selection</label>
+                                    <label class="block text-[10px] font-bold uppercase text-emerald-700 mb-1">Exact Month &amp; Year</label>
                                     <select id="fyMonthSel_2026-2027" class="w-full border border-emerald-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 bg-emerald-50/50 focus:outline-none">
-                                        <option value="AUTO">Auto-Detect Month (Multi-File / ZIP)</option>
+                                        <option value="MULTI">Select Month Per File (Multi-File Popup)</option>
                                         <option value="2026-04">Apr 2026</option><option value="2026-05">May 2026</option><option value="2026-06">Jun 2026</option>
                                         <option value="2026-07">Jul 2026</option><option value="2026-08">Aug 2026</option><option value="2026-09">Sep 2026</option>
                                         <option value="2026-10">Oct 2026</option><option value="2026-11">Nov 2026</option><option value="2026-12">Dec 2026</option>
@@ -793,6 +793,45 @@
         </div>
     </div>
 
+    <!-- MULTI-FILE EXACT MONTH & YEAR CONFIRMATION MODAL -->
+    <div id="fyMonthQueueModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[85vh]">
+            <div class="px-5 py-3.5 hero-header text-white flex justify-between items-center">
+                <div>
+                    <h3 id="fyQueueModalTitle" class="text-base font-bold">Select Exact Month &amp; Year for Each File</h3>
+                    <p class="text-xs text-blue-100">Auto-detect off chesam — prathi file ki exact Month &amp; Year meere select cheyandi.</p>
+                </div>
+                <button onclick="closeFyMonthQueue()" class="text-white font-bold text-sm">✕</button>
+            </div>
+            <div id="fyMonthQueueBody" class="p-4 overflow-y-auto divide-y divide-slate-100 flex-1 space-y-1"></div>
+            <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+                <button onclick="closeFyMonthQueue()" class="px-4 py-2 rounded-xl border bg-white text-xs font-bold">Cancel</button>
+                <button id="fyQueueSaveBtn" onclick="confirmSaveFyMonthQueue()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">Confirm &amp; Save All →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT EXISTING FILE MONTH & YEAR MODAL -->
+    <div id="changeMonthModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-200">
+            <div class="px-5 py-3.5 bg-blue-900 text-white flex justify-between items-center">
+                <h3 class="text-sm font-bold">Change Month &amp; Year</h3>
+                <button onclick="closeChangeMonthModal()" class="text-white font-bold text-sm">✕</button>
+            </div>
+            <div class="p-5 space-y-4 text-sm">
+                <div class="text-xs text-slate-600">Current: <span id="changeMonthOldLabel" class="font-extrabold text-slate-900">—</span></div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Select Correct Month &amp; Year</label>
+                    <input type="month" id="changeMonthNewInput" class="w-full border border-blue-300 rounded-xl p-2.5 text-sm font-bold text-slate-900 bg-white focus:outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button onclick="closeChangeMonthModal()" class="px-4 py-2 rounded-xl border bg-slate-50 text-xs font-bold">Cancel</button>
+                    <button onclick="saveDatasetMonthChange()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Save Change →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- RAW EXCEL DATA PREVIEW MODAL -->
     <div id="rawPreviewModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 md:p-6">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl h-[88vh] flex flex-col overflow-hidden border border-slate-200">
@@ -827,6 +866,7 @@
         let rawPreviewState = { key: "", headers: [], allRows: [], filteredRows: [], page: 1, pageSize: 100 }, rawSearchTimer = null, quickLookedUpCscId = "";
         let dedicatedYtdKeys = [], dedicatedMonthKeys = [], dedicatedElecKeys = [];
         let elecVleDataStore = new Map(), elecMonthsStore = [], selectedElecVleKey = null, selectedElecFy = 'ALL';
+        let pendingFyMonthQueue = [], pendingFyQueueMode = 'fy', editingMonthDatasetKey = '';
 
         const isMonthlyKey = (k) => typeof k === 'string' && k.startsWith('MONTH_');
         const getDailyKeys = () => Object.keys(savedDatasets).filter(k => k !== MASTER_KEY && !isMonthlyKey(k) && !k.startsWith('YTD_RPT_') && !k.startsWith('ELEC_') && !k.startsWith('FY_')).sort();
@@ -1064,133 +1104,197 @@
             districtMasterMap = {}; delete savedDatasets[MASTER_KEY]; await deleteDatasetFromDB(MASTER_KEY); updateMasterStatusUI(); renderYtdActiveReport(); renderElectricityReport();
         }
 
-        // ================= FY-WISE SEPARATE UPLOAD MODULE =================
-        function detectMonthLockedToFy(name, fy) {
-            if (!name || !fy) return '';
-            const y1 = fy.slice(0, 4), y2 = fy.slice(5, 9);
-            const mapMoToFy = (mo) => (Number(mo) >= 4 ? `${y1}-${mo}` : `${y2}-${mo}`);
-            const s = name.toString().trim();
+        // ================= STRICT MANUAL FY UPLOAD & EDIT MONTH MODULE =================
+        function openChangeMonthModal(oldKey) {
+            editingMonthDatasetKey = oldKey;
+            const m = oldKey.match(/(\d{4}-\d{2})/);
+            document.getElementById('changeMonthOldLabel').innerText = formatDisplayDate(oldKey);
+            document.getElementById('changeMonthNewInput').value = m ? m[1] : new Date().toISOString().slice(0, 7);
+            document.getElementById('changeMonthModal').classList.remove('hidden');
+        }
+        function closeChangeMonthModal() {
+            editingMonthDatasetKey = '';
+            document.getElementById('changeMonthModal').classList.add('hidden');
+        }
+        async function saveDatasetMonthChange() {
+            const oldKey = editingMonthDatasetKey;
+            const newYm = document.getElementById('changeMonthNewInput').value;
+            if (!oldKey || !newYm || !savedDatasets[oldKey]) return;
 
-            const moMap = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
-            let m = s.match(/(?:^|[^a-zA-Z])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?=$|[^a-zA-Z])/i);
-            if (m) return mapMoToFy(moMap[m[1].toLowerCase().slice(0, 3)]);
+            let newKey = '';
+            if (oldKey.startsWith('MONTH_')) newKey = `MONTH_${newYm}`;
+            else if (oldKey.startsWith('ELEC_')) newKey = oldKey.replace(/^ELEC_\d{4}-\d{2}_/, `ELEC_${newYm}_`);
+            else { alert("Ee file type ki month change support ledu."); return; }
 
-            m = s.match(/(?:^|[^0-9])(20\d{2})[-_\s./](0?[1-9]|1[0-2])(?=$|[^0-9])/);
-            if (m) return mapMoToFy(m[2].padStart(2, '0'));
+            if (newKey === oldKey) { closeChangeMonthModal(); return; }
+            if (savedDatasets[newKey] && !confirm(`${formatDisplayDate(newKey)} lo already data undi. Replace cheyala?`)) return;
 
-            m = s.match(/(?:^|[^0-9])(0?[1-9]|[12]\d|3[01])[-_\s./](0?[1-9]|1[0-2])[-_\s./](20\d{2})(?=$|[^0-9])/);
-            if (m) return mapMoToFy(m[2].padStart(2, '0'));
+            savedDatasets[newKey] = savedDatasets[oldKey];
+            await saveDatasetToDB(newKey, savedDatasets[newKey]);
+            await deleteDatasetFromDB(oldKey);
+            delete savedDatasets[oldKey];
 
-            m = s.match(/(?:^|[^0-9])(0?[1-9]|1[0-2])[-_\s./](20\d{2})(?=$|[^0-9])/);
-            if (m) return mapMoToFy(m[1].padStart(2, '0'));
+            closeChangeMonthModal();
+            syncDedicatedReportKeys();
+            renderSavedDatesUI();
+            renderFyUploadLists();
+            renderElectricityReport();
+            alert(`Success! ${formatDisplayDate(newKey)} ga update ayindi.`);
+        }
 
-            return '';
+        function closeFyMonthQueue() {
+            pendingFyMonthQueue = [];
+            document.getElementById('fyMonthQueueModal').classList.add('hidden');
+        }
+
+        function renderFyMonthQueueList() {
+            const body = document.getElementById('fyMonthQueueBody');
+            if (!pendingFyMonthQueue.length) { closeFyMonthQueue(); return; }
+            body.innerHTML = pendingFyMonthQueue.map((item, idx) => `
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 flex-1 min-w-0">
+                        <span class="text-xs font-bold text-slate-400">${idx + 1}.</span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-800 truncate" title="${item.file.name}">${item.file.name}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <input type="month" value="${item.assignedYm}" onchange="pendingFyMonthQueue[${idx}].assignedYm=this.value" class="border border-blue-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 bg-white">
+                        <button onclick="pendingFyMonthQueue.splice(${idx},1);renderFyMonthQueueList()" class="text-rose-500 font-bold text-sm px-1">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openFyMonthQueueModal(files, mode, defaultYm, titleText) {
+            pendingFyQueueMode = mode;
+            pendingFyMonthQueue = files.map(f => ({ file: f, assignedYm: defaultYm }));
+            document.getElementById('fyQueueModalTitle').innerText = titleText || 'Select Exact Month & Year for Each File';
+            renderFyMonthQueueList();
+            document.getElementById('fyMonthQueueModal').classList.remove('hidden');
+        }
+
+        async function readAllSheetsFromFile(file) {
+            let combined = [];
+            const fn = file.name.toLowerCase();
+            const appendSheet = (rows) => {
+                if (!rows || rows.length < 2) return;
+                if (!combined.length) combined = rows;
+                else {
+                    const h = getHeaderRowFromSheet(rows);
+                    combined = combined.concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1));
+                }
+            };
+            if (fn.endsWith('.zip') || file.type.includes('zip')) {
+                const zip = await JSZip.loadAsync(file);
+                for (let p in zip.files) {
+                    if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
+                        const wb = XLSX.read(await zip.files[p].async("arraybuffer"), { type: 'array' });
+                        wb.SheetNames.forEach(sn => appendSheet(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" })));
+                    }
+                }
+            } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
+                const wb = XLSX.read(await readFileAsArrayBuffer(file), { type: 'array' });
+                wb.SheetNames.forEach(sn => appendSheet(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" })));
+            }
+            return combined;
+        }
+
+        async function confirmSaveFyMonthQueue() {
+            if (!pendingFyMonthQueue.length) return;
+            if (pendingFyMonthQueue.some(x => !x.assignedYm)) {
+                alert("Prathi file ki exact Month & Year select cheyandi.");
+                return;
+            }
+            const btn = document.getElementById('fyQueueSaveBtn');
+            const orig = btn ? btn.innerText : '';
+            if (btn) { btn.innerText = "Saving..."; btn.disabled = true; }
+
+            try {
+                let savedCount = 0;
+                if (pendingFyQueueMode === 'elec') {
+                    for (let item of pendingFyMonthQueue) {
+                        const rows = await readAllSheetsFromFile(item.file);
+                        if (rows.length >= 2) {
+                            applyDistrictMasterToRows(rows);
+                            const safeName = item.file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                            const dbKey = `ELEC_${item.assignedYm}_${Date.now()}_${savedCount}_${safeName}`;
+                            savedDatasets[dbKey] = rows;
+                            await saveDatasetToDB(dbKey, rows);
+                            savedCount++;
+                        }
+                    }
+                } else {
+                    const monthBatches = {};
+                    for (let item of pendingFyMonthQueue) {
+                        const rows = await readAllSheetsFromFile(item.file);
+                        if (rows.length < 2) continue;
+                        const mk = `MONTH_${item.assignedYm}`;
+                        if (!monthBatches[mk]) monthBatches[mk] = rows;
+                        else {
+                            const h = getHeaderRowFromSheet(rows);
+                            monthBatches[mk] = monthBatches[mk].concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1));
+                        }
+                    }
+                    for (let mk of Object.keys(monthBatches)) {
+                        applyDistrictMasterToRows(monthBatches[mk]);
+                        savedDatasets[mk] = monthBatches[mk];
+                        await saveDatasetToDB(mk, monthBatches[mk]);
+                        savedCount++;
+                    }
+                }
+
+                closeFyMonthQueue();
+                syncDedicatedReportKeys();
+                renderSavedDatesUI();
+                renderFyUploadLists();
+                renderElectricityReport();
+                alert(`Saved ${savedCount} month dataset(s) strictly to your selected Month & Year!`);
+            } catch (err) {
+                alert("Upload error: " + err.message);
+            } finally {
+                if (btn) { btn.innerText = orig; btn.disabled = false; }
+            }
         }
 
         async function handleFyFileUpload(e, fy) {
             const files = Array.from(e.target.files || []); if (!files.length) return;
-            const chosenMonth = document.getElementById(`fyMonthSel_${fy}`)?.value || 'AUTO';
+            const chosenMonth = document.getElementById(`fyMonthSel_${fy}`)?.value || 'MULTI';
+            e.target.value = '';
+
+            if (chosenMonth === 'MULTI') {
+                const startYm = `${fy.slice(0, 4)}-04`;
+                openFyMonthQueueModal(files, 'fy', startYm, `FY ${fy} — Select Exact Month & Year`);
+                return;
+            }
+
             const lbl = document.getElementById(`fyUploadLbl_${fy}`);
             const origLbl = lbl ? lbl.innerText : '';
-            if (lbl) lbl.innerText = `Processing FY ${fy}...`;
-
-            const monthBatches = {};
-            const consolidatedBatches = [];
-
-            const processSheetRows = (rows, sourceName) => {
-                if (!rows || rows.length < 2) return;
-                const targetYm = chosenMonth !== 'AUTO' ? chosenMonth : detectMonthLockedToFy(sourceName, fy);
-
-                if (targetYm) {
-                    const mk = `MONTH_${targetYm}`;
-                    if (!monthBatches[mk]) monthBatches[mk] = rows;
-                    else {
-                        const h = getHeaderRowFromSheet(rows);
-                        monthBatches[mk] = monthBatches[mk].concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1));
-                    }
-                    return;
-                }
-
-                const hi = getHeaderRowFromSheet(rows);
-                const dateIdx = hi.idx >= 0 ? findHeaderIndexByKeywords(hi.row, ['month', 'txn date', 'transaction date', 'date', 'period'], ['month', 'txn date', 'date'], ['update', 'birth', 'dob']) : -1;
-                if (hi.idx >= 0 && dateIdx >= 0) {
-                    const headerRows = rows.slice(0, hi.idx + 1);
-                    const splitMap = {};
-                    let splitHits = 0;
-                    for (let i = hi.idx + 1; i < rows.length; i++) {
-                        const rawYm = extractYearMonthFromCell(rows[i][dateIdx]) || detectMonthLockedToFy(rows[i][dateIdx], fy);
-                        if (rawYm) {
-                            const lockedYm = detectMonthLockedToFy(rawYm, fy) || rawYm;
-                            if (!splitMap[lockedYm]) splitMap[lockedYm] = [...headerRows];
-                            splitMap[lockedYm].push(rows[i]);
-                            splitHits++;
-                        }
-                    }
-                    if (splitHits > 0) {
-                        Object.entries(splitMap).forEach(([ym, sRows]) => {
-                            const mk = `MONTH_${ym}`;
-                            if (!monthBatches[mk]) monthBatches[mk] = sRows;
-                            else monthBatches[mk] = monthBatches[mk].concat(sRows.slice(hi.idx + 1));
-                        });
-                        return;
-                    }
-                }
-
-                consolidatedBatches.push({ name: sourceName, rows });
-            };
+            if (lbl) lbl.innerText = `Saving to ${formatDisplayDate('MONTH_' + chosenMonth)}...`;
 
             try {
+                let combined = [];
                 for (let f of files) {
-                    const fn = f.name.toLowerCase();
-                    if (fn.endsWith('.zip') || f.type.includes('zip')) {
-                        const zip = await JSZip.loadAsync(f);
-                        for (let p in zip.files) {
-                            if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
-                                const wb = XLSX.read(await zip.files[p].async("arraybuffer"), { type: 'array' });
-                                wb.SheetNames.forEach(sn => {
-                                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" });
-                                    const hint = detectMonthLockedToFy(sn, fy) ? sn : p;
-                                    processSheetRows(rows, hint);
-                                });
-                            }
-                        }
-                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
-                        const wb = XLSX.read(await readFileAsArrayBuffer(f), { type: 'array' });
-                        wb.SheetNames.forEach(sn => {
-                            const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" });
-                            const hint = (wb.SheetNames.length > 1 && detectMonthLockedToFy(sn, fy)) ? sn : f.name;
-                            processSheetRows(rows, hint);
-                        });
+                    const rows = await readAllSheetsFromFile(f);
+                    if (rows.length < 2) continue;
+                    if (!combined.length) combined = rows;
+                    else {
+                        const h = getHeaderRowFromSheet(rows);
+                        combined = combined.concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1));
                     }
                 }
+                if (combined.length < 2) { alert("Valid data kanipinchaledu."); return; }
 
-                let savedCount = 0;
-                for (let mk of Object.keys(monthBatches)) {
-                    applyDistrictMasterToRows(monthBatches[mk]);
-                    savedDatasets[mk] = monthBatches[mk];
-                    await saveDatasetToDB(mk, monthBatches[mk]);
-                    savedCount++;
-                }
-                for (let item of consolidatedBatches) {
-                    applyDistrictMasterToRows(item.rows);
-                    const safeName = item.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-                    const fk = `FY_${fy}_${Date.now()}_${savedCount}_${safeName}`;
-                    savedDatasets[fk] = item.rows;
-                    await saveDatasetToDB(fk, item.rows);
-                    savedCount++;
-                }
-
-                e.target.value = '';
-                if (lbl) lbl.innerText = origLbl;
-                if (!savedCount) { alert("Valid Excel/CSV/ZIP data kanipinchaledu."); return; }
+                const mk = `MONTH_${chosenMonth}`;
+                applyDistrictMasterToRows(combined);
+                savedDatasets[mk] = combined;
+                await saveDatasetToDB(mk, combined);
 
                 renderSavedDatesUI();
                 renderFyUploadLists();
                 renderElectricityReport();
-                alert(`FY ${fy} upload complete! (${savedCount} month/file dataset(s) saved).`);
+                alert(`Saved strictly under ${formatDisplayDate(mk)} (${(combined.length - 1).toLocaleString('en-IN')} rows).`);
             } catch (err) {
-                alert(`FY ${fy} upload error: ` + err.message);
-                e.target.value = '';
+                alert(`Upload error: ` + err.message);
+            } finally {
                 if (lbl) lbl.innerText = origLbl;
             }
         }
@@ -1217,12 +1321,14 @@
                 listEl.innerHTML = allForFy.map(k => {
                     const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
                     const label = k.startsWith('FY_') ? k.replace(/^FY_\d{4}-\d{4}_\d+_\d+_/, '') : formatDisplayDate(k);
+                    const canEdit = k.startsWith('MONTH_');
                     return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-slate-50">
                         <div class="min-w-0">
                             <div class="font-bold text-slate-800 truncate" title="${label}">${label}</div>
                             <div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
+                            ${canEdit ? `<button onclick="openChangeMonthModal('${k}')" class="px-2 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-[10px] font-bold">Edit Month</button>` : ''}
                             <button onclick="openRawPreview('${k}')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold">View</button>
                             <button onclick="removeDate('${k}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold">Delete</button>
                         </div>
@@ -1329,81 +1435,41 @@
             renderElectricityReport();
         }
 
-        function extractYearMonthFromName(name, fallbackYm) {
-            if (!name) return fallbackYm;
-            const s = name.toString().trim();
-            let m = s.match(/(?:^|[^0-9])(20\d{2})[-_\s./](0?[1-9]|1[0-2])(?=$|[^0-9])/);
-            if (m) return `${m[1]}-${m[2].padStart(2, '0')}`;
-            m = s.match(/(?:^|[^0-9])(0?[1-9]|[12]\d|3[01])[-_\s./](0?[1-9]|1[0-2])[-_\s./](20\d{2})(?=$|[^0-9])/);
-            if (m) return `${m[3]}-${m[2].padStart(2, '0')}`;
-            m = s.match(/(?:^|[^0-9])(0?[1-9]|1[0-2])[-_\s./](20\d{2})(?=$|[^0-9])/);
-            if (m) return `${m[2]}-${m[1].padStart(2, '0')}`;
-            const moMap = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
-            m = s.match(/(?:^|[^a-zA-Z])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[-_\s.]*(20\d{2}|\d{2})(?=$|[^0-9])/i);
-            if (m) {
-                const mo = moMap[m[1].toLowerCase().slice(0, 3)];
-                const yr = m[2].length === 2 ? `20${m[2]}` : m[2];
-                if (mo) return `${yr}-${mo}`;
-            }
-            m = s.match(/(?:^|[^0-9])(20\d{2})[-_\s.]*(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?=$|[^a-zA-Z])/i);
-            if (m) {
-                const mo = moMap[m[2].toLowerCase().slice(0, 3)];
-                if (mo) return `${m[1]}-${mo}`;
-            }
-            return fallbackYm;
-        }
-
         function extractYearMonthFromCell(val) {
             if (val === null || val === undefined || val === '') return '';
             if (typeof val === 'number' && val > 30000 && val < 60000) {
                 const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
                 if (!isNaN(dt.getTime())) return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
             }
-            return extractYearMonthFromName(val.toString(), '');
-        }
-
-        function collectElectricityWorkbookSheets(buf, fallbackYm, batch) {
-            const wb = XLSX.read(buf, { type: 'array' });
-            wb.SheetNames.forEach(sn => {
-                const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" });
-                if (rows.length < 2) return;
-                const sheetYm = extractYearMonthFromName(sn, fallbackYm);
-                const key = `ELEC_${sheetYm}_`;
-                if (!batch[key]) batch[key] = rows;
-                else {
-                    const h = getHeaderRowFromSheet(rows);
-                    batch[key] = batch[key].concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1));
-                }
-            });
+            const s = val.toString().trim();
+            let m = s.match(/(?:^|[^0-9])(20\d{2})[-_\s./](0?[1-9]|1[0-2])(?=$|[^0-9])/);
+            if (m) return `${m[1]}-${m[2].padStart(2, '0')}`;
+            m = s.match(/(?:^|[^0-9])(0?[1-9]|[12]\d|3[01])[-_\s./](0?[1-9]|1[0-2])[-_\s./](20\d{2})(?=$|[^0-9])/);
+            if (m) return `${m[3]}-${m[2].padStart(2, '0')}`;
+            return '';
         }
 
         async function handleElectricityUpload(e) {
             const files = Array.from(e.target.files || []); if (!files.length) return;
-            const defaultYm = document.getElementById('elecUploadMonthInput')?.value || new Date().toISOString().slice(0, 7);
-            let added = 0;
+            const chosenYm = document.getElementById('elecUploadMonthInput')?.value || new Date().toISOString().slice(0, 7);
+            e.target.value = '';
+
+            if (files.length > 1) {
+                openFyMonthQueueModal(files, 'elec', chosenYm, 'Electricity Files — Select Exact Month & Year');
+                return;
+            }
             try {
-                for (let f of files) {
-                    const fn = f.name.toLowerCase(), ym = extractYearMonthFromName(f.name, defaultYm), batch = {};
-                    if (fn.endsWith('.zip') || f.type.includes('zip')) {
-                        const zip = await JSZip.loadAsync(f);
-                        for (let p in zip.files) if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
-                            collectElectricityWorkbookSheets(await zip.files[p].async("arraybuffer"), extractYearMonthFromName(p, ym), batch);
-                        }
-                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
-                        collectElectricityWorkbookSheets(await readFileAsArrayBuffer(f), ym, batch);
-                    }
-                    for (let bKey of Object.keys(batch)) {
-                        const rows = batch[bKey];
-                        if (rows && rows.length >= 2) {
-                            applyDistrictMasterToRows(rows);
-                            const dbKey = `${bKey}${Date.now()}_${added}_${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-                            savedDatasets[dbKey] = rows; await saveDatasetToDB(dbKey, rows); added++;
-                        }
-                    }
-                }
-                e.target.value = ''; if (!added) { alert("Valid rows unna Excel/CSV/ZIP file select cheyandi."); return; }
-                syncDedicatedReportKeys(); renderElectricityReport();
-            } catch (err) { alert("Electricity upload error: " + err.message); e.target.value = ''; }
+                const rows = await readAllSheetsFromFile(files[0]);
+                if (rows.length < 2) { alert("Valid rows unna Excel/CSV/ZIP file select cheyandi."); return; }
+                applyDistrictMasterToRows(rows);
+                const safeName = files[0].name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                const dbKey = `ELEC_${chosenYm}_${Date.now()}_0_${safeName}`;
+                savedDatasets[dbKey] = rows;
+                await saveDatasetToDB(dbKey, rows);
+                syncDedicatedReportKeys();
+                renderElectricityReport();
+                alert(`Saved strictly under ${formatDisplayDate('MONTH_' + chosenYm)}.`);
+            } catch (err) { alert("Electricity upload error: " + err.message); }
         }
 
         function renderElecFilesList() {
@@ -1413,7 +1479,7 @@
             wrap.classList.remove('hidden'); if (badge) badge.innerText = `${dedicatedElecKeys.length} file(s)`;
             list.innerHTML = dedicatedElecKeys.map(k => {
                 const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1);
-                return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-amber-50/50"><div class="min-w-0"><div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div><div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="openRawPreview('${k}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold">View Data</button><button onclick="removeDate('${k}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button></div></div>`;
+                return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-amber-50/50"><div class="min-w-0"><div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div><div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="openChangeMonthModal('${k}')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-[11px] font-bold">Edit Month</button><button onclick="openRawPreview('${k}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold">View Data</button><button onclick="removeDate('${k}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button></div></div>`;
             }).join('');
         }
 
@@ -1482,6 +1548,8 @@
 
                 const keyYmMatch = dk.match(/(\d{4}-\d{2})/);
                 const keyYm = keyFy ? `FY_${keyFy}` : (keyYmMatch ? keyYmMatch[1] : 'Other');
+                if (fyMonthSet && !keyFy && !fyMonthSet.has(keyYm)) return;
+
                 const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows); if (hi.idx < 0) return;
                 const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
                 const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
@@ -1498,12 +1566,7 @@
                 for (let i = hi.idx + 1; i < rows.length; i++) {
                     const r = rows[i];
                     if (!isDedicatedFile && !isElectricityRow(r, srvIdx, prodIdx)) continue;
-                    let rowYm = (dateIdx >= 0 ? extractYearMonthFromCell(r[dateIdx]) : '') || keyYm;
-                    if (keyFy && rowYm === keyYm && dateIdx >= 0) {
-                        const locked = detectMonthLockedToFy(r[dateIdx], keyFy);
-                        if (locked) rowYm = locked;
-                    }
-                    if (fyMonthSet && !keyFy && !fyMonthSet.has(rowYm)) continue;
+                    const rowYm = keyFy ? ((dateIdx >= 0 ? extractYearMonthFromCell(r[dateIdx]) : '') || keyYm) : keyYm;
 
                     const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '', vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
                     let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
@@ -1546,7 +1609,7 @@
                 if (kpiEl) kpiEl.innerHTML = "";
                 const emptyMsg = selectedElecFy === 'ALL'
                     ? 'Electricity files upload cheyandi (leda FY-Wise Upload / Monthly tab lo "ELECTRICITY BILL PAYMENT" service data undali).'
-                    : `FY ${selectedElecFy} (Apr ${selectedElecFy.slice(0,4)} – Mar ${selectedElecFy.slice(5)}) ki data kanipinchaledu. "FY-Wise Upload" tab lo FY ${selectedElecFy} files upload cheyandi.`;
+                    : `FY ${selectedElecFy} (Apr ${selectedElecFy.slice(0,4)} – Mar ${selectedElecFy.slice(5)}) ki data kanipinchaledu. "FY-Wise Upload" tab lo FY ${selectedElecFy} files upload cheyandi (leda existing files ki Edit Month click cheyandi).`;
                 headEl.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-3 text-center">Electricity Bill Payment Report</th></tr>`;
                 bodyEl.innerHTML = `<tr><td class="p-8 text-center text-slate-500 font-semibold">${emptyMsg}</td></tr>`;
                 footEl.innerHTML = ""; return;
@@ -2011,9 +2074,11 @@ function renderYtdActiveReport() {
             const makeList = (keys, bg, btnCls, empty) => !keys.length ? `<div class="p-4 text-center text-xs text-slate-400">${empty}</div>` : keys.map(k => {
                 const rc = Math.max(0, (savedDatasets[k]?.length || 1) - 1); totalRows += rc;
                 const isFyFile = k.startsWith('FY_');
+                const canEditMo = k.startsWith('MONTH_');
                 return `<div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 ${bg}">
                     <div class="min-w-0"><div class="font-bold text-slate-800 truncate">${formatDisplayDate(k)}</div><div class="text-[11px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div></div>
                     <div class="flex items-center gap-1.5 shrink-0">
+                        ${canEditMo ? `<button onclick="openChangeMonthModal('${k}')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-bold">Edit Month</button>` : ''}
                         <button onclick="openRawPreview('${k}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">Preview Data</button>
                         ${!isFyFile ? `<button onclick="openSpecificDate('${k}')" class="px-2.5 py-1 rounded-lg ${btnCls} text-xs font-bold">Dashboard</button>` : ''}
                         <button onclick="removeDate('${k}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Delete</button>
@@ -2354,7 +2419,14 @@ function renderYtdActiveReport() {
             l.classList.toggle('hidden', !isCompareEnabled);
         }
         function toggleDropdown() { document.getElementById('dropdownMenu').classList.toggle('hidden'); }
-        window.onclick = function(e) { if (!e.target.closest('#topFilterDiv')) { document.getElementById('dropdownMenu').classList.add('hidden'); updateDropdownBtnText(); } if (!e.target.closest('#vleFilterDiv')) document.getElementById('vleDropdownMenu').classList.add('hidden'); if (e.target.id === 'rawPreviewModal') closeRawPreview(); if (e.target.id === 'unmappedAssignModal') closeUnmappedModal(); }
+        window.onclick = function(e) {
+            if (!e.target.closest('#topFilterDiv')) { document.getElementById('dropdownMenu').classList.add('hidden'); updateDropdownBtnText(); }
+            if (!e.target.closest('#vleFilterDiv')) document.getElementById('vleDropdownMenu').classList.add('hidden');
+            if (e.target.id === 'rawPreviewModal') closeRawPreview();
+            if (e.target.id === 'unmappedAssignModal') closeUnmappedModal();
+            if (e.target.id === 'fyMonthQueueModal') closeFyMonthQueue();
+            if (e.target.id === 'changeMonthModal') closeChangeMonthModal();
+        };
         function filterOptions() { let q = document.getElementById('searchInput').value.toLowerCase(); document.querySelectorAll('.option-item').forEach(i => i.style.display = i.querySelector('label').innerText.toLowerCase().includes(q) ? 'flex' : 'none'); }
         function toggleSelectAll() { let c = document.getElementById('selectAllCheckbox').checked; document.querySelectorAll('.option-checkbox').forEach(i => { if (i.closest('.option-item').style.display !== 'none') i.checked = c; }); updateDropdownBtnText(); }
         function updateSelectAllState() { let v = Array.from(document.querySelectorAll('.option-checkbox')).filter(c => c.closest('.option-item').style.display !== 'none'); document.getElementById('selectAllCheckbox').checked = v.length > 0 && v.every(c => c.checked); updateDropdownBtnText(); }

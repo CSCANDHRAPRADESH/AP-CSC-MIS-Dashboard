@@ -460,6 +460,11 @@
 
                                 <div data-html2canvas-ignore="true" class="flex flex-wrap items-center justify-center gap-2 mt-4 pt-3.5 border-t border-slate-100">
                                     <button onclick="exitElectricityView()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition">← All Tabs</button>
+                                    <div id="elecFyBtnGroup" class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
+                                        <button id="fyBtn_ALL" onclick="setElecFy('ALL')" class="px-3 py-1 rounded-lg text-xs font-bold bg-blue-700 text-white shadow-2xs transition">All</button>
+                                        <button id="fyBtn_2025-2026" onclick="setElecFy('2025-2026')" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">FY 2025-2026</button>
+                                        <button id="fyBtn_2026-2027" onclick="setElecFy('2026-2027')" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">FY 2026-2027</button>
+                                    </div>
                                     <select id="elecSubModeSelect" onchange="closeElecVleProfile();renderElectricityReport()" class="border border-blue-300 rounded-xl px-3 py-1.5 text-xs font-bold text-blue-900 bg-blue-50 focus:outline-none">
                                         <option value="abstract">Month-Wise Abstract (District)</option>
                                         <option value="vle">VLE-Wise Transactions (Evaru Eni)</option>
@@ -1025,13 +1030,91 @@
         function exitElectricityView() { if (activeViewMode === 'electricity') { activeViewMode = 'daily'; document.getElementById('viewModeSelect').value = 'daily'; } setUploadMode('daily'); }
 
         // ================= ELECTRICITY BILL PAYMENT MODULE =================
+        let selectedElecFy = 'ALL';
+
+        function getFyMonths(fy) {
+            if (!fy || fy === 'ALL') return null;
+            const m = fy.match(/^(\d{4})-(\d{4})$/);
+            if (!m) return null;
+            const y1 = m[1], y2 = m[2];
+            return [
+                `${y1}-04`, `${y1}-05`, `${y1}-06`, `${y1}-07`, `${y1}-08`, `${y1}-09`,
+                `${y1}-10`, `${y1}-11`, `${y1}-12`, `${y2}-01`, `${y2}-02`, `${y2}-03`
+            ];
+        }
+
+        function setElecFy(fy) {
+            selectedElecFy = fy;
+            ['ALL', '2025-2026', '2026-2027'].forEach(key => {
+                const btn = document.getElementById(`fyBtn_${key}`);
+                if (!btn) return;
+                btn.className = (key === fy)
+                    ? "px-3 py-1 rounded-lg text-xs font-bold bg-blue-700 text-white shadow-2xs transition"
+                    : "px-3 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition";
+            });
+            const subEl = document.getElementById('elecReportSubtitle');
+            if (subEl && !subEl.dataset.userEdited) {
+                if (fy === '2025-2026') subEl.innerText = 'FY 2025-2026 (Apr 2025 – Mar 2026) • Month-Wise Abstract & VLE Tracker';
+                else if (fy === '2026-2027') subEl.innerText = 'FY 2026-2027 (Apr 2026 – Mar 2027) • Month-Wise Abstract & VLE Tracker';
+                else subEl.innerText = 'Month-Wise Abstract & VLE Transaction Tracker';
+            }
+            closeElecVleProfile();
+            renderElectricityReport();
+        }
+
         function extractYearMonthFromName(name, fallbackYm) {
-            const d = extractDateFromName(name, ""); if (d && /^\d{4}-\d{2}/.test(d)) return d.slice(0, 7);
-            const moMap = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', sept:'09', oct:'10', nov:'11', dec:'12' };
-            const m1 = name.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[-_\s]*(\d{4})\b/i); if (m1) return `${m1[2]}-${moMap[m1[1].toLowerCase().slice(0, 3)]}`;
-            const m2 = name.match(/\b(\d{4})[-_](\d{2})\b/); if (m2) return `${m2[1]}-${m2[2]}`;
+            if (!name) return fallbackYm;
+            const s = name.toString().trim();
+            // YYYY-MM-DD or YYYY_MM
+            let m = s.match(/(?:^|[^0-9])(20\d{2})[-_\s./](0?[1-9]|1[0-2])(?=$|[^0-9])/);
+            if (m) return `${m[1]}-${m[2].padStart(2, '0')}`;
+            // DD-MM-YYYY
+            m = s.match(/(?:^|[^0-9])(0?[1-9]|[12]\d|3[01])[-_\s./](0?[1-9]|1[0-2])[-_\s./](20\d{2})(?=$|[^0-9])/);
+            if (m) return `${m[3]}-${m[2].padStart(2, '0')}`;
+            // MM-YYYY
+            m = s.match(/(?:^|[^0-9])(0?[1-9]|1[0-2])[-_\s./](20\d{2})(?=$|[^0-9])/);
+            if (m) return `${m[2]}-${m[1].padStart(2, '0')}`;
+            // Month Name + Year (e.g. MIS_Apr_2025, Apr-25, April2025)
+            const moMap = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
+            m = s.match(/(?:^|[^a-zA-Z])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[-_\s.]*(20\d{2}|\d{2})(?=$|[^0-9])/i);
+            if (m) {
+                const mo = moMap[m[1].toLowerCase().slice(0, 3)];
+                const yr = m[2].length === 2 ? `20${m[2]}` : m[2];
+                if (mo) return `${yr}-${mo}`;
+            }
+            // Year + Month Name (e.g. 2025_Apr)
+            m = s.match(/(?:^|[^0-9])(20\d{2})[-_\s.]*(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?=$|[^a-zA-Z])/i);
+            if (m) {
+                const mo = moMap[m[2].toLowerCase().slice(0, 3)];
+                if (mo) return `${m[1]}-${mo}`;
+            }
             return fallbackYm;
         }
+
+        function extractYearMonthFromCell(val) {
+            if (val === null || val === undefined || val === '') return '';
+            if (typeof val === 'number' && val > 30000 && val < 60000) {
+                const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
+                if (!isNaN(dt.getTime())) return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+            }
+            return extractYearMonthFromName(val.toString(), '');
+        }
+
+        function collectElectricityWorkbookSheets(buf, fallbackYm, batch) {
+            const wb = XLSX.read(buf, { type: 'array' });
+            wb.SheetNames.forEach(sn => {
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" });
+                if (rows.length < 2) return;
+                const sheetYm = extractYearMonthFromName(sn, fallbackYm);
+                const key = `ELEC_${sheetYm}_`;
+                if (!batch[key]) batch[key] = rows;
+                else {
+                    const h = getHeaderRowFromSheet(rows);
+                    batch[key] = batch[key].concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1));
+                }
+            });
+        }
+
         async function handleElectricityUpload(e) {
             const files = Array.from(e.target.files || []); if (!files.length) return;
             const defaultYm = document.getElementById('elecUploadMonthInput')?.value || new Date().toISOString().slice(0, 7);
@@ -1041,8 +1124,12 @@
                     const fn = f.name.toLowerCase(), ym = extractYearMonthFromName(f.name, defaultYm), batch = {};
                     if (fn.endsWith('.zip') || f.type.includes('zip')) {
                         const zip = await JSZip.loadAsync(f);
-                        for (let p in zip.files) if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) collectWorkbookSheets(await zip.files[p].async("arraybuffer"), `ELEC_${extractYearMonthFromName(p, ym)}_`, batch, true);
-                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) collectWorkbookSheets(await readFileAsArrayBuffer(f), `ELEC_${ym}_`, batch, true);
+                        for (let p in zip.files) if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
+                            collectElectricityWorkbookSheets(await zip.files[p].async("arraybuffer"), extractYearMonthFromName(p, ym), batch);
+                        }
+                    } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
+                        collectElectricityWorkbookSheets(await readFileAsArrayBuffer(f), ym, batch);
+                    }
                     for (let bKey of Object.keys(batch)) {
                         const rows = batch[bKey];
                         if (rows && rows.length >= 2) {
@@ -1056,6 +1143,7 @@
                 syncDedicatedReportKeys(); renderElectricityReport();
             } catch (err) { alert("Electricity upload error: " + err.message); e.target.value = ''; }
         }
+
         function renderElecFilesList() {
             const wrap = document.getElementById('elecFilesListWrap'), list = document.getElementById('elecDedicatedFilesList'), badge = document.getElementById('elecFilesBadge');
             if (!wrap || !list) return;
@@ -1066,23 +1154,28 @@
                 return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-amber-50/50"><div class="min-w-0"><div class="font-bold text-slate-800 truncate" title="${getDedicatedFriendlyLabel(k)}">${getDedicatedFriendlyLabel(k)}</div><div class="text-[10px] text-slate-500">${rc.toLocaleString('en-IN')} rows</div></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="openRawPreview('${k}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold">View Data</button><button onclick="removeDate('${k}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button></div></div>`;
             }).join('');
         }
+
         function isElectricityRow(row, srvIdx, prodIdx) {
             if (srvIdx >= 0) return (row[srvIdx] || '').toString().replace(/\s+/g, ' ').trim().toUpperCase() === 'ELECTRICITY BILL PAYMENT';
             if (prodIdx >= 0) return (row[prodIdx] || '').toString().replace(/\s+/g, ' ').trim().toUpperCase() === 'ELECTRICITY BILL PAYMENT';
             return true;
         }
+
         function getElectricitySourceKeys() {
-            if (dedicatedElecKeys.length) return dedicatedElecKeys;
-            const mKeys = getMonthlyKeys(), dKeys = getDailyKeys();
-            const monthlyYmSet = new Set(mKeys.map(k => k.replace('MONTH_', '').slice(0, 7)));
-            return [...mKeys, ...dKeys.filter(k => !monthlyYmSet.has(k.slice(0, 7)))];
+            const elecYmSet = new Set(dedicatedElecKeys.map(k => (k.match(/(\d{4}-\d{2})/) || [])[1]).filter(Boolean));
+            const mKeys = getMonthlyKeys().filter(k => !elecYmSet.has(k.replace('MONTH_', '').slice(0, 7)));
+            const coveredYms = new Set([...elecYmSet, ...mKeys.map(k => k.replace('MONTH_', '').slice(0, 7))]);
+            const dKeys = getDailyKeys().filter(k => !coveredYms.has(k.slice(0, 7)));
+            return [...dedicatedElecKeys, ...mKeys, ...dKeys];
         }
+
         function openElecDistrictVles(distName) {
             selectedElecVleKey = null; document.getElementById('elecVleProfileCard')?.classList.add('hidden');
             const subSel = document.getElementById('elecSubModeSelect'), distSel = document.getElementById('elecDistrictFilter');
             if (subSel) subSel.value = 'vle'; if (distSel) distSel.value = distName;
             renderElectricityReport();
         }
+
         function openElecVleProfile(vKey) {
             const v = elecVleDataStore.get(vKey); if (!v) return;
             selectedElecVleKey = vKey;
@@ -1106,6 +1199,7 @@
             }).join('');
             card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
+
         function closeElecVleProfile() { selectedElecVleKey = null; document.getElementById('elecVleProfileCard')?.classList.add('hidden'); }
 
         function renderElectricityReport() {
@@ -1113,11 +1207,14 @@
             const mode = document.getElementById('elecSubModeSelect')?.value || 'abstract';
             const distSel = document.getElementById('elecDistrictFilter'), prevDist = distSel?.value || 'ALL';
             const q = (document.getElementById('elecSearchInput')?.value || '').toLowerCase().trim();
-            const elecDedicated = dedicatedElecKeys, sourceKeys = getElectricitySourceKeys();
+            const sourceKeys = getElectricitySourceKeys();
+            const fyMonths = getFyMonths(selectedElecFy);
+            const fyMonthSet = fyMonths ? new Set(fyMonths) : null;
             const monthSet = new Set(), distMap = new Map(), vleMap = new Map(), allDistNames = new Set();
 
             sourceKeys.forEach(dk => {
-                const ymMatch = dk.match(/(\d{4}-\d{2})/), ym = ymMatch ? ymMatch[1] : 'Other';
+                const isDedicatedFile = dk.startsWith('ELEC_');
+                const keyYmMatch = dk.match(/(\d{4}-\d{2})/), keyYm = keyYmMatch ? keyYmMatch[1] : 'Other';
                 const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows); if (hi.idx < 0) return;
                 const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
                 const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
@@ -1125,6 +1222,7 @@
                 const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
                 const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
                 const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+                const dateIdx = findHeaderIndexByKeywords(hi.row, ['month', 'txn date', 'transaction date', 'date', 'period'], ['month', 'txn date', 'date'], ['update', 'birth', 'dob']);
                 const blkIdx = findHeaderIndexByKeywords(hi.row, ['block', 'mandal'], ['block', 'mandal']);
                 const vilIdx = findHeaderIndexByKeywords(hi.row, ['village', 'gram panchayat', 'gp'], ['village', 'gp']);
                 const mobIdx = findHeaderIndexByKeywords(hi.row, ['mobile', 'phone'], ['mobile', 'phone']);
@@ -1132,7 +1230,10 @@
 
                 for (let i = hi.idx + 1; i < rows.length; i++) {
                     const r = rows[i];
-                    if (!elecDedicated.length && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+                    if (!isDedicatedFile && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+                    const rowYm = (dateIdx >= 0 ? extractYearMonthFromCell(r[dateIdx]) : '') || keyYm;
+                    if (fyMonthSet && !fyMonthSet.has(rowYm)) continue;
+
                     const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '', vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
                     let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
                     if (cid && districtMasterMap[cid]) dist = districtMasterMap[cid];
@@ -1141,10 +1242,10 @@
                     if (rowChk.includes('grand total') || dist.toLowerCase() === 'total' || (r[0] || '').toString().trim().toLowerCase() === 'total') continue;
                     const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1; if (txns <= 0) continue;
 
-                    monthSet.add(ym); allDistNames.add(dist);
+                    monthSet.add(rowYm); allDistNames.add(dist);
                     const dKey = dist.toUpperCase();
                     if (!distMap.has(dKey)) distMap.set(dKey, { name: dist, months: {}, cscSet: new Set(), total: 0 });
-                    const dObj = distMap.get(dKey); dObj.months[ym] = (dObj.months[ym] || 0) + txns; if (cid) dObj.cscSet.add(cid); dObj.total += txns;
+                    const dObj = distMap.get(dKey); dObj.months[rowYm] = (dObj.months[rowYm] || 0) + txns; if (cid) dObj.cscSet.add(cid); dObj.total += txns;
 
                     const vKey = cid || vName;
                     if (vKey) {
@@ -1155,7 +1256,7 @@
                         if (!vObj.village && vilIdx >= 0 && r[vilIdx]) vObj.village = cleanDistText(r[vilIdx]);
                         if (!vObj.mobile && mobIdx >= 0 && r[mobIdx]) vObj.mobile = cleanDistText(r[mobIdx]);
                         if (!vObj.email && emlIdx >= 0 && r[emlIdx]) vObj.email = cleanDistText(r[emlIdx]);
-                        vObj.months[ym] = (vObj.months[ym] || 0) + txns; vObj.total += txns;
+                        vObj.months[rowYm] = (vObj.months[rowYm] || 0) + txns; vObj.total += txns;
                     }
                 }
             });
@@ -1172,8 +1273,11 @@
             if (!headEl || !bodyEl || !footEl) return;
             if (!months.length) {
                 if (kpiEl) kpiEl.innerHTML = "";
+                const emptyMsg = selectedElecFy === 'ALL'
+                    ? 'Electricity files upload cheyandi (leda Monthly/Daily reports lo "ELECTRICITY BILL PAYMENT" service data undali).'
+                    : `FY ${selectedElecFy} (Apr ${selectedElecFy.slice(0,4)} – Mar ${selectedElecFy.slice(5)}) ki data kanipinchaledu. Month select chesi aa FY files upload cheyandi.`;
                 headEl.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-3 text-center">Electricity Bill Payment Report</th></tr>`;
-                bodyEl.innerHTML = `<tr><td class="p-8 text-center text-slate-500 font-semibold">Electricity files upload cheyandi (leda Monthly/Daily reports lo "ELECTRICITY BILL PAYMENT" service data undali).</td></tr>`;
+                bodyEl.innerHTML = `<tr><td class="p-8 text-center text-slate-500 font-semibold">${emptyMsg}</td></tr>`;
                 footEl.innerHTML = ""; return;
             }
             const monthColsHtml = months.map(ym => `<th class="py-3 px-2.5 text-center whitespace-nowrap">${ym === 'Other' ? 'Txns' : formatDisplayDate('MONTH_' + ym)}</th>`).join('');
@@ -1227,13 +1331,18 @@
                         <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Active VLEs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${rowsArr.length.toLocaleString('en-IN')}</div></div>
                         <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Displayed Txns</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${grandTotal.toLocaleString('en-IN')}</div></div>
                         <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Top Performer VLE</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${topVle ? (topVle.name !== '—' ? topVle.name : topVle.cscId) : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${topVle ? topVle.total.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
-                        <div class="kpi-card border-l-4 border-l-indigo-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Scope</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${selDist === 'ALL' ? 'All AP Districts' : selDist}</div><div class="text-[11px] font-semibold text-indigo-700">${months.length} Month(s)</div></div>`;
+                        <div class="kpi-card border-l-4 border-l-indigo-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Scope</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${selDist === 'ALL' ? (selectedElecFy === 'ALL' ? 'All AP Districts' : `FY ${selectedElecFy}`) : selDist}</div><div class="text-[11px] font-semibold text-indigo-700">${months.length} Month(s)</div></div>`;
                 }
 
                 footEl.innerHTML = `<tr><td class="py-3 px-2.5"></td><td colspan="3" class="py-3 px-3.5 font-extrabold tracking-wide">TOTAL (${displayRows.length.toLocaleString('en-IN')} VLEs)</td>${months.map(ym => `<td class="py-3 px-2.5 text-center font-extrabold">${totByMonth[ym].toLocaleString('en-IN')}</td>`).join('')}<td class="py-3 px-3.5 text-center font-extrabold text-cyan-300">${grandTotal.toLocaleString('en-IN')}</td></tr>`;
             }
         }
-        function downloadElectricityImage() { captureFullElementAsPng('elecExportCard', 'AP_CSC_Electricity_Bill_Payment_Report.png', 'elecDownloadImgBtn'); }
+
+        function downloadElectricityImage() {
+            const fyTag = selectedElecFy === 'ALL' ? 'All' : `FY_${selectedElecFy}`;
+            captureFullElementAsPng('elecExportCard', `AP_CSC_Electricity_${fyTag}.png`, 'elecDownloadImgBtn');
+        }
+
         function downloadElectricityPdf() {
             try {
                 const { jsPDF } = window.jspdf, pdf = new jsPDF('l', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
@@ -1245,9 +1354,11 @@
                 pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(15, 23, 42); pdf.text(title, pw / 2, 14, { align: 'center' });
                 pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(100, 116, 139); pdf.text(sub, pw / 2, 20, { align: 'center' });
                 pdf.autoTable({ head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid', styles: { font: 'helvetica', fontSize: 8, cellPadding: 2, valign: 'middle', halign: 'center' }, headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' } });
-                pdf.save('AP_CSC_Electricity_Bill_Payment_Report.pdf');
+                const fyTag = selectedElecFy === 'ALL' ? 'All' : `FY_${selectedElecFy}`;
+                pdf.save(`AP_CSC_Electricity_${fyTag}.pdf`);
             } catch (e) { alert('Error generating PDF: ' + e.message); }
         }
+
         function downloadElectricityExcel() {
             if (typeof XLSX === 'undefined') {
                 alert("Excel library load avvaledu. Internet check chesi page refresh cheyandi.");
@@ -1255,7 +1366,7 @@
             }
             if (!elecVleDataStore || !elecVleDataStore.size) renderElectricityReport();
             if (!elecVleDataStore || !elecVleDataStore.size) {
-                alert("Mundhu Electricity report data load / upload cheyandi.");
+                alert("Export cheyadaniki data ledu. Mundhu selected FY data upload cheyandi.");
                 return;
             }
 
@@ -1267,8 +1378,8 @@
                 try {
                     const selDist = document.getElementById('elecDistrictFilter')?.value || 'ALL';
                     const q = (document.getElementById('elecSearchInput')?.value || '').toLowerCase().trim();
-                    const monthNums = ['01','02','03','04','05','06','07','08','09','10','11','12'];
-                    const monthHeaders = ['Jan','Feb','March','April','May','June','July','August','Sep','Oct','Nov','Dec'];
+                    const exportMonths = (elecMonthsStore && elecMonthsStore.length) ? elecMonthsStore : (getFyMonths(selectedElecFy) || []);
+                    const monthHeaders = exportMonths.map(ym => ym === 'Other' ? 'Txns' : formatDisplayDate('MONTH_' + ym));
 
                     let vles = Array.from(elecVleDataStore.values());
                     if (selDist !== 'ALL') vles = vles.filter(v => (v.dist || '').toUpperCase() === selDist.toUpperCase());
@@ -1279,25 +1390,15 @@
                     );
                     vles.sort((a, b) => b.total - a.total);
 
-                    if (!vles.length) {
-                        alert("Export cheyadaniki matching VLE records levu.");
-                        return;
-                    }
+                    if (!vles.length) { alert("Export cheyadaniki matching VLE records levu."); return; }
 
                     const vleRows = [['S.No.', 'CSC ID', 'VLE Name', 'District', ...monthHeaders, 'Total']];
-                    const colTotals = Array(12).fill(0);
+                    const colTotals = Array(exportMonths.length).fill(0);
                     let grandTotal = 0;
                     const distAgg = new Map();
 
                     vles.forEach((v, idx) => {
-                        const mVals = Array(12).fill(0);
-                        Object.entries(v.months || {}).forEach(([ym, cnt]) => {
-                            const mMatch = ym.match(/-(\d{2})$/);
-                            if (mMatch) {
-                                const mi = monthNums.indexOf(mMatch[1]);
-                                if (mi !== -1) mVals[mi] += cnt;
-                            }
-                        });
+                        const mVals = exportMonths.map(ym => (v.months && v.months[ym]) ? v.months[ym] : 0);
                         mVals.forEach((val, i) => { colTotals[i] += val; });
                         grandTotal += (v.total || 0);
 
@@ -1305,7 +1406,7 @@
 
                         const dName = v.dist || 'Unmapped';
                         const dKey = dName.toUpperCase();
-                        if (!distAgg.has(dKey)) distAgg.set(dKey, { name: dName, cscs: 0, mVals: Array(12).fill(0), total: 0 });
+                        if (!distAgg.has(dKey)) distAgg.set(dKey, { name: dName, cscs: 0, mVals: Array(exportMonths.length).fill(0), total: 0 });
                         const dObj = distAgg.get(dKey);
                         dObj.cscs += 1;
                         mVals.forEach((val, i) => { dObj.mVals[i] += val; });
@@ -1319,7 +1420,7 @@
                         const cellRef = XLSX.utils.encode_cell({ r, c: 1 });
                         if (wsVle[cellRef]) { wsVle[cellRef].t = 's'; wsVle[cellRef].z = '@'; }
                     }
-                    wsVle['!cols'] = [{ wch: 7 }, { wch: 16 }, { wch: 26 }, { wch: 20 }, ...monthHeaders.map(() => ({ wch: 10 })), { wch: 12 }];
+                    wsVle['!cols'] = [{ wch: 7 }, { wch: 16 }, { wch: 26 }, { wch: 20 }, ...monthHeaders.map(() => ({ wch: 11 })), { wch: 12 }];
 
                     const distList = Array.from(distAgg.values()).sort((a, b) => b.total - a.total);
                     const distRows = [['S.No.', 'District', 'Active CSCs', ...monthHeaders, 'Total']];
@@ -1331,7 +1432,7 @@
                     distRows.push(['', 'TOTAL', totCscs, ...colTotals, grandTotal]);
 
                     const wsDist = XLSX.utils.aoa_to_sheet(distRows);
-                    wsDist['!cols'] = [{ wch: 7 }, { wch: 22 }, { wch: 13 }, ...monthHeaders.map(() => ({ wch: 10 })), { wch: 12 }];
+                    wsDist['!cols'] = [{ wch: 7 }, { wch: 22 }, { wch: 13 }, ...monthHeaders.map(() => ({ wch: 11 })), { wch: 12 }];
 
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, wsVle, 'VLE Month-Wise');
@@ -1341,9 +1442,10 @@
                     const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
+                    const fyTag = selectedElecFy === 'ALL' ? 'All' : `FY_${selectedElecFy}`;
                     const scopeTag = selDist === 'ALL' ? 'Overall_AP' : selDist.replace(/[^a-zA-Z0-9_-]+/g, '_');
                     a.href = url;
-                    a.download = `AP_CSC_Electricity_MonthWise_${scopeTag}.xlsx`;
+                    a.download = `AP_CSC_Electricity_${fyTag}_${scopeTag}.xlsx`;
                     document.body.appendChild(a);
                     a.click();
                     setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);

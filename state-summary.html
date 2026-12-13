@@ -1,289 +1,502 @@
-// ================= AP CSC STATE MIS - APPS SCRIPT BACKEND =================
-const SHEET_USERS = 'Users';
-const SHEET_STORE = 'DataStore';
-const SHEET_LOG = 'Published_Summary_Log';
-const CHUNK_SIZE = 45000;
-const SESSION_TTL_SEC = 21600; // 6 hours
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP CSC - State Head MIS Summary Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(180deg, #fdfbf7 0%, #f5f2eb 50%, #eef2f6 100%);
+            min-height: 100vh;
+            font-variant-numeric: tabular-nums;
+            color: #0f172a;
+        }
+        h1, h2, h3, .brand-font { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        .hero-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
+        }
+        .report-accent-bar {
+            height: 4px;
+            background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 50%, #06b6d4 100%);
+        }
+        .card-shell {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            box-shadow: 0 12px 32px -16px rgba(15, 23, 42, 0.12);
+        }
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.06);
+        }
+        .table-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            color: #ffffff;
+        }
+        .modern-table { border-collapse: separate; border-spacing: 0; width: 100%; }
+        .modern-table thead th {
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+            border-bottom: 2px solid #1e40af;
+            vertical-align: middle;
+        }
+        .modern-table thead th:last-child { border-right: none; }
+        .modern-table tbody td {
+            border-bottom: 1px solid #e2e8f0;
+            border-right: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+        .modern-table tbody td:last-child { border-right: none; }
+        .modern-table tbody tr:nth-child(even):not(.zero-row) { background-color: #f8fafc; }
+        .modern-table tbody tr:hover:not(.zero-row) { background-color: #eff6ff; }
+        .modern-table tfoot td {
+            background-color: #0f172a;
+            color: #ffffff;
+            border-right: 1px solid rgba(255, 255, 255, 0.12);
+            border-top: 2px solid #1e3a8a;
+            vertical-align: middle;
+        }
+        .modern-table tfoot td:last-child { border-right: none; }
+        .zero-row { background-color: #fff1f2; }
+        .zero-row:hover { background-color: #ffe4e6; }
+        .rank-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 24px; height: 24px; border-radius: 9999px; font-size: 11px; font-weight: 800;
+        }
+        .rank-1 { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+        .rank-2 { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+        .rank-3 { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+    </style>
+</head>
+<body class="p-3 sm:p-5 md:p-6">
 
-// 1. Run this function ONCE from Apps Script Editor to create required tabs
-function setupPortalSheets() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+    <!-- ==================== SECURE LOGIN SCREEN ==================== -->
+    <div id="loginScreen" class="min-h-[88vh] flex items-center justify-center">
+        <div class="w-full max-w-md card-shell overflow-hidden">
+            <div class="report-accent-bar"></div>
+            <div class="hero-header p-6 text-white text-center">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-xl">AP</div>
+                <h1 class="text-xl font-extrabold tracking-tight">AP CSC State MIS Portal</h1>
+                <p class="text-xs text-blue-100/85 mt-1">State Head Executive Monitoring &amp; Analytics</p>
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="loginEmail" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Official Email ID</label>
+                    <input type="email" id="loginEmail" required placeholder="statehead@apcsc.in" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="loginPassword" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Password</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div id="loginError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+                <button type="submit" id="loginBtn" class="w-full py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-sm transition">Sign In to Dashboard →</button>
+                <p class="text-[11px] text-center text-slate-400 pt-1">Authorized AP CSC e-Governance Officials Only</p>
+            </form>
+        </div>
+    </div>
 
-  let uSheet = ss.getSheetByName(SHEET_USERS);
-  if (!uSheet) {
-    uSheet = ss.insertSheet(SHEET_USERS);
-    uSheet.appendRow(['Email', 'Password', 'Role', 'DisplayName', 'Active']);
-    uSheet.appendRow(['admin@apcsc.in', 'Admin@123', 'admin', 'MIS Admin', 'YES']);
-    uSheet.appendRow(['statehead@apcsc.in', 'State@123', 'state_head', 'State Head - AP CSC', 'YES']);
-    uSheet.getRange('A1:E1').setFontWeight('bold').setBackground('#1e3a8a').setFontColor('#ffffff');
-    uSheet.setFrozenRows(1);
-  }
+    <!-- ==================== MAIN AUTHENTICATED DASHBOARD ==================== -->
+    <div id="appScreen" class="hidden max-w-7xl mx-auto space-y-5">
 
-  let sSheet = ss.getSheetByName(SHEET_STORE);
-  if (!sSheet) {
-    sSheet = ss.insertSheet(SHEET_STORE);
-    sSheet.appendRow(['Namespace', 'Key', 'ChunkIdx', 'Payload', 'UpdatedAt', 'UpdatedBy']);
-    sSheet.getRange('A1:F1').setFontWeight('bold').setBackground('#0f172a').setFontColor('#ffffff');
-    sSheet.setFrozenRows(1);
-  }
+        <!-- Executive Header -->
+        <div class="hero-header rounded-2xl p-4 sm:p-5 md:p-6 text-white shadow-md">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex items-center gap-3.5">
+                    <img id="hdrCscLogo" src="" alt="CSC" class="hidden h-12 bg-white rounded-xl p-1.5 object-contain shrink-0">
+                    <div id="hdrFallbackBadge" class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-lg shrink-0">AP</div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight">AP CSC State Summary Dashboard</h1>
+                            <span id="userRoleBadge" class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-cyan-400/20 text-cyan-200 border border-cyan-300/30">State Head</span>
+                        </div>
+                        <p class="text-xs text-blue-100/85 mt-0.5">
+                            <span id="userEmailText">—</span> • <span id="lastSyncBadge">Syncing...</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <img id="hdrDiLogo" src="" alt="DI" class="hidden h-10 bg-white rounded-xl p-1 object-contain mr-1">
+                    <button onclick="loadCloudData(true)" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition">↻ Refresh Live Data</button>
+                    <button onclick="handleLogout()" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-xs transition">Sign Out</button>
+                </div>
+            </div>
 
-  let lSheet = ss.getSheetByName(SHEET_LOG);
-  if (!lSheet) {
-    lSheet = ss.insertSheet(SHEET_LOG);
-    lSheet.appendRow(['Month', 'FY', 'Active CSCs', 'Total Txns', 'Total Amount', 'Total Revenue', 'Updated At', 'Updated By']);
-    lSheet.getRange('A1:H1').setFontWeight('bold').setBackground('#047857').setFontColor('#ffffff');
-    lSheet.setFrozenRows(1);
-  }
-}
+            <!-- Navigation Tabs + Global FY/Month Filter -->
+            <div class="mt-4 pt-3.5 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button id="navTab_overview" onclick="switchTab('overview')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-blue-950 shadow-xs transition">State Overview</button>
+                    <button id="navTab_districts" onclick="switchTab('districts')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-blue-100 hover:bg-white/15 transition">District Performance</button>
+                    <button id="navTab_services" onclick="switchTab('services')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-blue-100 hover:bg-white/15 transition">Service Summary</button>
+                    <button id="navTab_ytd" onclick="switchTab('ytd')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-blue-100 hover:bg-white/15 transition">YTD vs Month Active</button>
+                    <button id="navTab_electricity" onclick="switchTab('electricity')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-blue-100 hover:bg-white/15 transition">Electricity Summary</button>
+                    <button id="navTab_admin" onclick="switchTab('admin')" class="hidden px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">⚙ Admin Upload</button>
+                </div>
 
-function jsonOut(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
+                <div class="flex flex-wrap items-center gap-2 text-slate-900">
+                    <select id="globalFySelect" onchange="onGlobalFilterChange('fy')" class="rounded-xl px-3 py-1.5 text-xs font-extrabold bg-white border border-blue-200 focus:outline-none">
+                        <option value="ALL">All Financial Years</option>
+                        <option value="2024-2025">FY 2024-2025</option>
+                        <option value="2025-2026">FY 2025-2026</option>
+                        <option value="2026-2027">FY 2026-2027</option>
+                    </select>
+                    <select id="globalMonthSelect" onchange="onGlobalFilterChange('month')" class="rounded-xl px-3 py-1.5 text-xs font-extrabold bg-white border border-blue-200 focus:outline-none">
+                        <option value="ALL">All Months</option>
+                    </select>
+                </div>
+            </div>
+        </div>
 
-function doGet() {
-  return jsonOut({ ok: true, service: 'AP CSC State MIS Backend Active' });
-}
+        <!-- ==================== TAB 1: STATE EXECUTIVE OVERVIEW ==================== -->
+        <div id="panel_overview" class="space-y-5">
+            <div id="ovExportCard" class="card-shell overflow-hidden">
+                <div class="report-accent-bar"></div>
+                <div class="p-4 sm:p-6 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 id="ovTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">Andhra Pradesh State Executive Summary</h2>
+                            <p id="ovSub" class="text-xs text-slate-500 mt-0.5">Overall CSC Digital Seva Performance</p>
+                        </div>
+                        <div data-html2canvas-ignore="true" class="flex items-center gap-2">
+                            <button id="ovPngBtn" onclick="exportCardPng('ovExportCard', 'AP_CSC_State_Overview.png', 'ovPngBtn')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Download PNG</button>
+                            <button onclick="exportStateSummaryExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Download Full Excel</button>
+                        </div>
+                    </div>
 
-function doPost(e) {
-  try {
-    const req = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
-    const action = req.action || '';
+                    <!-- KPI Strip -->
+                    <div id="ovKpiGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
 
-    if (action === 'login') return handleLogin(req);
-    if (action === 'logout') return handleLogout(req);
+                    <!-- Monthly Trend Chart -->
+                    <div class="bg-slate-50/70 border border-slate-200 rounded-2xl p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="text-sm font-extrabold text-slate-800">Month-Wise Transactions &amp; Active CSCs Trend</h3>
+                            <span id="ovChartHint" class="text-[11px] font-semibold text-slate-500">Bar: Transactions • Line: Active CSCs</span>
+                        </div>
+                        <div class="h-64 sm:h-72 relative"><canvas id="ovTrendChart"></canvas></div>
+                    </div>
 
-    // Every other action requires a valid server-side session token
-    const session = verifySession(req.token);
-    if (!session) return jsonOut({ ok: false, error: 'Session expired or unauthorized. Please sign in again.', code: 'AUTH_REQUIRED' });
+                    <!-- Top 5 & Bottom 5 Districts -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="border border-emerald-200 rounded-2xl overflow-hidden">
+                            <div class="px-4 py-2.5 bg-emerald-50 border-b border-emerald-200 flex justify-between items-center">
+                                <span class="text-xs font-extrabold text-emerald-900 uppercase">Top 5 Performing Districts</span>
+                                <span class="text-[10px] font-bold text-emerald-700">By Transactions</span>
+                            </div>
+                            <table class="modern-table text-xs">
+                                <thead><tr class="bg-slate-100 text-slate-600"><th class="py-2 px-2.5 text-center w-10">#</th><th class="py-2 px-3 text-left">District</th><th class="py-2 px-2.5 text-center">CSCs</th><th class="py-2 px-3 text-right">Transactions</th><th class="py-2 px-3 text-right">Revenue (₹)</th></tr></thead>
+                                <tbody id="ovTop5Body"></tbody>
+                            </table>
+                        </div>
+                        <div class="border border-rose-200 rounded-2xl overflow-hidden">
+                            <div class="px-4 py-2.5 bg-rose-50 border-b border-rose-200 flex justify-between items-center">
+                                <span class="text-xs font-extrabold text-rose-900 uppercase">Bottom 5 Focus Districts</span>
+                                <span class="text-[10px] font-bold text-rose-700">Needs Attention</span>
+                            </div>
+                            <table class="modern-table text-xs">
+                                <thead><tr class="bg-slate-100 text-slate-600"><th class="py-2 px-2.5 text-center w-10">#</th><th class="py-2 px-3 text-left">District</th><th class="py-2 px-2.5 text-center">CSCs</th><th class="py-2 px-3 text-right">Transactions</th><th class="py-2 px-3 text-right">Revenue (₹)</th></tr></thead>
+                                <tbody id="ovBot5Body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-    if (action === 'validateSession') return jsonOut({ ok: true, user: session });
-    if (action === 'getAllData') return handleGetAllData(session);
+        <!-- ==================== TAB 2: DISTRICT PERFORMANCE ==================== -->
+        <div id="panel_districts" class="hidden">
+            <div id="distExportCard" class="card-shell overflow-hidden">
+                <div class="report-accent-bar"></div>
+                <div class="p-4 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                        <div>
+                            <h2 id="distReportTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">DISTRICT-WISE PERFORMANCE REPORT</h2>
+                            <p id="distReportSub" class="text-xs text-slate-500 mt-0.5">—</p>
+                        </div>
+                        <div data-html2canvas-ignore="true" class="flex flex-wrap items-center gap-2">
+                            <select id="distSortSelect" onchange="renderDistrictsTab()" class="border border-cyan-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-cyan-900 bg-cyan-50">
+                                <option value="txns_desc">Largest → Smallest (Txns)</option>
+                                <option value="txns_asc">Smallest → Largest (Txns)</option>
+                                <option value="cscs_desc">Largest → Smallest (CSCs)</option>
+                                <option value="rev_desc">Largest → Smallest (Rev)</option>
+                                <option value="name_asc">District (A → Z)</option>
+                            </select>
+                            <select id="distLimitSelect" onchange="renderDistrictsTab()" class="border border-purple-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-purple-900 bg-purple-50">
+                                <option value="ALL">All Districts</option>
+                                <option value="TOP_5">Top 5</option><option value="TOP_10">Top 10</option>
+                                <option value="BOT_5">Bottom 5</option><option value="BOT_10">Bottom 10</option>
+                            </select>
+                            <input type="text" id="distSearchInput" oninput="renderDistrictsTab()" placeholder="Search District..." class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold w-40">
+                            <button id="distPngBtn" onclick="exportCardPng('distExportCard', 'AP_CSC_District_Summary.png', 'distPngBtn')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">PNG</button>
+                            <button onclick="exportTablePdf('distExportCard', 'AP_CSC_District_Summary.pdf')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
+                        </div>
+                    </div>
+                    <div id="distKpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="modern-table text-left text-[13px]">
+                            <thead>
+                                <tr class="table-header font-semibold">
+                                    <th class="py-3 px-2.5 text-center w-12">S.No</th>
+                                    <th class="py-3 px-3.5">District Name</th>
+                                    <th class="py-3 px-3 text-center">Active CSCs</th>
+                                    <th class="py-3 px-3 text-center">Transactions</th>
+                                    <th class="py-3 px-3 text-center">MoM Growth</th>
+                                    <th class="py-3 px-3 text-right">Amount (₹)</th>
+                                    <th class="py-3 px-3.5 text-right">Revenue (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="distTableBody" class="bg-white"></tbody>
+                            <tfoot id="distTableFoot"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-    // Write/Delete actions restricted strictly to Admin role
-    if (session.role !== 'admin') {
-      return jsonOut({ ok: false, error: 'Access denied. Admin privileges required.' });
-    }
+        <!-- ==================== TAB 3: SERVICE SUMMARY ==================== -->
+        <div id="panel_services" class="hidden">
+            <div id="srvExportCard" class="card-shell overflow-hidden">
+                <div class="report-accent-bar"></div>
+                <div class="p-4 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                        <div>
+                            <h2 id="srvReportTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">SERVICE-WISE DIGITAL SEVA SUMMARY</h2>
+                            <p id="srvReportSub" class="text-xs text-slate-500 mt-0.5">—</p>
+                        </div>
+                        <div data-html2canvas-ignore="true" class="flex flex-wrap items-center gap-2">
+                            <select id="srvSortSelect" onchange="renderServicesTab()" class="border border-cyan-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-cyan-900 bg-cyan-50">
+                                <option value="txns_desc">Largest → Smallest (Txns)</option>
+                                <option value="rev_desc">Largest → Smallest (Rev)</option>
+                                <option value="cscs_desc">Largest → Smallest (CSCs)</option>
+                                <option value="name_asc">Service (A → Z)</option>
+                            </select>
+                            <input type="text" id="srvSearchInput" oninput="renderServicesTab()" placeholder="Search Service..." class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold w-44">
+                            <button id="srvPngBtn" onclick="exportCardPng('srvExportCard', 'AP_CSC_Service_Summary.png', 'srvPngBtn')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">PNG</button>
+                            <button onclick="exportTablePdf('srvExportCard', 'AP_CSC_Service_Summary.pdf')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="modern-table text-left text-[13px]">
+                            <thead>
+                                <tr class="table-header font-semibold">
+                                    <th class="py-3 px-2.5 text-center w-12">S.No</th>
+                                    <th class="py-3 px-3.5">Service Name</th>
+                                    <th class="py-3 px-3 text-center">Active CSCs</th>
+                                    <th class="py-3 px-3 text-center">Transactions</th>
+                                    <th class="py-3 px-3 text-right">Amount (₹)</th>
+                                    <th class="py-3 px-3.5 text-right">Revenue (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="srvTableBody" class="bg-white"></tbody>
+                            <tfoot id="srvTableFoot"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-    if (action === 'publishMonthly') return handlePublishMonthly(req, session);
-    if (action === 'deleteMonthly') return handleDeleteMonthly(req, session);
-    if (action === 'publishYtd') return handlePublishYtd(req, session);
-    if (action === 'saveConfig') return handleSaveConfig(req, session);
+        <!-- ==================== TAB 4: YTD VS CURRENT MONTH ACTIVE ==================== -->
+        <div id="panel_ytd" class="hidden">
+            <div id="ytdExportCard" class="card-shell overflow-hidden">
+                <div class="report-accent-bar"></div>
+                <div class="p-4 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                        <div>
+                            <h2 id="ytdTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT</h2>
+                            <p id="ytdSub" class="text-xs text-slate-500 mt-0.5">—</p>
+                        </div>
+                        <div data-html2canvas-ignore="true" class="flex items-center gap-2">
+                            <button id="ytdPngBtn" onclick="exportCardPng('ytdExportCard', 'AP_CSC_YTD_Active.png', 'ytdPngBtn')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">PNG</button>
+                            <button onclick="exportTablePdf('ytdExportCard', 'AP_CSC_YTD_Active.pdf')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
+                        </div>
+                    </div>
+                    <div id="ytdKpiGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="modern-table text-left text-[13px]">
+                            <thead>
+                                <tr class="table-header font-semibold">
+                                    <th class="py-3 px-2.5 text-center w-12">Sno</th>
+                                    <th class="py-3 px-3.5">District</th>
+                                    <th class="py-3 px-3 text-center">Overall YTD Active CSCs</th>
+                                    <th class="py-3 px-3 text-center">Current Month Active CSCs</th>
+                                    <th class="py-3 px-3 text-center">Yesterday Activated IDs</th>
+                                    <th class="py-3 px-3 text-center">Pendency</th>
+                                    <th class="py-3 px-3 text-center">Pendency %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ytdTableBody" class="bg-white"></tbody>
+                            <tfoot id="ytdTableFoot"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-    return jsonOut({ ok: false, error: 'Unknown action: ' + action });
-  } catch (err) {
-    return jsonOut({ ok: false, error: err.message || String(err) });
-  }
-}
+        <!-- ==================== TAB 5: ELECTRICITY SUMMARY ==================== -->
+        <div id="panel_electricity" class="hidden">
+            <div id="elecExportCard" class="card-shell overflow-hidden">
+                <div class="report-accent-bar"></div>
+                <div class="p-4 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                        <div>
+                            <h2 id="elecTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">ELECTRICITY BILL PAYMENT - STATE SUMMARY</h2>
+                            <p id="elecSub" class="text-xs text-slate-500 mt-0.5">—</p>
+                        </div>
+                        <div data-html2canvas-ignore="true" class="flex flex-wrap items-center gap-2">
+                            <select id="elecSubMode" onchange="renderElectricityTab()" class="border border-blue-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-blue-900 bg-blue-50">
+                                <option value="abstract">District Month-Wise Abstract</option>
+                                <option value="monthSummary">Month-Wise Summary (Txns &amp; CSCs)</option>
+                                <option value="vle">Top VLEs Leaderboard</option>
+                            </select>
+                            <select id="elecMetricMode" onchange="renderElectricityTab()" class="border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-emerald-900 bg-emerald-50">
+                                <option value="txns">Show: Txns</option>
+                                <option value="cscs">Show: CSCs</option>
+                                <option value="both">Show: Txns &amp; CSCs</option>
+                            </select>
+                            <select id="elecDistrictFilter" onchange="renderElectricityTab()" class="border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white">
+                                <option value="ALL">All Districts</option>
+                            </select>
+                            <select id="elecSortSelect" onchange="renderElectricityTab()" class="border border-cyan-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-cyan-900 bg-cyan-50">
+                                <option value="txns_desc">Largest → Smallest (Txns)</option>
+                                <option value="txns_asc">Smallest → Largest (Txns)</option>
+                                <option value="cscs_desc">Largest → Smallest (CSCs)</option>
+                                <option value="name_asc">Name (A → Z)</option>
+                            </select>
+                            <select id="elecLimitSelect" onchange="renderElectricityTab()" class="border border-purple-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-purple-900 bg-purple-50">
+                                <option value="ALL">All</option>
+                                <option value="TOP_5">Top 5</option><option value="TOP_10">Top 10</option><option value="TOP_20">Top 20</option><option value="TOP_50">Top 50</option>
+                                <option value="BOT_5">Bottom 5</option><option value="BOT_10">Bottom 10</option><option value="BOT_20">Bottom 20</option>
+                            </select>
+                            <input type="text" id="elecSearchInput" oninput="renderElectricityTab()" placeholder="Search..." class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold w-36">
+                            <button id="elecPngBtn" onclick="exportCardPng('elecExportCard', 'AP_CSC_Electricity_Summary.png', 'elecPngBtn')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">PNG</button>
+                            <button onclick="exportTablePdf('elecExportCard', 'AP_CSC_Electricity_Summary.pdf')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
+                            <button onclick="exportElectricityExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Excel</button>
+                        </div>
+                    </div>
+                    <div id="elecKpiGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="modern-table text-left text-[13px]">
+                            <thead id="elecTableHead"></thead>
+                            <tbody id="elecTableBody" class="bg-white"></tbody>
+                            <tfoot id="elecTableFoot"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-function handleLogin(req) {
-  const email = (req.email || '').toString().trim().toLowerCase();
-  const password = (req.password || '').toString().trim();
-  if (!email || !password) return jsonOut({ ok: false, error: 'Email and password required.' });
+        <!-- ==================== TAB 6: ADMIN DATA PUBLISHER (ADMIN ONLY) ==================== -->
+        <div id="panel_admin" class="hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_USERS);
-  if (!sheet) return jsonOut({ ok: false, error: 'Users tab missing. Run setupPortalSheets() first.' });
+                <!-- 1. Strict Monthly MIS Upload & Cloud Publish -->
+                <div class="card-shell p-5 space-y-4">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-extrabold text-blue-950">1. Upload &amp; Publish Monthly MIS Data</h3>
+                        <p class="text-xs text-slate-500">Exact Month &amp; Year select chesi Excel/CSV/ZIP upload cheyandi — summary automatic ga cloud lo publish avthundi.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200">
+                            <label class="text-[11px] font-extrabold text-blue-900 uppercase">Exact Month</label>
+                            <input type="month" id="admMonthInput" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none">
+                        </div>
+                        <label for="admMonthlyFile" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-xs transition">+ Upload &amp; Publish to Cloud</label>
+                        <input type="file" id="admMonthlyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="adminPublishMonthly(event)" class="hidden">
+                    </div>
+                    <div id="admMonthlyStatus" class="text-xs font-semibold text-slate-600"></div>
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="px-3.5 py-2 bg-slate-50 border-b text-[11px] font-extrabold text-slate-700 uppercase">Published Months in Cloud</div>
+                        <div id="admPublishedMonthsList" class="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                    </div>
+                </div>
 
-  const rows = sheet.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    const rEmail = (rows[i][0] || '').toString().trim().toLowerCase();
-    const rPass = (rows[i][1] || '').toString().trim();
-    const rRole = (rows[i][2] || 'state_head').toString().trim().toLowerCase();
-    const rName = (rows[i][3] || rEmail).toString().trim();
-    const rActive = (rows[i][4] || 'YES').toString().trim().toUpperCase();
+                <!-- 2. YTD vs Current Month Active Publisher -->
+                <div class="card-shell p-5 space-y-4">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-extrabold text-emerald-950">2. Publish YTD vs Current Month Active CSCs</h3>
+                        <p class="text-xs text-slate-500">YTD consolidated file + Current Month day-wise files select chesi direct ga State Head ki publish cheyandi.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Current Month</label>
+                            <input type="month" id="admYtdMonth" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Yesterday Date</label>
+                            <input type="date" id="admYtdYestDate" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+                            <label class="block font-bold text-amber-900 mb-1.5">A. YTD Consolidated File</label>
+                            <input type="file" id="admYtdFile" accept=".xlsx,.xls,.csv,.zip" class="w-full text-[11px]">
+                        </div>
+                        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                            <label class="block font-bold text-emerald-900 mb-1.5">B. Current Month Day Files</label>
+                            <input type="file" id="admCurMonthFiles" accept=".xlsx,.xls,.csv,.zip" multiple class="w-full text-[11px]">
+                        </div>
+                    </div>
+                    <button onclick="adminPublishYtd()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">Calculate &amp; Publish YTD Report to Cloud →</button>
+                    <div id="admYtdStatus" class="text-xs font-semibold text-slate-600"></div>
+                </div>
 
-    if (rEmail === email && rPass === password) {
-      if (rActive !== 'YES' && rActive !== 'TRUE' && rActive !== '1') {
-        return jsonOut({ ok: false, error: 'Account is disabled. Contact MIS Admin.' });
-      }
-      const token = Utilities.getUuid() + '-' + Date.now();
-      const userObj = { email: rEmail, role: rRole, display_name: rName };
-      CacheService.getScriptCache().put('SESS_' + token, JSON.stringify(userObj), SESSION_TTL_SEC);
-      return jsonOut({ ok: true, token: token, user: userObj });
-    }
-  }
-  return jsonOut({ ok: false, error: 'Invalid Email ID or Password.' });
-}
+                <!-- 3. 28 New District Master Sync -->
+                <div class="card-shell p-5 space-y-3">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <div>
+                            <h3 class="text-base font-extrabold text-amber-950">3. 28 District Master (CSC ID → New District)</h3>
+                            <p class="text-xs text-slate-500">Cloud lo save ayyi prathi future upload ki automatic ga apply avthundi.</p>
+                        </div>
+                        <span id="admMasterStatus" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">0 IDs</span>
+                    </div>
+                    <div>
+                        <label for="admMasterFile" class="inline-block px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">Upload Master Excel/CSV</label>
+                        <input type="file" id="admMasterFile" accept=".xlsx,.xls,.csv" onchange="adminReadMasterFile(event)" class="hidden">
+                    </div>
+                    <div id="admMasterColBox" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">CSC ID Column</label><select id="admMasterCscCol" class="w-full border rounded-lg p-1.5 text-xs bg-white"></select></div>
+                            <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">District Column</label><select id="admMasterDistCol" class="w-full border rounded-lg p-1.5 text-xs bg-white"></select></div>
+                        </div>
+                        <button onclick="adminSaveMasterToCloud()" class="px-4 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-bold">Save Master to Cloud →</button>
+                    </div>
+                </div>
 
-function handleLogout(req) {
-  if (req.token) CacheService.getScriptCache().remove('SESS_' + req.token);
-  return jsonOut({ ok: true });
-}
+                <!-- 4. Official Logos Sync -->
+                <div class="card-shell p-5 space-y-3">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-extrabold text-slate-900">4. Official Header Logos (Cloud Synced)</h3>
+                        <p class="text-xs text-slate-500">Ikkada upload chesthe State Head ki kuda official CSC &amp; Digital India logos kanipisthayi.</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <label class="p-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/50 text-center cursor-pointer hover:bg-blue-50">
+                            <span class="font-bold text-blue-900 block">+ Upload CSC Logo</span>
+                            <input type="file" id="admCscLogoInput" accept="image/*" onchange="adminUploadLogo(event, 'CSC_LOGO')" class="hidden">
+                        </label>
+                        <label class="p-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/50 text-center cursor-pointer hover:bg-blue-50">
+                            <span class="font-bold text-blue-900 block">+ Upload Digital India Logo</span>
+                            <input type="file" id="admDiLogoInput" accept="image/*" onchange="adminUploadLogo(event, 'DI_LOGO')" class="hidden">
+                        </label>
+                    </div>
+                </div>
 
-function verifySession(token) {
-  if (!token) return null;
-  const raw = CacheService.getScriptCache().get('SESS_' + token);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw);
-  } catch (e) {
-    return null;
-  }
-}
+            </div>
+        </div>
 
-// Chunked key-value storage so large JSON never breaks Google Sheets 50,000-char cell limit
-function saveStoreItem(namespace, key, dataObj, updatedBy) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(25000);
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName(SHEET_STORE);
-    const all = sheet.getDataRange().getValues();
-    const header = all.length ? all[0] : ['Namespace', 'Key', 'ChunkIdx', 'Payload', 'UpdatedAt', 'UpdatedBy'];
-    const kept = [header];
-
-    for (let i = 1; i < all.length; i++) {
-      if (!(String(all[i][0]) === String(namespace) && String(all[i][1]) === String(key))) {
-        kept.push(all[i]);
-      }
-    }
-
-    const str = JSON.stringify(dataObj);
-    const nowIso = new Date().toISOString();
-    const totalChunks = Math.max(1, Math.ceil(str.length / CHUNK_SIZE));
-    for (let c = 0; c < totalChunks; c++) {
-      kept.push([namespace, key, c, str.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE), nowIso, updatedBy || '']);
-    }
-
-    sheet.clearContents();
-    sheet.getRange(1, 1, kept.length, 6).setValues(kept);
-    return nowIso;
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function deleteStoreItem(namespace, key) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(25000);
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName(SHEET_STORE);
-    const all = sheet.getDataRange().getValues();
-    if (all.length <= 1) return;
-    const kept = [all[0]];
-    for (let i = 1; i < all.length; i++) {
-      if (!(String(all[i][0]) === String(namespace) && String(all[i][1]) === String(key))) {
-        kept.push(all[i]);
-      }
-    }
-    sheet.clearContents();
-    sheet.getRange(1, 1, kept.length, 6).setValues(kept);
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function handleGetAllData(session) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_STORE);
-  const rows = sheet ? sheet.getDataRange().getValues() : [];
-
-  const buckets = {};
-  for (let i = 1; i < rows.length; i++) {
-    const ns = String(rows[i][0] || '');
-    const key = String(rows[i][1] || '');
-    const idx = Number(rows[i][2] || 0);
-    const payload = String(rows[i][3] || '');
-    const updatedAt = rows[i][4] || '';
-    const updatedBy = rows[i][5] || '';
-    if (!ns || !key) continue;
-
-    const bk = ns + '||' + key;
-    if (!buckets[bk]) buckets[bk] = { ns, key, chunks: [], updatedAt, updatedBy };
-    buckets[bk].chunks.push({ idx, payload });
-  }
-
-  const monthly = [];
-  let ytd = null;
-  const config = {};
-
-  Object.keys(buckets).forEach(bk => {
-    const item = buckets[bk];
-    item.chunks.sort((a, b) => a.idx - b.idx);
-    const fullStr = item.chunks.map(c => c.payload).join('');
-    try {
-      const parsed = JSON.parse(fullStr);
-      if (item.ns === 'MONTHLY') {
-        parsed.updated_at = item.updatedAt;
-        parsed.updated_by = item.updatedBy;
-        monthly.push(parsed);
-      } else if (item.ns === 'YTD' && item.key === 'LATEST') {
-        parsed.updated_at = item.updatedAt;
-        parsed.updated_by = item.updatedBy;
-        ytd = parsed;
-      } else if (item.ns === 'CONFIG') {
-        config[item.key] = parsed;
-      }
-    } catch (e) {}
-  });
-
-  monthly.sort((a, b) => String(a.ym || '').localeCompare(String(b.ym || '')));
-  return jsonOut({ ok: true, user: session, monthly, ytd, config });
-}
-
-function handlePublishMonthly(req, session) {
-  const snap = req.snapshot;
-  if (!snap || !snap.ym) return jsonOut({ ok: false, error: 'Invalid monthly snapshot payload.' });
-
-  const nowIso = saveStoreItem('MONTHLY', snap.ym, snap, session.email);
-  updateSummaryLog(snap, nowIso, session.email);
-  return jsonOut({ ok: true, ym: snap.ym, updated_at: nowIso });
-}
-
-function handleDeleteMonthly(req, session) {
-  const ym = (req.ym || '').toString().trim();
-  if (!ym) return jsonOut({ ok: false, error: 'Month key required.' });
-  deleteStoreItem('MONTHLY', ym);
-  removeSummaryLogRow(ym);
-  return jsonOut({ ok: true, ym: ym });
-}
-
-function handlePublishYtd(req, session) {
-  const ytd = req.ytd;
-  if (!ytd) return jsonOut({ ok: false, error: 'Invalid YTD payload.' });
-  const nowIso = saveStoreItem('YTD', 'LATEST', ytd, session.email);
-  return jsonOut({ ok: true, updated_at: nowIso });
-}
-
-function handleSaveConfig(req, session) {
-  const key = (req.key || '').toString().trim();
-  if (!key) return jsonOut({ ok: false, error: 'Config key required.' });
-  const nowIso = saveStoreItem('CONFIG', key, req.data || {}, session.email);
-  return jsonOut({ ok: true, key: key, updated_at: nowIso });
-}
-
-function updateSummaryLog(snap, nowIso, updatedBy) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_LOG);
-  if (!sheet) return;
-  const rows = sheet.getDataRange().getValues();
-  const newRow = [snap.ym, snap.fy || '', snap.total_cscs || 0, snap.total_txns || 0, snap.total_amount || 0, snap.total_revenue || 0, nowIso, updatedBy];
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]) === String(snap.ym)) {
-      sheet.getRange(i + 1, 1, 1, 8).setValues([newRow]);
-      return;
-    }
-  }
-  sheet.appendRow(newRow);
-}
-
-function removeSummaryLogRow(ym) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_LOG);
-  if (!sheet) return;
-  const rows = sheet.getDataRange().getValues();
-  for (let i = rows.length - 1; i >= 1; i--) {
-    if (String(rows[i][0]) === String(ym)) {
-      sheet.deleteRow(i + 1);
-    }
-  }
-}
+    </div>
 <script>
-        // ============== PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW ==============
-        const APPS_SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
-        // =============================================================================
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzeKZqzPIJO77I07XPUi1_6MeXiz9bIFW5WCtEjMhmxz7ZN40pmBf8PXOXRJvEL4-Ib8A/exec";
 
         const TOKEN_STORAGE_KEY = "AP_CSC_STATE_MIS_TOKEN";
         let authToken = sessionStorage.getItem(TOKEN_STORAGE_KEY) || "";
@@ -337,9 +550,6 @@ function removeSummaryLogRow(ym) {
 
         // ================= APPS SCRIPT API CLIENT (CORS-SAFE) =================
         async function callBackend(payload) {
-            if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("PASTE_YOUR_APPS_SCRIPT")) {
-                throw new Error("APPS_SCRIPT_URL set cheyaledu. Code lo mee Web App URL paste cheyandi.");
-            }
             const res = await fetch(APPS_SCRIPT_URL, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -607,7 +817,6 @@ function removeSummaryLogRow(ym) {
                 <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">YTD Active Ratio</span><div class="text-xl font-extrabold text-cyan-700 mt-1">${ytdPct}</div><div class="text-[10px] text-slate-400 font-semibold">${cloudYtd?.totals ? cloudYtd.totals.cur.toLocaleString('en-IN') + ' / ' + cloudYtd.totals.ytd.toLocaleString('en-IN') : 'Not Published'}</div></div>
             `;
 
-            // Trend Chart (show all months in selected FY)
             const fy = document.getElementById('globalFySelect').value;
             const chartSnaps = cloudMonthly.filter(m => fy === 'ALL' || (m.fy || getFyFromYm(m.ym)) === fy);
             const ctx = document.getElementById('ovTrendChart').getContext('2d');
@@ -631,7 +840,6 @@ function removeSummaryLogRow(ym) {
                 }
             });
 
-            // Top 5 & Bottom 5 Districts
             const dists = aggregateDistricts(snaps).filter(d => d.name.toLowerCase() !== 'unmapped');
             const top5 = [...dists].sort((a, b) => b.txns - a.txns).slice(0, 5);
             const bot5 = [...dists].sort((a, b) => a.txns - b.txns).slice(0, 5);

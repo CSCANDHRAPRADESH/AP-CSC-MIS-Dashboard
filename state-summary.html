@@ -1,0 +1,1335 @@
+// ================= AP CSC STATE MIS - APPS SCRIPT BACKEND =================
+const SHEET_USERS = 'Users';
+const SHEET_STORE = 'DataStore';
+const SHEET_LOG = 'Published_Summary_Log';
+const CHUNK_SIZE = 45000;
+const SESSION_TTL_SEC = 21600; // 6 hours
+
+// 1. Run this function ONCE from Apps Script Editor to create required tabs
+function setupPortalSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  let uSheet = ss.getSheetByName(SHEET_USERS);
+  if (!uSheet) {
+    uSheet = ss.insertSheet(SHEET_USERS);
+    uSheet.appendRow(['Email', 'Password', 'Role', 'DisplayName', 'Active']);
+    uSheet.appendRow(['admin@apcsc.in', 'Admin@123', 'admin', 'MIS Admin', 'YES']);
+    uSheet.appendRow(['statehead@apcsc.in', 'State@123', 'state_head', 'State Head - AP CSC', 'YES']);
+    uSheet.getRange('A1:E1').setFontWeight('bold').setBackground('#1e3a8a').setFontColor('#ffffff');
+    uSheet.setFrozenRows(1);
+  }
+
+  let sSheet = ss.getSheetByName(SHEET_STORE);
+  if (!sSheet) {
+    sSheet = ss.insertSheet(SHEET_STORE);
+    sSheet.appendRow(['Namespace', 'Key', 'ChunkIdx', 'Payload', 'UpdatedAt', 'UpdatedBy']);
+    sSheet.getRange('A1:F1').setFontWeight('bold').setBackground('#0f172a').setFontColor('#ffffff');
+    sSheet.setFrozenRows(1);
+  }
+
+  let lSheet = ss.getSheetByName(SHEET_LOG);
+  if (!lSheet) {
+    lSheet = ss.insertSheet(SHEET_LOG);
+    lSheet.appendRow(['Month', 'FY', 'Active CSCs', 'Total Txns', 'Total Amount', 'Total Revenue', 'Updated At', 'Updated By']);
+    lSheet.getRange('A1:H1').setFontWeight('bold').setBackground('#047857').setFontColor('#ffffff');
+    lSheet.setFrozenRows(1);
+  }
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  return jsonOut({ ok: true, service: 'AP CSC State MIS Backend Active' });
+}
+
+function doPost(e) {
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
+    const action = req.action || '';
+
+    if (action === 'login') return handleLogin(req);
+    if (action === 'logout') return handleLogout(req);
+
+    // Every other action requires a valid server-side session token
+    const session = verifySession(req.token);
+    if (!session) return jsonOut({ ok: false, error: 'Session expired or unauthorized. Please sign in again.', code: 'AUTH_REQUIRED' });
+
+    if (action === 'validateSession') return jsonOut({ ok: true, user: session });
+    if (action === 'getAllData') return handleGetAllData(session);
+
+    // Write/Delete actions restricted strictly to Admin role
+    if (session.role !== 'admin') {
+      return jsonOut({ ok: false, error: 'Access denied. Admin privileges required.' });
+    }
+
+    if (action === 'publishMonthly') return handlePublishMonthly(req, session);
+    if (action === 'deleteMonthly') return handleDeleteMonthly(req, session);
+    if (action === 'publishYtd') return handlePublishYtd(req, session);
+    if (action === 'saveConfig') return handleSaveConfig(req, session);
+
+    return jsonOut({ ok: false, error: 'Unknown action: ' + action });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.message || String(err) });
+  }
+}
+
+function handleLogin(req) {
+  const email = (req.email || '').toString().trim().toLowerCase();
+  const password = (req.password || '').toString().trim();
+  if (!email || !password) return jsonOut({ ok: false, error: 'Email and password required.' });
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_USERS);
+  if (!sheet) return jsonOut({ ok: false, error: 'Users tab missing. Run setupPortalSheets() first.' });
+
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const rEmail = (rows[i][0] || '').toString().trim().toLowerCase();
+    const rPass = (rows[i][1] || '').toString().trim();
+    const rRole = (rows[i][2] || 'state_head').toString().trim().toLowerCase();
+    const rName = (rows[i][3] || rEmail).toString().trim();
+    const rActive = (rows[i][4] || 'YES').toString().trim().toUpperCase();
+
+    if (rEmail === email && rPass === password) {
+      if (rActive !== 'YES' && rActive !== 'TRUE' && rActive !== '1') {
+        return jsonOut({ ok: false, error: 'Account is disabled. Contact MIS Admin.' });
+      }
+      const token = Utilities.getUuid() + '-' + Date.now();
+      const userObj = { email: rEmail, role: rRole, display_name: rName };
+      CacheService.getScriptCache().put('SESS_' + token, JSON.stringify(userObj), SESSION_TTL_SEC);
+      return jsonOut({ ok: true, token: token, user: userObj });
+    }
+  }
+  return jsonOut({ ok: false, error: 'Invalid Email ID or Password.' });
+}
+
+function handleLogout(req) {
+  if (req.token) CacheService.getScriptCache().remove('SESS_' + req.token);
+  return jsonOut({ ok: true });
+}
+
+function verifySession(token) {
+  if (!token) return null;
+  const raw = CacheService.getScriptCache().get('SESS_' + token);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+}
+
+// Chunked key-value storage so large JSON never breaks Google Sheets 50,000-char cell limit
+function saveStoreItem(namespace, key, dataObj, updatedBy) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(SHEET_STORE);
+    const all = sheet.getDataRange().getValues();
+    const header = all.length ? all[0] : ['Namespace', 'Key', 'ChunkIdx', 'Payload', 'UpdatedAt', 'UpdatedBy'];
+    const kept = [header];
+
+    for (let i = 1; i < all.length; i++) {
+      if (!(String(all[i][0]) === String(namespace) && String(all[i][1]) === String(key))) {
+        kept.push(all[i]);
+      }
+    }
+
+    const str = JSON.stringify(dataObj);
+    const nowIso = new Date().toISOString();
+    const totalChunks = Math.max(1, Math.ceil(str.length / CHUNK_SIZE));
+    for (let c = 0; c < totalChunks; c++) {
+      kept.push([namespace, key, c, str.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE), nowIso, updatedBy || '']);
+    }
+
+    sheet.clearContents();
+    sheet.getRange(1, 1, kept.length, 6).setValues(kept);
+    return nowIso;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteStoreItem(namespace, key) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(SHEET_STORE);
+    const all = sheet.getDataRange().getValues();
+    if (all.length <= 1) return;
+    const kept = [all[0]];
+    for (let i = 1; i < all.length; i++) {
+      if (!(String(all[i][0]) === String(namespace) && String(all[i][1]) === String(key))) {
+        kept.push(all[i]);
+      }
+    }
+    sheet.clearContents();
+    sheet.getRange(1, 1, kept.length, 6).setValues(kept);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleGetAllData(session) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_STORE);
+  const rows = sheet ? sheet.getDataRange().getValues() : [];
+
+  const buckets = {};
+  for (let i = 1; i < rows.length; i++) {
+    const ns = String(rows[i][0] || '');
+    const key = String(rows[i][1] || '');
+    const idx = Number(rows[i][2] || 0);
+    const payload = String(rows[i][3] || '');
+    const updatedAt = rows[i][4] || '';
+    const updatedBy = rows[i][5] || '';
+    if (!ns || !key) continue;
+
+    const bk = ns + '||' + key;
+    if (!buckets[bk]) buckets[bk] = { ns, key, chunks: [], updatedAt, updatedBy };
+    buckets[bk].chunks.push({ idx, payload });
+  }
+
+  const monthly = [];
+  let ytd = null;
+  const config = {};
+
+  Object.keys(buckets).forEach(bk => {
+    const item = buckets[bk];
+    item.chunks.sort((a, b) => a.idx - b.idx);
+    const fullStr = item.chunks.map(c => c.payload).join('');
+    try {
+      const parsed = JSON.parse(fullStr);
+      if (item.ns === 'MONTHLY') {
+        parsed.updated_at = item.updatedAt;
+        parsed.updated_by = item.updatedBy;
+        monthly.push(parsed);
+      } else if (item.ns === 'YTD' && item.key === 'LATEST') {
+        parsed.updated_at = item.updatedAt;
+        parsed.updated_by = item.updatedBy;
+        ytd = parsed;
+      } else if (item.ns === 'CONFIG') {
+        config[item.key] = parsed;
+      }
+    } catch (e) {}
+  });
+
+  monthly.sort((a, b) => String(a.ym || '').localeCompare(String(b.ym || '')));
+  return jsonOut({ ok: true, user: session, monthly, ytd, config });
+}
+
+function handlePublishMonthly(req, session) {
+  const snap = req.snapshot;
+  if (!snap || !snap.ym) return jsonOut({ ok: false, error: 'Invalid monthly snapshot payload.' });
+
+  const nowIso = saveStoreItem('MONTHLY', snap.ym, snap, session.email);
+  updateSummaryLog(snap, nowIso, session.email);
+  return jsonOut({ ok: true, ym: snap.ym, updated_at: nowIso });
+}
+
+function handleDeleteMonthly(req, session) {
+  const ym = (req.ym || '').toString().trim();
+  if (!ym) return jsonOut({ ok: false, error: 'Month key required.' });
+  deleteStoreItem('MONTHLY', ym);
+  removeSummaryLogRow(ym);
+  return jsonOut({ ok: true, ym: ym });
+}
+
+function handlePublishYtd(req, session) {
+  const ytd = req.ytd;
+  if (!ytd) return jsonOut({ ok: false, error: 'Invalid YTD payload.' });
+  const nowIso = saveStoreItem('YTD', 'LATEST', ytd, session.email);
+  return jsonOut({ ok: true, updated_at: nowIso });
+}
+
+function handleSaveConfig(req, session) {
+  const key = (req.key || '').toString().trim();
+  if (!key) return jsonOut({ ok: false, error: 'Config key required.' });
+  const nowIso = saveStoreItem('CONFIG', key, req.data || {}, session.email);
+  return jsonOut({ ok: true, key: key, updated_at: nowIso });
+}
+
+function updateSummaryLog(snap, nowIso, updatedBy) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_LOG);
+  if (!sheet) return;
+  const rows = sheet.getDataRange().getValues();
+  const newRow = [snap.ym, snap.fy || '', snap.total_cscs || 0, snap.total_txns || 0, snap.total_amount || 0, snap.total_revenue || 0, nowIso, updatedBy];
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(snap.ym)) {
+      sheet.getRange(i + 1, 1, 1, 8).setValues([newRow]);
+      return;
+    }
+  }
+  sheet.appendRow(newRow);
+}
+
+function removeSummaryLogRow(ym) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_LOG);
+  if (!sheet) return;
+  const rows = sheet.getDataRange().getValues();
+  for (let i = rows.length - 1; i >= 1; i--) {
+    if (String(rows[i][0]) === String(ym)) {
+      sheet.deleteRow(i + 1);
+    }
+  }
+}
+<script>
+        // ============== PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW ==============
+        const APPS_SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+        // =============================================================================
+
+        const TOKEN_STORAGE_KEY = "AP_CSC_STATE_MIS_TOKEN";
+        let authToken = sessionStorage.getItem(TOKEN_STORAGE_KEY) || "";
+        let currentUser = null;
+        let cloudMonthly = [], cloudYtd = null, cloudConfig = {}, districtMasterMap = {};
+        let pendingMasterRows = [], ovChartInstance = null, currentActiveTab = 'overview';
+        let elecExportCache = { vles: [], dists: [], months: [], monthSummary: [] };
+
+        const cleanCscId = (v) => {
+            if (v === null || v === undefined) return "";
+            if (typeof v === 'number') return Math.round(v).toString();
+            return v.toString().replace(/['"\s]/g, '').replace(/\.0+$/, '');
+        };
+        const cleanDistText = (v) => (v || "").toString().replace(/\s+/g, ' ').trim();
+        const normalizeHeader = (h) => (h || "").toString().toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+        const readFileAsArrayBuffer = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = (e) => res(e.target.result); r.onerror = rej; r.readAsArrayBuffer(f); });
+
+        function parseNumber(v) {
+            if (v == null || v === "") return 0;
+            if (typeof v === 'number') return isFinite(v) ? v : 0;
+            let s = v.toString().trim();
+            if (!s || s === "-" || s.toLowerCase() === "na") return 0;
+            let neg = s.startsWith('(') && s.endsWith(')');
+            if (neg) s = s.slice(1, -1);
+            let n = parseFloat(s.replace(/rs\.?/gi, '').replace(/inr/gi, '').replace(/[₹,\s]/g, ''));
+            return isFinite(n) ? (neg ? -n : n) : 0;
+        }
+
+        function formatYmLabel(ym) {
+            if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '—';
+            return new Date(ym + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+        }
+
+        function getFyFromYm(ym) {
+            if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return 'Other';
+            const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+            return m >= 4 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+        }
+
+        function renderRankCell(idx) {
+            const n = idx + 1;
+            if (n === 1) return `<span class="rank-badge rank-1">1</span>`;
+            if (n === 2) return `<span class="rank-badge rank-2">2</span>`;
+            if (n === 3) return `<span class="rank-badge rank-3">3</span>`;
+            return `<span class="text-slate-500 font-semibold">${n}</span>`;
+        }
+
+        function formatINR(val) {
+            return '₹' + Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // ================= APPS SCRIPT API CLIENT (CORS-SAFE) =================
+        async function callBackend(payload) {
+            if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("PASTE_YOUR_APPS_SCRIPT")) {
+                throw new Error("APPS_SCRIPT_URL set cheyaledu. Code lo mee Web App URL paste cheyandi.");
+            }
+            const res = await fetch(APPS_SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ ...payload, token: authToken })
+            });
+            const text = await res.text();
+            let json;
+            try { json = JSON.parse(text); } catch (e) { throw new Error("Backend invalid response. Web App 'Anyone' access check cheyandi."); }
+            if (!json.ok) {
+                if (json.code === 'AUTH_REQUIRED') forceBackToLogin(json.error);
+                throw new Error(json.error || "Request failed.");
+            }
+            return json;
+        }
+
+        // ================= AUTHENTICATION =================
+        function showLoginError(msg) {
+            const el = document.getElementById('loginError');
+            el.innerText = msg;
+            el.classList.remove('hidden');
+        }
+
+        function forceBackToLogin(msg) {
+            authToken = "";
+            currentUser = null;
+            sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+            document.getElementById('appScreen').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            if (msg) showLoginError(msg);
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            const btn = document.getElementById('loginBtn');
+            document.getElementById('loginError').classList.add('hidden');
+            btn.disabled = true; btn.innerText = "Signing In...";
+
+            try {
+                const data = await callBackend({ action: 'login', email, password });
+                authToken = data.token;
+                currentUser = data.user;
+                sessionStorage.setItem(TOKEN_STORAGE_KEY, authToken);
+                enterAuthenticatedApp();
+            } catch (err) {
+                showLoginError(err.message);
+            } finally {
+                btn.disabled = false; btn.innerText = "Sign In to Dashboard →";
+            }
+        }
+
+        async function handleLogout() {
+            try { if (authToken) await callBackend({ action: 'logout' }); } catch (e) {}
+            forceBackToLogin("");
+            document.getElementById('loginPassword').value = "";
+        }
+
+        function enterAuthenticatedApp() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appScreen').classList.remove('hidden');
+
+            const isAdmin = currentUser?.role === 'admin';
+            document.getElementById('userRoleBadge').innerText = isAdmin ? 'MIS Admin' : 'State Head';
+            document.getElementById('userRoleBadge').className = isAdmin
+                ? "px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-amber-400/25 text-amber-200 border border-amber-300/40"
+                : "px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-cyan-400/20 text-cyan-200 border border-cyan-300/30";
+            document.getElementById('userEmailText').innerText = `${currentUser?.display_name || ''} (${currentUser?.email || ''})`;
+            document.getElementById('navTab_admin').classList.toggle('hidden', !isAdmin);
+
+            const now = new Date(), y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0');
+            const yest = new Date(now); yest.setDate(now.getDate() - 1);
+            const yd = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
+            if (!document.getElementById('admMonthInput').value) document.getElementById('admMonthInput').value = `${y}-${m}`;
+            if (!document.getElementById('admYtdMonth').value) document.getElementById('admYtdMonth').value = `${y}-${m}`;
+            if (!document.getElementById('admYtdYestDate').value) document.getElementById('admYtdYestDate').value = yd;
+
+            switchTab('overview');
+            loadCloudData(false);
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            if (!authToken) return;
+            try {
+                const res = await callBackend({ action: 'validateSession' });
+                currentUser = res.user;
+                enterAuthenticatedApp();
+            } catch (e) {
+                forceBackToLogin("");
+            }
+        });
+
+        // ================= CLOUD DATA SYNC =================
+        async function loadCloudData(showAlert = false) {
+            const badge = document.getElementById('lastSyncBadge');
+            badge.innerText = "Syncing from Google Cloud...";
+            try {
+                const res = await callBackend({ action: 'getAllData' });
+                cloudMonthly = (res.monthly || []).sort((a, b) => String(a.ym).localeCompare(String(b.ym)));
+                cloudYtd = res.ytd || null;
+                cloudConfig = res.config || {};
+                districtMasterMap = cloudConfig.DISTRICT_MASTER || {};
+
+                applyCloudLogos();
+                populateGlobalMonthFilter();
+                renderAdminStatusLists();
+                renderAllActiveViews();
+
+                const t = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                badge.innerText = `Live Synced at ${t} (${cloudMonthly.length} Month(s))`;
+                if (showAlert) alert("Live data refreshed successfully!");
+            } catch (err) {
+                badge.innerText = "Sync failed";
+                if (showAlert) alert("Sync Error: " + err.message);
+            }
+        }
+
+        function applyCloudLogos() {
+            const cscB64 = cloudConfig.CSC_LOGO?.base64 || "";
+            const diB64 = cloudConfig.DI_LOGO?.base64 || "";
+            const cEl = document.getElementById('hdrCscLogo'), fb = document.getElementById('hdrFallbackBadge'), dEl = document.getElementById('hdrDiLogo');
+            if (cscB64) { cEl.src = cscB64; cEl.classList.remove('hidden'); fb.classList.add('hidden'); }
+            else { cEl.classList.add('hidden'); fb.classList.remove('hidden'); }
+            if (diB64) { dEl.src = diB64; dEl.classList.remove('hidden'); }
+            else { dEl.classList.add('hidden'); }
+        }
+
+        // ================= NAVIGATION & GLOBAL FILTER =================
+        function switchTab(tab) {
+            if (tab === 'admin' && currentUser?.role !== 'admin') return;
+            currentActiveTab = tab;
+            ['overview', 'districts', 'services', 'ytd', 'electricity', 'admin'].forEach(t => {
+                const p = document.getElementById(`panel_${t}`);
+                const b = document.getElementById(`navTab_${t}`);
+                if (p) p.classList.toggle('hidden', t !== tab);
+                if (b && t !== 'admin') {
+                    b.className = (t === tab)
+                        ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-blue-950 shadow-xs transition"
+                        : "px-3.5 py-1.5 rounded-xl text-xs font-bold text-blue-100 hover:bg-white/15 transition";
+                }
+            });
+            renderAllActiveViews();
+        }
+
+        function populateGlobalMonthFilter() {
+            const fy = document.getElementById('globalFySelect').value;
+            const mSel = document.getElementById('globalMonthSelect');
+            const prev = mSel.value || 'ALL';
+            const filtered = cloudMonthly.filter(m => fy === 'ALL' || (m.fy || getFyFromYm(m.ym)) === fy);
+            mSel.innerHTML = '<option value="ALL">All Months</option>';
+            filtered.forEach(m => mSel.add(new Option(formatYmLabel(m.ym), m.ym)));
+            mSel.value = filtered.some(m => m.ym === prev) ? prev : 'ALL';
+        }
+
+        function onGlobalFilterChange(changedBy) {
+            if (changedBy === 'fy') populateGlobalMonthFilter();
+            renderAllActiveViews();
+        }
+
+        function getFilteredMonthlySnapshots() {
+            const fy = document.getElementById('globalFySelect').value;
+            const ym = document.getElementById('globalMonthSelect').value;
+            return cloudMonthly.filter(m => {
+                if (fy !== 'ALL' && (m.fy || getFyFromYm(m.ym)) !== fy) return false;
+                if (ym !== 'ALL' && m.ym !== ym) return false;
+                return true;
+            });
+        }
+
+        function getPeriodSubtitleText(snaps) {
+            const fy = document.getElementById('globalFySelect').value;
+            const ym = document.getElementById('globalMonthSelect').value;
+            if (ym !== 'ALL') return `Period: ${formatYmLabel(ym)}`;
+            if (!snaps.length) return fy === 'ALL' ? 'No published data yet' : `FY ${fy} — No published data yet`;
+            const range = snaps.length === 1 ? formatYmLabel(snaps[0].ym) : `${formatYmLabel(snaps[0].ym)} to ${formatYmLabel(snaps[snaps.length - 1].ym)}`;
+            return `${fy === 'ALL' ? 'Overall' : 'FY ' + fy} • ${range} (${snaps.length} Month(s))`;
+        }
+
+        function renderAllActiveViews() {
+            renderOverviewTab();
+            renderDistrictsTab();
+            renderServicesTab();
+            renderYtdTab();
+            renderElectricityTab();
+        }
+
+        function aggregateDistricts(snaps) {
+            const map = new Map();
+            snaps.forEach(s => {
+                (s.districts || []).forEach(d => {
+                    const key = (d.name || 'Unmapped').toUpperCase();
+                    if (!map.has(key)) map.set(key, { name: d.name || 'Unmapped', cscs: 0, maxCscs: 0, txns: 0, amount: 0, revenue: 0, byMonth: {} });
+                    const o = map.get(key);
+                    o.maxCscs = Math.max(o.maxCscs, Number(d.cscs || 0));
+                    o.txns += Number(d.txns || 0);
+                    o.amount += Number(d.amount || 0);
+                    o.revenue += Number(d.revenue || 0);
+                    o.byMonth[s.ym] = Number(d.txns || 0);
+                });
+            });
+            return Array.from(map.values()).map(o => ({ ...o, cscs: o.maxCscs }));
+        }
+
+        function aggregateServices(snaps) {
+            const map = new Map();
+            snaps.forEach(s => {
+                (s.services || []).forEach(srv => {
+                    const key = (srv.name || 'Other').toUpperCase();
+                    if (!map.has(key)) map.set(key, { name: srv.name || 'Other', maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
+                    const o = map.get(key);
+                    o.maxCscs = Math.max(o.maxCscs, Number(srv.cscs || 0));
+                    o.txns += Number(srv.txns || 0);
+                    o.amount += Number(srv.amount || 0);
+                    o.revenue += Number(srv.revenue || 0);
+                });
+            });
+            return Array.from(map.values()).map(o => ({ ...o, cscs: o.maxCscs }));
+        }
+
+        function applySortAndLimit(arr, sortMode, limitMode, getTxns, getCscs, getRev, getName) {
+            const list = [...arr];
+            const metricFn = sortMode.startsWith('cscs') ? getCscs : (sortMode.startsWith('rev') ? getRev : getTxns);
+            if (limitMode && limitMode !== 'ALL') {
+                const [dir, nStr] = limitMode.split('_');
+                const n = parseInt(nStr, 10) || 10;
+                const ranked = [...list].sort((a, b) => dir === 'TOP' ? (metricFn(b) - metricFn(a)) : (metricFn(a) - metricFn(b)));
+                const sliced = ranked.slice(0, n);
+                return sortList(sliced, sortMode, getTxns, getCscs, getRev, getName);
+            }
+            return sortList(list, sortMode, getTxns, getCscs, getRev, getName);
+        }
+
+        function sortList(list, sortMode, getTxns, getCscs, getRev, getName) {
+            if (sortMode === 'txns_asc') return list.sort((a, b) => getTxns(a) - getTxns(b));
+            if (sortMode === 'cscs_desc') return list.sort((a, b) => getCscs(b) - getCscs(a));
+            if (sortMode === 'cscs_asc') return list.sort((a, b) => getCscs(a) - getCscs(b));
+            if (sortMode === 'rev_desc') return list.sort((a, b) => getRev(b) - getRev(a));
+            if (sortMode === 'name_asc') return list.sort((a, b) => getName(a).localeCompare(getName(b)));
+            return list.sort((a, b) => getTxns(b) - getTxns(a));
+        }
+
+        // ================= TAB 1: STATE OVERVIEW =================
+        function renderOverviewTab() {
+            const snaps = getFilteredMonthlySnapshots();
+            document.getElementById('ovSub').innerText = getPeriodSubtitleText(snaps);
+
+            let totTxns = 0, totAmt = 0, totRev = 0, peakCscs = 0, elecTxns = 0;
+            snaps.forEach(s => {
+                totTxns += Number(s.total_txns || 0);
+                totAmt += Number(s.total_amount || 0);
+                totRev += Number(s.total_revenue || 0);
+                peakCscs = Math.max(peakCscs, Number(s.total_cscs || 0));
+                (s.elec_districts || []).forEach(ed => { elecTxns += Number(ed.txns || 0); });
+            });
+
+            const ytdPct = cloudYtd?.totals?.ytd > 0
+                ? `${((cloudYtd.totals.cur / cloudYtd.totals.ytd) * 100).toFixed(1)}%`
+                : '—';
+
+            document.getElementById('ovKpiGrid').innerHTML = `
+                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Active CSCs (Peak)</span><div class="text-xl font-extrabold text-emerald-700 mt-1">${peakCscs.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-1">${totTxns.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-1">${formatINR(totRev)}</div></div>
+                <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Electricity Txns</span><div class="text-xl font-extrabold text-amber-700 mt-1">${elecTxns.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">YTD Active Ratio</span><div class="text-xl font-extrabold text-cyan-700 mt-1">${ytdPct}</div><div class="text-[10px] text-slate-400 font-semibold">${cloudYtd?.totals ? cloudYtd.totals.cur.toLocaleString('en-IN') + ' / ' + cloudYtd.totals.ytd.toLocaleString('en-IN') : 'Not Published'}</div></div>
+            `;
+
+            // Trend Chart (show all months in selected FY)
+            const fy = document.getElementById('globalFySelect').value;
+            const chartSnaps = cloudMonthly.filter(m => fy === 'ALL' || (m.fy || getFyFromYm(m.ym)) === fy);
+            const ctx = document.getElementById('ovTrendChart').getContext('2d');
+            if (ovChartInstance) ovChartInstance.destroy();
+            ovChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartSnaps.map(s => formatYmLabel(s.ym)),
+                    datasets: [
+                        { label: 'Transactions', data: chartSnaps.map(s => Number(s.total_txns || 0)), backgroundColor: 'rgba(37, 99, 235, 0.82)', borderRadius: 6, yAxisID: 'y' },
+                        { label: 'Active CSCs', data: chartSnaps.map(s => Number(s.total_cscs || 0)), type: 'line', borderColor: '#059669', backgroundColor: '#10b981', borderWidth: 2.5, tension: 0.3, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: { position: 'left', beginAtZero: true, grid: { color: '#e2e8f0' } },
+                        y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+
+            // Top 5 & Bottom 5 Districts
+            const dists = aggregateDistricts(snaps).filter(d => d.name.toLowerCase() !== 'unmapped');
+            const top5 = [...dists].sort((a, b) => b.txns - a.txns).slice(0, 5);
+            const bot5 = [...dists].sort((a, b) => a.txns - b.txns).slice(0, 5);
+
+            const mkRows = (arr, empty) => !arr.length
+                ? `<tr><td colspan="5" class="p-5 text-center text-slate-400 font-semibold">${empty}</td></tr>`
+                : arr.map((d, i) => `<tr><td class="py-2 px-2.5 text-center font-bold text-slate-500">${i + 1}</td><td class="py-2 px-3 font-bold text-slate-900">${d.name}</td><td class="py-2 px-2.5 text-center font-semibold text-emerald-700">${d.cscs.toLocaleString('en-IN')}</td><td class="py-2 px-3 text-right font-extrabold text-blue-900">${d.txns.toLocaleString('en-IN')}</td><td class="py-2 px-3 text-right font-semibold text-emerald-700">${formatINR(d.revenue)}</td></tr>`).join('');
+
+            document.getElementById('ovTop5Body').innerHTML = mkRows(top5, 'No data published yet.');
+            document.getElementById('ovBot5Body').innerHTML = mkRows(bot5, 'No data published yet.');
+        }
+
+        // ================= TAB 2: DISTRICT PERFORMANCE =================
+        function renderDistrictsTab() {
+            const snaps = getFilteredMonthlySnapshots();
+            document.getElementById('distReportSub').innerText = getPeriodSubtitleText(snaps);
+
+            let prevSnapForMom = null, curSnapForMom = null;
+            if (snaps.length === 1) {
+                curSnapForMom = snaps[0];
+                const idx = cloudMonthly.findIndex(m => m.ym === snaps[0].ym);
+                if (idx > 0) prevSnapForMom = cloudMonthly[idx - 1];
+            } else if (snaps.length >= 2) {
+                prevSnapForMom = snaps[0];
+                curSnapForMom = snaps[snaps.length - 1];
+            }
+
+            const prevMap = new Map(), curMap = new Map();
+            if (prevSnapForMom) (prevSnapForMom.districts || []).forEach(d => prevMap.set((d.name || '').toUpperCase(), Number(d.txns || 0)));
+            if (curSnapForMom) (curSnapForMom.districts || []).forEach(d => curMap.set((d.name || '').toUpperCase(), Number(d.txns || 0)));
+
+            const q = (document.getElementById('distSearchInput')?.value || '').toLowerCase().trim();
+            const sortMode = document.getElementById('distSortSelect')?.value || 'txns_desc';
+            const limitMode = document.getElementById('distLimitSelect')?.value || 'ALL';
+
+            let rows = aggregateDistricts(snaps);
+            if (q) rows = rows.filter(d => d.name.toLowerCase().includes(q));
+            rows = applySortAndLimit(rows, sortMode, limitMode, d => d.txns, d => d.cscs, d => d.revenue, d => d.name);
+
+            const tbody = document.getElementById('distTableBody'), tfoot = document.getElementById('distTableFoot'), kpi = document.getElementById('distKpiGrid');
+            if (!rows.length) {
+                kpi.innerHTML = "";
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-semibold">No district summary data found. Admin upload chesthe ikkada kanipistundi.</td></tr>`;
+                tfoot.innerHTML = ""; return;
+            }
+
+            let sumCscs = 0, sumTxns = 0, sumAmt = 0, sumRev = 0, degCount = 0;
+            tbody.innerHTML = rows.map((d, idx) => {
+                sumCscs += d.cscs; sumTxns += d.txns; sumAmt += d.amount; sumRev += d.revenue;
+                let momHtml = `<span class="text-slate-400 text-xs">—</span>`;
+                if (prevSnapForMom && curSnapForMom) {
+                    const pVal = prevMap.get(d.name.toUpperCase()) || 0;
+                    const cVal = curMap.get(d.name.toUpperCase()) || 0;
+                    const diff = cVal - pVal;
+                    const pct = pVal > 0 ? ((diff / pVal) * 100).toFixed(1) : (cVal > 0 ? '100.0' : '0.0');
+                    if (diff < 0) degCount++;
+                    const cls = diff < 0 ? 'text-rose-600 font-extrabold' : 'text-emerald-700 font-bold';
+                    const arr = diff < 0 ? '▼' : (diff > 0 ? '▲' : '•');
+                    momHtml = `<span class="${cls} text-xs">${arr} ${diff > 0 ? '+' : ''}${pct}%</span>`;
+                }
+                return `<tr class="transition-colors">
+                    <td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td>
+                    <td class="py-2.5 px-3.5 font-bold text-slate-900 whitespace-nowrap">${d.name}</td>
+                    <td class="py-2.5 px-3 text-center"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${d.cscs.toLocaleString('en-IN')}</span></td>
+                    <td class="py-2.5 px-3 text-center font-extrabold text-blue-900">${d.txns.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center">${momHtml}</td>
+                    <td class="py-2.5 px-3 text-right font-medium text-slate-700">${formatINR(d.amount)}</td>
+                    <td class="py-2.5 px-3.5 text-right font-bold text-emerald-700">${formatINR(d.revenue)}</td>
+                </tr>`;
+            }).join('');
+
+            kpi.innerHTML = `
+                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Districts Shown</span><div class="text-xl font-extrabold text-slate-900 mt-0.5">${rows.length}</div></div>
+                <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumTxns.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-0.5">${formatINR(sumRev)}</div></div>
+                <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Degrowth Districts</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${prevSnapForMom ? degCount : '—'}</div></div>
+            `;
+
+            tfoot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold">GRAND TOTAL (${rows.length})</td><td class="py-3 px-3 text-center font-extrabold text-emerald-300">${sumCscs.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center"></td><td class="py-3 px-3 text-right font-extrabold">${formatINR(sumAmt)}</td><td class="py-3 px-3.5 text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td></tr>`;
+        }
+
+        // ================= TAB 3: SERVICE SUMMARY =================
+        function renderServicesTab() {
+            const snaps = getFilteredMonthlySnapshots();
+            document.getElementById('srvReportSub').innerText = getPeriodSubtitleText(snaps);
+            const q = (document.getElementById('srvSearchInput')?.value || '').toLowerCase().trim();
+            const sortMode = document.getElementById('srvSortSelect')?.value || 'txns_desc';
+
+            let rows = aggregateServices(snaps);
+            if (q) rows = rows.filter(s => s.name.toLowerCase().includes(q));
+            rows = sortList(rows, sortMode, s => s.txns, s => s.cscs, s => s.revenue, s => s.name);
+
+            const tbody = document.getElementById('srvTableBody'), tfoot = document.getElementById('srvTableFoot');
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500 font-semibold">No service summary data found.</td></tr>`;
+                tfoot.innerHTML = ""; return;
+            }
+            let sumTxns = 0, sumAmt = 0, sumRev = 0;
+            tbody.innerHTML = rows.map((s, idx) => {
+                sumTxns += s.txns; sumAmt += s.amount; sumRev += s.revenue;
+                return `<tr class="transition-colors">
+                    <td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td>
+                    <td class="py-2.5 px-3.5 font-bold text-slate-900">${s.name}</td>
+                    <td class="py-2.5 px-3 text-center"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${s.cscs.toLocaleString('en-IN')}</span></td>
+                    <td class="py-2.5 px-3 text-center font-extrabold text-blue-900">${s.txns.toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-right font-medium text-slate-700">${formatINR(s.amount)}</td>
+                    <td class="py-2.5 px-3.5 text-right font-bold text-emerald-700">${formatINR(s.revenue)}</td>
+                </tr>`;
+            }).join('');
+            tfoot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold">TOTAL (${rows.length} Services)</td><td class="py-3 px-3"></td><td class="py-3 px-3 text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-right font-extrabold">${formatINR(sumAmt)}</td><td class="py-3 px-3.5 text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td></tr>`;
+        }
+
+        // ================= TAB 4: YTD VS CURRENT MONTH ACTIVE =================
+        function renderYtdTab() {
+            const tbody = document.getElementById('ytdTableBody'), tfoot = document.getElementById('ytdTableFoot'), kpi = document.getElementById('ytdKpiGrid');
+            if (!cloudYtd || !cloudYtd.rows || !cloudYtd.rows.length) {
+                document.getElementById('ytdSub').innerText = "Not published yet";
+                kpi.innerHTML = "";
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-semibold">YTD vs Current Month Active report inka publish cheyaledu.</td></tr>`;
+                tfoot.innerHTML = ""; return;
+            }
+            document.getElementById('ytdTitle').innerText = cloudYtd.title || 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT';
+            document.getElementById('ytdSub').innerText = cloudYtd.subtitle || '';
+            const t = cloudYtd.totals || {};
+
+            kpi.innerHTML = `
+                <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Overall YTD CSCs</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${Number(t.ytd || 0).toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Current Month Active</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${Number(t.cur || 0).toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Yesterday Activated</span><div class="text-xl font-extrabold text-cyan-700 mt-0.5">${Number(t.yest || 0).toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Pendency (${t.pct || '0.0'}%)</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${Number(t.pend || 0).toLocaleString('en-IN')}</div></div>
+            `;
+
+            tbody.innerHTML = cloudYtd.rows.map((r, idx) => {
+                const isZero = Number(r.ydCnt || 0) === 0;
+                return `<tr class="${isZero ? 'zero-row' : ''} transition-colors">
+                    <td class="py-2.5 px-2.5 text-center font-bold text-slate-600">${idx + 1}</td>
+                    <td class="py-2.5 px-3.5 font-bold text-slate-900">${r.distName}</td>
+                    <td class="py-2.5 px-3 text-center font-bold text-slate-800">${Number(r.yCnt || 0).toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center font-bold text-emerald-700">${Number(r.cCnt || 0).toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center ${isZero ? 'font-bold text-rose-600 bg-rose-100/70' : 'font-bold text-blue-800'}">${Number(r.ydCnt || 0).toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center font-bold text-rose-600">${Number(r.pend || 0).toLocaleString('en-IN')}</td>
+                    <td class="py-2.5 px-3 text-center font-bold text-slate-800">${r.pct}%</td>
+                </tr>`;
+            }).join('');
+
+            tfoot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold">TOTAL</td><td class="py-3 px-3 text-center font-extrabold">${Number(t.ytd || 0).toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-emerald-300">${Number(t.cur || 0).toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-cyan-300">${Number(t.yest || 0).toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-rose-300">${Number(t.pend || 0).toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold">${t.pct || '0.0'}%</td></tr>`;
+        }
+
+        // ================= TAB 5: ELECTRICITY SUMMARY =================
+        function renderElectricityTab() {
+            const snaps = getFilteredMonthlySnapshots();
+            document.getElementById('elecSub').innerText = getPeriodSubtitleText(snaps);
+
+            const mode = document.getElementById('elecSubMode').value;
+            const metricSel = document.getElementById('elecMetricMode'), metricMode = metricSel.value;
+            metricSel.classList.toggle('hidden', mode !== 'abstract');
+
+            const distSel = document.getElementById('elecDistrictFilter'), prevDist = distSel.value || 'ALL';
+            const sortMode = document.getElementById('elecSortSelect').value;
+            const limitMode = document.getElementById('elecLimitSelect').value;
+            const q = (document.getElementById('elecSearchInput').value || '').toLowerCase().trim();
+
+            const months = snaps.map(s => s.ym);
+            const distMap = new Map(), vleMap = new Map(), allDistNames = new Set();
+
+            snaps.forEach(s => {
+                (s.elec_districts || []).forEach(ed => {
+                    const dn = ed.name || 'Unmapped'; allDistNames.add(dn);
+                    const dk = dn.toUpperCase();
+                    if (!distMap.has(dk)) distMap.set(dk, { name: dn, months: {}, monthCscs: {}, maxCscs: 0, total: 0 });
+                    const o = distMap.get(dk);
+                    o.months[s.ym] = (o.months[s.ym] || 0) + Number(ed.txns || 0);
+                    o.monthCscs[s.ym] = Number(ed.cscs || 0);
+                    o.maxCscs = Math.max(o.maxCscs, Number(ed.cscs || 0));
+                    o.total += Number(ed.txns || 0);
+                });
+                (s.elec_top_vles || []).forEach(v => {
+                    const vk = v.cscId || v.name; if (!vk) return;
+                    if (!vleMap.has(vk)) vleMap.set(vk, { cscId: v.cscId || '—', name: v.name || '—', dist: v.dist || 'Unmapped', months: {}, total: 0 });
+                    const vo = vleMap.get(vk);
+                    vo.months[s.ym] = (vo.months[s.ym] || 0) + Number(v.txns || 0);
+                    vo.total += Number(v.txns || 0);
+                });
+            });
+
+            const sortedDists = Array.from(allDistNames).sort();
+            distSel.innerHTML = '<option value="ALL">All Districts</option>';
+            sortedDists.forEach(d => distSel.add(new Option(d, d)));
+            distSel.value = sortedDists.includes(prevDist) ? prevDist : 'ALL';
+            const selDist = distSel.value;
+
+            const monthSummary = snaps.map(s => {
+                let tSum = 0, cSum = 0, topD = '—', topV = 0;
+                (s.elec_districts || []).forEach(ed => {
+                    if (selDist !== 'ALL' && (ed.name || '').toUpperCase() !== selDist.toUpperCase()) return;
+                    const t = Number(ed.txns || 0), c = Number(ed.cscs || 0);
+                    tSum += t; cSum += c;
+                    if (t > topV) { topV = t; topD = ed.name; }
+                });
+                return { ym: s.ym, label: formatYmLabel(s.ym), cscs: cSum, total: tSum, avg: cSum > 0 ? tSum / cSum : 0, topDist: topD, topDistVal: topV };
+            });
+
+            elecExportCache = {
+                months,
+                monthSummary,
+                dists: Array.from(distMap.values()),
+                vles: Array.from(vleMap.values())
+            };
+
+            const head = document.getElementById('elecTableHead'), body = document.getElementById('elecTableBody'), foot = document.getElementById('elecTableFoot'), kpi = document.getElementById('elecKpiGrid');
+            if (!months.length || !distMap.size) {
+                kpi.innerHTML = "";
+                head.innerHTML = `<tr class="table-header"><th class="py-3 px-3 text-center">Electricity Bill Payment Summary</th></tr>`;
+                body.innerHTML = `<tr><td class="p-8 text-center text-slate-500 font-semibold">No Electricity Bill Payment data found for the selected period.</td></tr>`;
+                foot.innerHTML = ""; return;
+            }
+
+            if (mode === 'monthSummary') {
+                let mRows = monthSummary.filter(m => !q || m.label.toLowerCase().includes(q) || m.topDist.toLowerCase().includes(q));
+                mRows = applySortAndLimit(mRows, sortMode, limitMode, m => m.total, m => m.cscs, m => m.total, m => m.ym);
+
+                head.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-2.5 text-center w-12">Sno</th><th class="py-3 px-3.5">Month</th><th class="py-3 px-3 text-center">Active CSCs</th><th class="py-3 px-3 text-center">Total Transactions</th><th class="py-3 px-3 text-center">Avg Txns / CSC</th><th class="py-3 px-3.5">Top District</th></tr>`;
+                let sumTxns = 0, peakCsc = 0;
+                body.innerHTML = mRows.map((m, idx) => {
+                    sumTxns += m.total; peakCsc = Math.max(peakCsc, m.cscs);
+                    return `<tr><td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td><td class="py-2.5 px-3.5 font-bold text-slate-900">${m.label}</td><td class="py-2.5 px-3 text-center"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${m.cscs.toLocaleString('en-IN')}</span></td><td class="py-2.5 px-3 text-center font-extrabold text-blue-900">${m.total.toLocaleString('en-IN')}</td><td class="py-2.5 px-3 text-center font-semibold text-slate-600">${m.avg.toFixed(1)}</td><td class="py-2.5 px-3.5 font-semibold text-slate-700">${m.topDist} <span class="text-xs text-slate-400">(${m.topDistVal.toLocaleString('en-IN')})</span></td></tr>`;
+                }).join('');
+
+                const bestT = [...mRows].sort((a, b) => b.total - a.total)[0];
+                const bestC = [...mRows].sort((a, b) => b.cscs - a.cscs)[0];
+                kpi.innerHTML = `
+                    <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Peak Month CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${peakCsc.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumTxns.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Highest Txns Month</span><div class="text-sm font-extrabold text-slate-900 mt-1">${bestT ? bestT.label : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${bestT ? bestT.total.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
+                    <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Highest CSCs Month</span><div class="text-sm font-extrabold text-slate-900 mt-1">${bestC ? bestC.label : '—'}</div><div class="text-[11px] font-semibold text-cyan-700">${bestC ? bestC.cscs.toLocaleString('en-IN') + ' CSCs' : ''}</div></div>
+                `;
+                foot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold">TOTAL (${mRows.length} Months)</td><td class="py-3 px-3 text-center font-extrabold text-emerald-300">${peakCsc.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td colspan="2"></td></tr>`;
+                return;
+            }
+
+            const mCols = months.map(ym => `<th class="py-3 px-2.5 text-center whitespace-nowrap">${formatYmLabel(ym)}</th>`).join('');
+            if (mode === 'abstract') {
+                head.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-2.5 text-center w-12">Sno</th><th class="py-3 px-3.5">District</th><th class="py-3 px-3 text-center">Active CSCs</th>${mCols}<th class="py-3 px-3.5 text-center">Total Txns</th></tr>`;
+                let rows = Array.from(distMap.values());
+                if (selDist !== 'ALL') rows = rows.filter(d => d.name.toUpperCase() === selDist.toUpperCase());
+                if (q) rows = rows.filter(d => d.name.toLowerCase().includes(q));
+                rows = applySortAndLimit(rows, sortMode, limitMode, d => d.total, d => d.maxCscs, d => d.total, d => d.name);
+
+                const totT = {}, totC = {}; months.forEach(ym => { totT[ym] = 0; totC[ym] = 0; });
+                let sumC = 0, sumT = 0;
+                body.innerHTML = rows.map((d, idx) => {
+                    sumC += d.maxCscs; sumT += d.total;
+                    const cells = months.map(ym => {
+                        const tv = d.months[ym] || 0, cv = d.monthCscs[ym] || 0;
+                        totT[ym] += tv; totC[ym] += cv;
+                        if (metricMode === 'cscs') return `<td class="py-2.5 px-2.5 text-center font-semibold ${cv ? 'text-emerald-700' : 'text-slate-300'}">${cv.toLocaleString('en-IN')}</td>`;
+                        if (metricMode === 'both') return `<td class="py-2 px-2.5 text-center"><div class="font-bold text-slate-800">${tv.toLocaleString('en-IN')}</div><div class="text-[10px] font-semibold text-emerald-700">${cv.toLocaleString('en-IN')} CSCs</div></td>`;
+                        return `<td class="py-2.5 px-2.5 text-center font-medium ${tv ? 'text-slate-700' : 'text-slate-300'}">${tv.toLocaleString('en-IN')}</td>`;
+                    }).join('');
+                    return `<tr><td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td><td class="py-2.5 px-3.5 font-bold text-slate-900 whitespace-nowrap">${d.name}</td><td class="py-2.5 px-3 text-center"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${d.maxCscs.toLocaleString('en-IN')}</span></td>${cells}<td class="py-2.5 px-3.5 text-center font-extrabold text-blue-900 bg-blue-50/50">${d.total.toLocaleString('en-IN')}</td></tr>`;
+                }).join('');
+
+                const topD = [...rows].sort((a, b) => b.total - a.total)[0];
+                kpi.innerHTML = `
+                    <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${sumC.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumT.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Top District</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${topD ? topD.name : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${topD ? topD.total.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
+                    <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Months Included</span><div class="text-xl font-extrabold text-cyan-700 mt-0.5">${months.length}</div></div>
+                `;
+                const footCols = months.map(ym => {
+                    if (metricMode === 'cscs') return `<td class="py-3 px-2.5 text-center font-extrabold text-emerald-300">${totC[ym].toLocaleString('en-IN')}</td>`;
+                    if (metricMode === 'both') return `<td class="py-2.5 px-2.5 text-center"><div class="font-extrabold">${totT[ym].toLocaleString('en-IN')}</div><div class="text-[10px] text-emerald-300">${totC[ym].toLocaleString('en-IN')} CSCs</div></td>`;
+                    return `<td class="py-3 px-2.5 text-center font-extrabold">${totT[ym].toLocaleString('en-IN')}</td>`;
+                }).join('');
+                foot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold">TOTAL (${rows.length})</td><td class="py-3 px-3 text-center font-extrabold text-emerald-300">${sumC.toLocaleString('en-IN')}</td>${footCols}<td class="py-3 px-3.5 text-center font-extrabold text-cyan-300">${sumT.toLocaleString('en-IN')}</td></tr>`;
+            } else {
+                head.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-2.5 text-center w-12">Sno</th><th class="py-3 px-3 text-center">CSC ID</th><th class="py-3 px-3.5">VLE Name</th><th class="py-3 px-3">District</th>${mCols}<th class="py-3 px-3.5 text-center">Total Txns</th></tr>`;
+                let rows = Array.from(vleMap.values());
+                if (selDist !== 'ALL') rows = rows.filter(v => v.dist.toUpperCase() === selDist.toUpperCase());
+                if (q) rows = rows.filter(v => v.cscId.toLowerCase().includes(q) || v.name.toLowerCase().includes(q) || v.dist.toLowerCase().includes(q));
+                rows = applySortAndLimit(rows, sortMode, limitMode, v => v.total, v => v.total, v => v.total, v => v.name);
+
+                const totT = {}; months.forEach(ym => totT[ym] = 0); let sumT = 0;
+                body.innerHTML = rows.map((v, idx) => {
+                    sumT += v.total;
+                    const cells = months.map(ym => { const tv = v.months[ym] || 0; totT[ym] += tv; return `<td class="py-2.5 px-2.5 text-center font-medium ${tv ? 'text-slate-700' : 'text-slate-300'}">${tv.toLocaleString('en-IN')}</td>`; }).join('');
+                    return `<tr><td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td><td class="py-2.5 px-3 text-center font-mono text-xs font-bold text-blue-700">${v.cscId}</td><td class="py-2.5 px-3.5 font-bold text-slate-900 whitespace-nowrap">${v.name}</td><td class="py-2.5 px-3 font-medium text-slate-600 whitespace-nowrap">${v.dist}</td>${cells}<td class="py-2.5 px-3.5 text-center font-extrabold text-blue-900 bg-blue-50/50">${v.total.toLocaleString('en-IN')}</td></tr>`;
+                }).join('');
+
+                const topV = [...rows].sort((a, b) => b.total - a.total)[0];
+                kpi.innerHTML = `
+                    <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Top VLEs Tracked</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${rows.length.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumT.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Top Performer VLE</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${topV ? topV.name : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${topV ? topV.total.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
+                    <div class="kpi-card border-l-4 border-l-indigo-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Scope</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${selDist === 'ALL' ? 'All Districts' : selDist}</div></div>
+                `;
+                foot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td colspan="3" class="py-3 px-3.5 font-extrabold">TOTAL (${rows.length} VLEs)</td>${months.map(ym => `<td class="py-3 px-2.5 text-center font-extrabold">${totT[ym].toLocaleString('en-IN')}</td>`).join('')}<td class="py-3 px-3.5 text-center font-extrabold text-cyan-300">${sumT.toLocaleString('en-IN')}</td></tr>`;
+            }
+        }
+
+        // ================= TAB 6: ADMIN EXCEL PARSER & CLOUD PUBLISHER =================
+        function getHeaderRowFromSheet(r) {
+            if (!r || !r.length) return { idx: -1, row: [] };
+            for (let i = 0; i < Math.min(50, r.length); i++) {
+                if (Array.isArray(r[i]) && r[i].filter(c => c != null && c.toString().trim() !== "").length >= 3) return { idx: i, row: r[i] };
+            }
+            return { idx: -1, row: [] };
+        }
+
+        function findHeaderIndexByKeywords(headers, ex, cont, excl = []) {
+            const norm = headers.map(normalizeHeader);
+            for (let t of ex) { let i = norm.findIndex(h => !excl.some(e => h.includes(e)) && h === t); if (i !== -1) return i; }
+            for (let t of cont) { let i = norm.findIndex(h => !excl.some(e => h.includes(e)) && h.includes(t)); if (i !== -1) return i; }
+            return -1;
+        }
+
+        async function readAllSheetsFromFile(file) {
+            let combined = [];
+            const fn = file.name.toLowerCase();
+            const appendSheet = (rows) => {
+                if (!rows || rows.length < 2) return;
+                if (!combined.length) combined = rows;
+                else {
+                    const h = getHeaderRowFromSheet(rows);
+                    combined = combined.concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1));
+                }
+            };
+            if (fn.endsWith('.zip') || file.type.includes('zip')) {
+                const zip = await JSZip.loadAsync(file);
+                for (let p in zip.files) {
+                    if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
+                        const wb = XLSX.read(await zip.files[p].async("arraybuffer"), { type: 'array' });
+                        wb.SheetNames.forEach(sn => appendSheet(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" })));
+                    }
+                }
+            } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
+                const wb = XLSX.read(await readFileAsArrayBuffer(file), { type: 'array' });
+                wb.SheetNames.forEach(sn => appendSheet(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" })));
+            }
+            return combined;
+        }
+
+        function renderAdminStatusLists() {
+            const mCount = Object.keys(districtMasterMap).length;
+            const dCount = new Set(Object.values(districtMasterMap)).size;
+            const ms = document.getElementById('admMasterStatus');
+            if (ms) ms.innerText = mCount ? `${dCount} Districts • ${mCount.toLocaleString('en-IN')} IDs` : '0 IDs';
+
+            const listEl = document.getElementById('admPublishedMonthsList');
+            if (!listEl) return;
+            if (!cloudMonthly.length) {
+                listEl.innerHTML = `<div class="p-4 text-center text-slate-400">No months published to Google Cloud yet.</div>`;
+                return;
+            }
+            listEl.innerHTML = [...cloudMonthly].reverse().map(m => `
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+                    <div>
+                        <div class="font-bold text-slate-900">${formatYmLabel(m.ym)} <span class="text-[10px] text-blue-700 font-bold ml-1">(FY ${m.fy || getFyFromYm(m.ym)})</span></div>
+                        <div class="text-[10px] text-slate-500">CSCs: ${Number(m.total_cscs || 0).toLocaleString('en-IN')} • Txns: ${Number(m.total_txns || 0).toLocaleString('en-IN')} • Rev: ${formatINR(m.total_revenue)}</div>
+                    </div>
+                    <button onclick="adminDeleteMonth('${m.ym}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        async function adminPublishMonthly(e) {
+            const files = Array.from(e.target.files || []); if (!files.length) return;
+            const ym = document.getElementById('admMonthInput').value;
+            e.target.value = '';
+            if (!ym) { alert("Exact Month & Year select cheyandi."); return; }
+
+            const st = document.getElementById('admMonthlyStatus');
+            st.innerText = `Reading ${files.length} file(s) for ${formatYmLabel(ym)}...`;
+
+            try {
+                let allRows = [];
+                for (let f of files) {
+                    const rows = await readAllSheetsFromFile(f);
+                    if (rows.length < 2) continue;
+                    if (!allRows.length) allRows = rows;
+                    else {
+                        const h = getHeaderRowFromSheet(rows);
+                        allRows = allRows.concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1));
+                    }
+                }
+                if (allRows.length < 2) { st.innerText = "Valid rows kanipinchaledu."; return; }
+
+                const hi = getHeaderRowFromSheet(allRows);
+                const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+                const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
+                const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+                const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
+                const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
+                const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+                const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
+                const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
+
+                const hasMaster = Object.keys(districtMasterMap).length > 0;
+                const overallCscs = new Set(), distMap = new Map(), srvMap = new Map(), elecDistMap = new Map(), elecVleMap = new Map();
+                let totTxns = 0, totAmtP = 0, totRevP = 0;
+
+                for (let i = hi.idx + 1; i < allRows.length; i++) {
+                    const r = allRows[i];
+                    const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
+                    const vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
+                    let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
+                    if (hasMaster && cid) dist = districtMasterMap[cid] || 'Unmapped';
+                    if (!dist) dist = 'Unmapped';
+
+                    const chk = `${r[0] || ''} ${dist} ${vName}`.toLowerCase();
+                    if (chk.includes('grand total') || dist.toLowerCase() === 'total' || (r[0] || '').toString().trim().toLowerCase() === 'total') continue;
+
+                    const srv = srvIdx >= 0 ? cleanDistText(r[srvIdx]) : (prodIdx >= 0 ? cleanDistText(r[prodIdx]) : 'Other');
+                    const prod = prodIdx >= 0 ? cleanDistText(r[prodIdx]) : '';
+                    const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+                    const amtP = amtIdx >= 0 ? Math.round(parseNumber(r[amtIdx]) * 100) : 0;
+                    const revP = revIdx >= 0 ? Math.round(parseNumber(r[revIdx]) * 100) : 0;
+                    if (txns <= 0 && amtP <= 0 && revP <= 0) continue;
+
+                    if (cid) overallCscs.add(cid);
+                    totTxns += txns; totAmtP += amtP; totRevP += revP;
+
+                    const dk = dist.toUpperCase();
+                    if (!distMap.has(dk)) distMap.set(dk, { name: dist, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
+                    const dObj = distMap.get(dk);
+                    if (cid) dObj.cscSet.add(cid);
+                    dObj.txns += txns; dObj.amtP += amtP; dObj.revP += revP;
+
+                    const sk = (srv || 'Other').toUpperCase();
+                    if (!srvMap.has(sk)) srvMap.set(sk, { name: srv || 'Other', cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
+                    const sObj = srvMap.get(sk);
+                    if (cid) sObj.cscSet.add(cid);
+                    sObj.txns += txns; sObj.amtP += amtP; sObj.revP += revP;
+
+                    if (sk === 'ELECTRICITY BILL PAYMENT' || prod.toUpperCase() === 'ELECTRICITY BILL PAYMENT') {
+                        if (!elecDistMap.has(dk)) elecDistMap.set(dk, { name: dist, cscSet: new Set(), txns: 0 });
+                        const ed = elecDistMap.get(dk);
+                        if (cid) ed.cscSet.add(cid);
+                        ed.txns += txns;
+
+                        const vk = cid || vName;
+                        if (vk) {
+                            if (!elecVleMap.has(vk)) elecVleMap.set(vk, { cscId: cid || '—', name: vName || '—', dist, txns: 0 });
+                            const ev = elecVleMap.get(vk);
+                            if (ev.name === '—' && vName) ev.name = vName;
+                            ev.txns += txns;
+                        }
+                    }
+                }
+
+                const snapshot = {
+                    ym,
+                    fy: getFyFromYm(ym),
+                    total_cscs: overallCscs.size,
+                    total_txns: totTxns,
+                    total_amount: Number((totAmtP / 100).toFixed(2)),
+                    total_revenue: Number((totRevP / 100).toFixed(2)),
+                    districts: Array.from(distMap.values()).map(d => ({ name: d.name, cscs: d.cscSet.size, txns: d.txns, amount: Number((d.amtP / 100).toFixed(2)), revenue: Number((d.revP / 100).toFixed(2)) })),
+                    services: Array.from(srvMap.values()).map(s => ({ name: s.name, cscs: s.cscSet.size, txns: s.txns, amount: Number((s.amtP / 100).toFixed(2)), revenue: Number((s.revP / 100).toFixed(2)) })),
+                    elec_districts: Array.from(elecDistMap.values()).map(e => ({ name: e.name, cscs: e.cscSet.size, txns: e.txns })),
+                    elec_top_vles: Array.from(elecVleMap.values()).sort((a, b) => b.txns - a.txns).slice(0, 200)
+                };
+
+                st.innerText = `Publishing ${formatYmLabel(ym)} summary to Google Sheets Cloud...`;
+                await callBackend({ action: 'publishMonthly', snapshot });
+                st.innerText = `Published ${formatYmLabel(ym)}! (${totTxns.toLocaleString('en-IN')} Txns, ${overallCscs.size.toLocaleString('en-IN')} CSCs)`;
+                await loadCloudData(false);
+            } catch (err) {
+                st.innerText = "Error: " + err.message;
+                alert("Publish error: " + err.message);
+            }
+        }
+
+        async function adminDeleteMonth(ym) {
+            if (!confirm(`Delete published ${formatYmLabel(ym)} from Cloud?`)) return;
+            try {
+                await callBackend({ action: 'deleteMonthly', ym });
+                await loadCloudData(false);
+            } catch (err) { alert("Delete error: " + err.message); }
+        }
+
+        async function adminPublishYtd() {
+            const ytdFiles = Array.from(document.getElementById('admYtdFile').files || []);
+            const curFiles = Array.from(document.getElementById('admCurMonthFiles').files || []);
+            const selYm = document.getElementById('admYtdMonth').value;
+            const yDate = document.getElementById('admYtdYestDate').value;
+            const st = document.getElementById('admYtdStatus');
+
+            if (!ytdFiles.length || !curFiles.length) { alert("YTD file mariyu Current Month day files rendu select cheyandi."); return; }
+            st.innerText = "Calculating YTD vs Current Month Active CSCs...";
+
+            try {
+                const hasMaster = Object.keys(districtMasterMap).length > 0;
+                const ytdByDist = new Map(), curByDist = new Map(), yestByDist = new Map(), canonicalDist = new Map();
+
+                const collectFromRows = (rows, targetMap) => {
+                    const hi = getHeaderRowFromSheet(rows); if (hi.idx < 0) return;
+                    const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+                    const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+                    if (cscIdx < 0) return;
+                    for (let i = hi.idx + 1; i < rows.length; i++) {
+                        const cid = cleanCscId(rows[i][cscIdx]); if (!cid) continue;
+                        let dist = distIdx >= 0 ? cleanDistText(rows[i][distIdx]) : '';
+                        if (hasMaster && districtMasterMap[cid]) dist = districtMasterMap[cid];
+                        if (!dist) continue;
+                        const uk = dist.toUpperCase();
+                        if (!canonicalDist.has(uk)) canonicalDist.set(uk, dist);
+                        if (!targetMap.has(uk)) targetMap.set(uk, new Set());
+                        targetMap.get(uk).add(cid);
+                    }
+                };
+
+                for (let f of ytdFiles) collectFromRows(await readAllSheetsFromFile(f), ytdByDist);
+                for (let f of curFiles) {
+                    const rows = await readAllSheetsFromFile(f);
+                    collectFromRows(rows, curByDist);
+                    if (yDate && (f.name.includes(yDate) || f.name.includes(yDate.split('-').reverse().join('-')) || curFiles.length === 1)) {
+                        collectFromRows(rows, yestByDist);
+                    }
+                }
+
+                const allYtdSet = new Set();
+                ytdByDist.forEach(s => s.forEach(id => allYtdSet.add(id)));
+                const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys(), ...yestByDist.keys()]));
+
+                let gYtd = new Set(), gCur = new Set(), gYestNew = new Set();
+                const outRows = distKeys.map(uk => {
+                    const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set(), ydRaw = yestByDist.get(uk) || new Set();
+                    const ydNew = new Set();
+                    ydRaw.forEach(id => { if (!allYtdSet.has(id)) { ydNew.add(id); gYestNew.add(id); } });
+                    ySet.forEach(id => gYtd.add(id)); cSet.forEach(id => gCur.add(id));
+                    const yCnt = ySet.size, cCnt = cSet.size, ydCnt = ydNew.size;
+                    const pend = Math.max(0, yCnt - cCnt - ydCnt);
+                    const pct = yCnt > 0 ? ((pend / yCnt) * 100).toFixed(1) : "0.0";
+                    return { distName: canonicalDist.get(uk) || uk, yCnt, cCnt, ydCnt, pend, pct };
+                }).sort((a, b) => (b.ydCnt - a.ydCnt) || a.distName.localeCompare(b.distName));
+
+                const totYtd = gYtd.size, totCur = gCur.size, totYest = gYestNew.size;
+                const totPend = Math.max(0, totYtd - totCur - totYest);
+                const totPct = totYtd > 0 ? ((totPend / totYtd) * 100).toFixed(1) : "0.0";
+
+                const ytdPayload = {
+                    title: 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT',
+                    subtitle: `Month: ${formatYmLabel(selYm)} • As on ${yDate || ''}`,
+                    month_ym: selYm,
+                    yesterday_date: yDate,
+                    totals: { ytd: totYtd, cur: totCur, yest: totYest, pend: totPend, pct: totPct },
+                    rows: outRows
+                };
+
+                st.innerText = "Publishing YTD Report to Cloud...";
+                await callBackend({ action: 'publishYtd', ytd: ytdPayload });
+                st.innerText = `Published! (${outRows.length} Districts • YTD: ${totYtd.toLocaleString('en-IN')} • Active: ${totCur.toLocaleString('en-IN')})`;
+                await loadCloudData(false);
+            } catch (err) {
+                st.innerText = "Error: " + err.message;
+                alert("YTD Publish Error: " + err.message);
+            }
+        }
+
+        async function adminReadMasterFile(e) {
+            const file = e.target.files?.[0]; if (!file) return;
+            try {
+                const wb = XLSX.read(await readFileAsArrayBuffer(file), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+                e.target.value = ''; if (!rows || rows.length < 2) { alert("Master file lo valid rows levu."); return; }
+                const hdr = getHeaderRowFromSheet(rows), headers = hdr.idx >= 0 ? hdr.row : rows[0];
+                pendingMasterRows = rows.slice(hdr.idx >= 0 ? hdr.idx + 1 : 1);
+                const cSel = document.getElementById('admMasterCscCol'), dSel = document.getElementById('admMasterDistCol');
+                cSel.innerHTML = ''; dSel.innerHTML = '';
+                headers.forEach((h, i) => { const t = `[Col ${i + 1}] ${(h || `Col ${i + 1}`).toString().substring(0, 35)}`; cSel.add(new Option(t, i)); dSel.add(new Option(t, i)); });
+                const aC = findHeaderIndexByKeywords(headers, ['csc id', 'cscid', 'vle id'], ['csc', 'vle id', 'id'], ['name', 'district']);
+                const aD = findHeaderIndexByKeywords(headers, ['new district', 'district', 'district name'], ['new district', 'district']);
+                if (aC !== -1) cSel.value = aC; if (aD !== -1) dSel.value = aD;
+                document.getElementById('admMasterColBox').classList.remove('hidden');
+            } catch (err) { alert("Master read error: " + err.message); }
+        }
+
+        async function adminSaveMasterToCloud() {
+            const cIdx = parseInt(document.getElementById('admMasterCscCol').value), dIdx = parseInt(document.getElementById('admMasterDistCol').value);
+            if (isNaN(cIdx) || isNaN(dIdx) || !pendingMasterRows.length) return;
+            const newMap = {}, canonical = {};
+            pendingMasterRows.forEach(r => {
+                const id = cleanCscId(r[cIdx]), d = cleanDistText(r[dIdx]); if (!id || !d) return;
+                const uk = d.toUpperCase(); if (!canonical[uk]) canonical[uk] = d; newMap[id] = canonical[uk];
+            });
+            if (!Object.keys(newMap).length) { alert("Valid pairs levu."); return; }
+            try {
+                await callBackend({ action: 'saveConfig', key: 'DISTRICT_MASTER', data: newMap });
+                pendingMasterRows = [];
+                document.getElementById('admMasterColBox').classList.add('hidden');
+                alert(`Saved ${Object.keys(newMap).length.toLocaleString('en-IN')} CSC IDs across ${Object.keys(canonical).length} Districts to Cloud!`);
+                await loadCloudData(false);
+            } catch (err) { alert("Master save error: " + err.message); }
+        }
+
+        function adminUploadLogo(e, key) {
+            const f = e.target.files?.[0]; if (!f) return;
+            if (f.size > 300000) { alert("Logo image 300 KB kante takkuva undali (PNG/JPG)."); e.target.value = ''; return; }
+            const r = new FileReader();
+            r.onload = async (ev) => {
+                try {
+                    await callBackend({ action: 'saveConfig', key, data: { base64: ev.target.result } });
+                    alert("Logo saved to Cloud!");
+                    await loadCloudData(false);
+                } catch (err) { alert("Logo save error: " + err.message); }
+            };
+            r.readAsDataURL(f);
+            e.target.value = '';
+        }
+
+        // ================= EXPORTS (PNG, PDF, EXCEL) =================
+        function exportCardPng(elementId, filename, btnId) {
+            const el = document.getElementById(elementId);
+            const btn = document.getElementById(btnId), orig = btn ? btn.innerHTML : '';
+            if (btn) btn.innerText = "Generating...";
+            const tbl = el.querySelector('table');
+            const fullW = Math.max(el.scrollWidth, tbl ? tbl.scrollWidth + 56 : 0);
+            html2canvas(el, {
+                scale: 2, backgroundColor: "#ffffff", useCORS: true, width: fullW, windowWidth: fullW + 40,
+                onclone: (doc) => {
+                    const c = doc.getElementById(elementId);
+                    if (c) { c.style.width = fullW + "px"; c.querySelectorAll('.overflow-x-auto').forEach(b => b.style.overflow = "visible"); }
+                }
+            }).then(canvas => {
+                const a = document.createElement('a'); a.download = filename; a.href = canvas.toDataURL('image/png'); a.click();
+                if (btn) btn.innerHTML = orig;
+            }).catch(() => { alert("Error generating PNG."); if (btn) btn.innerHTML = orig; });
+        }
+
+        function exportTablePdf(cardId, filename) {
+            try {
+                const card = document.getElementById(cardId);
+                const { jsPDF } = window.jspdf, pdf = new jsPDF('l', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
+                const title = card.querySelector('h2')?.innerText.trim() || 'AP CSC STATE MIS REPORT';
+                const sub = card.querySelector('p')?.innerText.trim() || '';
+                const cln = (s) => (s || '').toString().replace(/₹/g, 'Rs. ').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
+                const head = [Array.from(card.querySelectorAll('thead th')).map(th => cln(th.innerText))];
+                const body = Array.from(card.querySelectorAll('tbody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => cln(td.innerText)));
+                const foot = Array.from(card.querySelectorAll('tfoot tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => cln(td.innerText)));
+                pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.text(title, pw / 2, 14, { align: 'center' });
+                pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.setTextColor(100, 116, 139); pdf.text(sub, pw / 2, 20, { align: 'center' });
+                pdf.autoTable({ head, body, foot: foot.length ? foot : undefined, startY: 25, margin: { left: mx, right: mx }, theme: 'grid', styles: { font: 'helvetica', fontSize: 8, cellPadding: 2, valign: 'middle', halign: 'center' }, headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' } });
+                pdf.save(filename);
+            } catch (e) { alert("PDF Error: " + e.message); }
+        }
+
+        function saveWorkbookBlob(wb, filename) {
+            const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+        }
+
+        function exportStateSummaryExcel() {
+            const snaps = getFilteredMonthlySnapshots();
+            if (!snaps.length) { alert("Export cheyadaniki data ledu."); return; }
+            const wb = XLSX.utils.book_new();
+
+            const mRows = [['S.No.', 'Month', 'FY', 'Active CSCs', 'Transactions', 'Amount (Rs)', 'Revenue (Rs)']];
+            snaps.forEach((s, i) => mRows.push([i + 1, formatYmLabel(s.ym), s.fy || getFyFromYm(s.ym), s.total_cscs, s.total_txns, s.total_amount, s.total_revenue]));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mRows), 'Month-Wise State');
+
+            const dRows = [['S.No.', 'District', 'Active CSCs', 'Transactions', 'Amount (Rs)', 'Revenue (Rs)']];
+            aggregateDistricts(snaps).sort((a, b) => b.txns - a.txns).forEach((d, i) => dRows.push([i + 1, d.name, d.cscs, d.txns, d.amount, d.revenue]));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dRows), 'District Summary');
+
+            const sRows = [['S.No.', 'Service Name', 'Active CSCs', 'Transactions', 'Amount (Rs)', 'Revenue (Rs)']];
+            aggregateServices(snaps).sort((a, b) => b.txns - a.txns).forEach((s, i) => sRows.push([i + 1, s.name, s.cscs, s.txns, s.amount, s.revenue]));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sRows), 'Service Summary');
+
+            saveWorkbookBlob(wb, 'AP_CSC_State_Executive_Summary.xlsx');
+        }
+
+        function exportElectricityExcel() {
+            const { months, monthSummary, dists, vles } = elecExportCache;
+            if (!months || !months.length) { alert("Electricity data ledu."); return; }
+            const wb = XLSX.utils.book_new();
+            const mHdr = months.map(formatYmLabel);
+
+            const dRows = [['S.No.', 'District', 'Active CSCs', ...mHdr, 'Total']];
+            dists.sort((a, b) => b.total - a.total).forEach((d, i) => dRows.push([i + 1, d.name, d.maxCscs, ...months.map(ym => d.months[ym] || 0), d.total]));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dRows), 'District Abstract');
+
+            const vRows = [['S.No.', 'CSC ID', 'VLE Name', 'District', ...mHdr, 'Total']];
+            vles.sort((a, b) => b.total - a.total).forEach((v, i) => vRows.push([i + 1, String(v.cscId), v.name, v.dist, ...months.map(ym => v.months[ym] || 0), v.total]));
+            const wsV = XLSX.utils.aoa_to_sheet(vRows);
+            for (let r = 1; r < vRows.length; r++) { const ref = XLSX.utils.encode_cell({ r, c: 1 }); if (wsV[ref]) { wsV[ref].t = 's'; wsV[ref].z = '@'; } }
+            XLSX.utils.book_append_sheet(wb, wsV, 'Top VLEs');
+
+            const mRows = [['S.No.', 'Month', 'Active CSCs', 'Total Transactions', 'Avg Txns/CSC', 'Top District']];
+            monthSummary.forEach((m, i) => mRows.push([i + 1, m.label, m.cscs, m.total, Number(m.avg.toFixed(1)), m.topDist]));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mRows), 'Month-Wise Summary');
+
+            saveWorkbookBlob(wb, 'AP_CSC_Electricity_State_Summary.xlsx');
+        }
+    </script>
+</body>
+</html>

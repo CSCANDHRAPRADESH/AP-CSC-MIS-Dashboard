@@ -579,9 +579,9 @@
                         </div>
                         <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer">
                             <input type="checkbox" id="admAutoDetectDateChk" checked class="rounded text-blue-600">
-                            <span>Auto-detect dates from Excel Date column or filename when uploading multiple days (unchecked = use Fallback Date)</span>
+                            <span>Auto-detect dates from Excel Date column or filename when uploading multiple days</span>
                         </label>
-                        <div id="admDailyStatus" class="text-xs font-bold text-blue-800"></div>
+                        <div id="admDailyStatus" class="text-xs font-bold text-blue-800 space-y-2"></div>
                         <div class="border border-slate-200 rounded-xl overflow-hidden">
                             <div class="px-3.5 py-2 bg-slate-50 border-b flex justify-between items-center">
                                 <span class="text-[11px] font-extrabold text-slate-700 uppercase">Published Daily MIS Reports in Cloud</span>
@@ -723,18 +723,32 @@
             return `${String(yi).padStart(4, '0')}-${String(mi).padStart(2, '0')}-${String(di).padStart(2, '0')}`;
         }
 
-        // Parses Excel serial numbers, YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY, 01-Dec-2026 etc. into YYYY-MM-DD
+        // Handles Excel serial numbers, YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY, 01-Dec-2026, YYYYMMDD (20261201), DDMMYYYY (01122026)
         function parseAnyDateToYmd(v) {
             if (v === null || v === undefined || v === '') return '';
             if (v instanceof Date && !isNaN(v.getTime())) {
                 return buildValidYmd(v.getFullYear(), v.getMonth() + 1, v.getDate());
             }
-            if (typeof v === 'number' && isFinite(v) && v > 25000 && v < 80000) {
-                const dt = new Date(Math.round((v - 25569) * 86400 * 1000));
-                if (!isNaN(dt.getTime())) return buildValidYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+            if (typeof v === 'number' && isFinite(v)) {
+                const iv = Math.round(v);
+                if (iv >= 20000101 && iv <= 20991231) {
+                    const s8 = String(iv);
+                    return buildValidYmd(s8.slice(0, 4), s8.slice(4, 6), s8.slice(6, 8));
+                }
+                if (v > 25000 && v < 80000) {
+                    const dt = new Date(Math.round((v - 25569) * 86400 * 1000));
+                    if (!isNaN(dt.getTime())) return buildValidYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+                }
             }
             let s = String(v).trim();
             if (!s) return '';
+
+            if (/^\d{8}$/.test(s)) {
+                const yFirst = buildValidYmd(s.slice(0, 4), s.slice(4, 6), s.slice(6, 8));
+                if (yFirst) return yFirst;
+                const dFirst = buildValidYmd(s.slice(4, 8), s.slice(2, 4), s.slice(0, 2));
+                if (dFirst) return dFirst;
+            }
             if (/^\d{5}(\.\d+)?$/.test(s)) {
                 const num = Number(s);
                 if (num > 25000 && num < 80000) {
@@ -742,7 +756,6 @@
                     if (!isNaN(dt.getTime())) return buildValidYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
                 }
             }
-            // Strip time portion if present (e.g., "2026-12-01 10:30:00" or "01/12/2026T...")
             s = s.split(/[T\s]+(?=\d{1,2}:\d{2})/)[0].trim();
 
             let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
@@ -751,7 +764,6 @@
             m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
             if (m) {
                 const p1 = Number(m[1]), p2 = Number(m[2]), yr = Number(m[3]);
-                // Indian format DD-MM-YYYY default unless p2 > 12
                 return p2 > 12 ? buildValidYmd(yr, p1, p2) : buildValidYmd(yr, p2, p1);
             }
 
@@ -780,6 +792,21 @@
             if (m) {
                 const p1 = Number(m[1]), p2 = Number(m[2]), yr = Number(m[3]);
                 const d = p2 > 12 ? buildValidYmd(yr, p1, p2) : buildValidYmd(yr, p2, p1);
+                if (d) return d;
+            }
+
+            m = base.match(/(?:^|[^0-9])(\d{1,2})[-_.](\d{1,2})[-_.](\d{2})(?:$|[^0-9])/);
+            if (m) {
+                const p1 = Number(m[1]), p2 = Number(m[2]), yr = 2000 + Number(m[3]);
+                const d = p2 > 12 ? buildValidYmd(yr, p1, p2) : buildValidYmd(yr, p2, p1);
+                if (d) return d;
+            }
+
+            m = base.match(/(?:^|[^0-9])(\d{8})(?:$|[^0-9])/);
+            if (m) {
+                const s8 = m[1];
+                const d = buildValidYmd(s8.slice(0, 4), s8.slice(4, 6), s8.slice(6, 8))
+                    || buildValidYmd(s8.slice(4, 8), s8.slice(2, 4), s8.slice(0, 2));
                 if (d) return d;
             }
 
@@ -972,6 +999,13 @@
             renderAllActiveViews();
         }
 
+        function applyUploadedDateRange(startYmd, endYmd) {
+            document.getElementById('globalFromDate').value = startYmd;
+            document.getElementById('globalToDate').value = endYmd;
+            syncFilterBarVisualState();
+            switchTab('overview');
+        }
+
         function switchAdminUploadMode(mode) {
             const isDaily = mode === 'daily';
             document.getElementById('admDailyBox').classList.toggle('hidden', !isDaily);
@@ -1054,7 +1088,12 @@
             if (fromD || toD) {
                 const start = fromD || toD, end = toD || fromD;
                 const rangeStr = start === end ? formatYmLabel(start) : `${formatYmLabel(start)} to ${formatYmLabel(end)}`;
-                if (!snaps.length) return `Daily Range: ${rangeStr} — No daily MIS uploaded for selected dates`;
+                if (!snaps.length) {
+                    const avail = cloudDaily.length
+                        ? ` (Uploaded: ${formatYmLabel(cloudDaily[0].ym)} to ${formatYmLabel(cloudDaily[cloudDaily.length - 1].ym)})`
+                        : ' (0 Daily reports in cloud)';
+                    return `Daily Range: ${rangeStr} — No daily MIS for selected dates${avail}`;
+                }
                 return `Daily MIS Range: ${rangeStr} (${snaps.length} Day(s) Published)`;
             }
             const fy = document.getElementById('globalFySelect').value;
@@ -1372,14 +1411,21 @@
             snaps.forEach(s => {
                 if (Array.isArray(s.service_districts) && s.service_districts.length) {
                     s.service_districts.forEach(item => {
-                        if ((item.s || '').toUpperCase() !== targetUp) return;
-                        const dn = item.d || 'Unmapped', dk = dn.toUpperCase();
-                        if (!dMap.has(dk)) dMap.set(dk, { name: dn, maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
+                        let sName = '', dName = 'Unmapped', c = 0, t = 0, a = 0, r = 0;
+                        if (Array.isArray(item)) {
+                            sName = s.services?.[item[0]]?.name || '';
+                            dName = s.districts?.[item[1]]?.name || 'Unmapped';
+                            c = Number(item[2] || 0); t = Number(item[3] || 0); a = Number(item[4] || 0); r = Number(item[5] || 0);
+                        } else {
+                            sName = item.s || ''; dName = item.d || 'Unmapped';
+                            c = Number(item.c || 0); t = Number(item.t || 0); a = Number(item.a || 0); r = Number(item.r || 0);
+                        }
+                        if (sName.toUpperCase() !== targetUp) return;
+                        const dk = dName.toUpperCase();
+                        if (!dMap.has(dk)) dMap.set(dk, { name: dName, maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
                         const o = dMap.get(dk);
-                        o.maxCscs = Math.max(o.maxCscs, Number(item.c || 0));
-                        o.txns += Number(item.t || 0);
-                        o.amount += Number(item.a || 0);
-                        o.revenue += Number(item.r || 0);
+                        o.maxCscs = Math.max(o.maxCscs, c);
+                        o.txns += t; o.amount += a; o.revenue += r;
                     });
                 } else if (targetUp === 'ELECTRICITY BILL PAYMENT' && Array.isArray(s.elec_districts)) {
                     s.elec_districts.forEach(ed => {
@@ -1616,7 +1662,7 @@
             }
         }
 
-        // ================= TAB 6: ADMIN EXCEL PARSER & CLOUD PUBLISHER (SMART DAILY + MONTHLY) =================
+        // ================= TAB 6: ADMIN EXCEL PARSER & CLOUD PUBLISHER (FAST COMPRESSED DAILY + MONTHLY) =================
         function getHeaderRowFromSheet(r) {
             if (!r || !r.length) return { idx: -1, row: [] };
             for (let i = 0; i < Math.min(50, r.length); i++) {
@@ -1658,7 +1704,6 @@
             return combined;
         }
 
-        // Reads each spreadsheet source individually so filename dates & sheet-specific columns stay accurate
         async function readSpreadsheetSources(files) {
             const sources = [];
             for (const f of files) {
@@ -1705,7 +1750,10 @@
                                 <div class="font-bold text-slate-900">${formatYmLabel(d.ym)} <span class="text-[10px] text-cyan-800 bg-cyan-50 border border-cyan-200 px-1.5 py-0.5 rounded font-bold ml-1">${d.ym}</span></div>
                                 <div class="text-[10px] text-slate-500 mt-0.5">CSCs: ${Number(d.total_cscs || 0).toLocaleString('en-IN')} • Txns: ${Number(d.total_txns || 0).toLocaleString('en-IN')} • Rev: ${formatINR(d.total_revenue)}</div>
                             </div>
-                            <button onclick="adminDeleteSnapshot('${d.ym}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="applyUploadedDateRange('${d.ym}', '${d.ym}')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold">View</button>
+                                <button onclick="adminDeleteSnapshot('${d.ym}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button>
+                            </div>
                         </div>
                     `).join('');
                 }
@@ -1746,7 +1794,37 @@
             };
         }
 
+        // Compresses service_districts as compact [srvIdx, distIdx, cscs, txns, amt, rev] tuples so 13+ days upload fast without timeout
         function finalizeBucketToSnapshot(b) {
+            const districts = Array.from(b.distMap.values()).map(d => ({
+                name: d.name,
+                cscs: d.cscSet.size,
+                txns: d.txns,
+                amount: Number((d.amtP / 100).toFixed(2)),
+                revenue: Number((d.revP / 100).toFixed(2))
+            }));
+            const services = Array.from(b.srvMap.values()).map(s => ({
+                name: s.name,
+                cscs: s.cscSet.size,
+                txns: s.txns,
+                amount: Number((s.amtP / 100).toFixed(2)),
+                revenue: Number((s.revP / 100).toFixed(2))
+            }));
+
+            const distIdxMap = new Map();
+            districts.forEach((d, idx) => distIdxMap.set(d.name.toUpperCase(), idx));
+            const srvIdxMap = new Map();
+            services.forEach((s, idx) => srvIdxMap.set(s.name.toUpperCase(), idx));
+
+            const service_districts = [];
+            b.srvDistMap.forEach(sd => {
+                const si = srvIdxMap.get(sd.s.toUpperCase());
+                const di = distIdxMap.get(sd.d.toUpperCase());
+                if (si !== undefined && di !== undefined) {
+                    service_districts.push([si, di, sd.cscSet.size, sd.t, Number((sd.amtP / 100).toFixed(2)), Number((sd.revP / 100).toFixed(2))]);
+                }
+            });
+
             return {
                 ym: b.ym,
                 fy: b.fy,
@@ -1755,11 +1833,11 @@
                 total_txns: b.totTxns,
                 total_amount: Number((b.totAmtP / 100).toFixed(2)),
                 total_revenue: Number((b.totRevP / 100).toFixed(2)),
-                districts: Array.from(b.distMap.values()).map(d => ({ name: d.name, cscs: d.cscSet.size, txns: d.txns, amount: Number((d.amtP / 100).toFixed(2)), revenue: Number((d.revP / 100).toFixed(2)) })),
-                services: Array.from(b.srvMap.values()).map(s => ({ name: s.name, cscs: s.cscSet.size, txns: s.txns, amount: Number((s.amtP / 100).toFixed(2)), revenue: Number((s.revP / 100).toFixed(2)) })),
-                service_districts: Array.from(b.srvDistMap.values()).map(sd => ({ s: sd.s, d: sd.d, c: sd.cscSet.size, t: sd.t, a: Number((sd.amtP / 100).toFixed(2)), r: Number((sd.revP / 100).toFixed(2)) })),
+                districts,
+                services,
+                service_districts,
                 elec_districts: Array.from(b.elecDistMap.values()).map(e => ({ name: e.name, cscs: e.cscSet.size, txns: e.txns })),
-                elec_top_vles: Array.from(b.elecVleMap.values()).sort((a, b) => b.txns - a.txns).slice(0, 200)
+                elec_top_vles: Array.from(b.elecVleMap.values()).sort((a, b) => b.txns - a.txns).slice(0, 150)
             };
         }
 
@@ -1774,7 +1852,7 @@
             if (!fallbackKey) { alert(isDaily ? "Fallback Report Date select cheyandi." : "Exact Month & Year select cheyandi."); return; }
 
             const st = document.getElementById(isDaily ? 'admDailyStatus' : 'admMonthlyStatus');
-            st.innerText = `Reading ${files.length} file(s)...`;
+            st.innerHTML = `Reading ${files.length} file(s)...`;
 
             try {
                 const sources = await readSpreadsheetSources(files);
@@ -1793,7 +1871,7 @@
                     const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
                     const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
                     const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
-                    const dateIdx = findHeaderIndexByKeywords(hi.row, ['date', 'txn date', 'transaction date', 'report date', 'activity date', 'created date', 'settlement date'], ['date'], ['update', 'birth', 'dob']);
+                    const dateIdx = findHeaderIndexByKeywords(hi.row, ['date', 'txn date', 'transaction date', 'report date', 'activity date', 'created date', 'entry date', 'settlement date', 'dt'], ['date', 'created'], ['update', 'birth', 'dob']);
                     const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
                     const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
                     const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
@@ -1878,13 +1956,21 @@
                     await callBackend({ action: 'publishMonthly', snapshot: finalizeBucketToSnapshot(b) });
                 }
 
-                if (sortedKeys.length === 1) {
-                    const only = buckets.get(sortedKeys[0]);
-                    st.innerText = `Published ${formatYmLabel(sortedKeys[0])}! (${only.totTxns.toLocaleString('en-IN')} Txns, ${only.overallCscs.size.toLocaleString('en-IN')} CSCs)`;
-                } else {
-                    st.innerText = `Published ${sortedKeys.length} Day(s) (${formatYmLabel(sortedKeys[0])} to ${formatYmLabel(sortedKeys[sortedKeys.length - 1])}) • Total ${grandTxns.toLocaleString('en-IN')} Txns!`;
-                }
                 await loadCloudData(false);
+
+                const firstK = sortedKeys[0], lastK = sortedKeys[sortedKeys.length - 1];
+                if (isDaily) {
+                    const summaryTxt = sortedKeys.length === 1
+                        ? `Published ${formatYmLabel(firstK)} (${grandTxns.toLocaleString('en-IN')} Txns)`
+                        : `Published ${sortedKeys.length} Day(s): ${formatYmLabel(firstK)} to ${formatYmLabel(lastK)} (${grandTxns.toLocaleString('en-IN')} Txns)`;
+                    st.innerHTML = `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                        <span>✓ ${summaryTxt}</span>
+                        <button onclick="applyUploadedDateRange('${firstK}', '${lastK}')" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold shadow-xs">View in Dashboard →</button>
+                    </div>`;
+                } else {
+                    const only = buckets.get(firstK);
+                    st.innerText = `Published ${formatYmLabel(firstK)}! (${only.totTxns.toLocaleString('en-IN')} Txns, ${only.overallCscs.size.toLocaleString('en-IN')} CSCs)`;
+                }
             } catch (err) {
                 st.innerText = "Error: " + err.message;
                 alert("Publish error: " + err.message);

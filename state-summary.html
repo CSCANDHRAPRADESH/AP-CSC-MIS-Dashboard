@@ -17,43 +17,51 @@
     <style>
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: #f1f5f9;
+            background: radial-gradient(circle at top right, #e8eef9 0%, #f1f5f9 45%, #eef2f6 100%);
             min-height: 100vh;
             font-variant-numeric: tabular-nums;
             color: #0f172a;
         }
         h1, h2, h3, .brand-font { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
         .hero-header {
-            background: linear-gradient(135deg, #0b132b 0%, #172554 60%, #1e40af 100%);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: linear-gradient(135deg, #090f24 0%, #162452 55%, #1d4ed8 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 40px -20px rgba(15, 23, 42, 0.45);
         }
         .report-accent-bar {
             height: 4px;
-            background: linear-gradient(90deg, #0f172a 0%, #1d4ed8 50%, #0ea5e9 100%);
+            background: linear-gradient(90deg, #0f172a 0%, #2563eb 50%, #06b6d4 100%);
         }
         .card-shell {
             background: #ffffff;
-            border: 1px solid #dbe2ea;
-            border-radius: 16px;
-            box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.1);
+            border: 1px solid #dbe3ee;
+            border-radius: 18px;
+            box-shadow: 0 14px 34px -16px rgba(15, 23, 42, 0.12);
         }
         .kpi-card {
             background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
             border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 14px 16px;
-            box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06);
-            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            border-radius: 14px;
+            padding: 15px 18px;
+            box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.07);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .kpi-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px -8px rgba(30, 64, 175, 0.18);
+            box-shadow: 0 12px 24px -10px rgba(29, 78, 216, 0.18);
         }
 
-        /* ===== CORPORATE EXECUTIVE TABLE ===== */
+        /* ===== RICH EXECUTIVE CORPORATE TABLE ===== */
+        .table-shell {
+            border: 1px solid #dbe3ee;
+            border-radius: 14px;
+            overflow-x: auto;
+            box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.08);
+            background: #ffffff;
+        }
         .table-header {
-            background: #0f172a !important;
-            color: #e2e8f0 !important;
+            background: linear-gradient(135deg, #0b132b 0%, #172554 65%, #1e3a8a 100%) !important;
+            color: #f8fafc !important;
         }
         .modern-table {
             border-collapse: separate;
@@ -61,43 +69,47 @@
             width: 100%;
         }
         .modern-table thead th {
-            background: #0f172a;
-            color: #cbd5e1;
-            border-right: none !important;
-            border-bottom: 2px solid #1d4ed8;
+            background: linear-gradient(135deg, #0b132b 0%, #172554 65%, #1e3a8a 100%);
+            color: #e2e8f0;
+            border-right: 1px solid rgba(255, 255, 255, 0.07);
+            border-bottom: 2px solid #2563eb;
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.07em;
-            padding: 13px 14px !important;
+            padding: 14px 15px !important;
             vertical-align: middle;
+            position: sticky;
+            top: 0;
+            z-index: 10;
         }
+        .modern-table thead th:last-child { border-right: none; }
         .modern-table tbody td {
-            border-bottom: 1px solid #e8edf3;
+            border-bottom: 1px solid #edf2f7;
             border-right: none !important;
-            padding: 12px 14px !important;
+            padding: 13px 15px !important;
             vertical-align: middle;
-            transition: background-color 0.15s ease;
+            transition: all 0.16s ease;
         }
         .modern-table tbody tr {
             background-color: #ffffff;
         }
         .modern-table tbody tr:nth-child(even):not(.zero-row) {
-            background-color: #f8fafc;
+            background-color: #f8fafd;
         }
         .modern-table tbody tr:hover:not(.zero-row) {
             background-color: #eff6ff;
-            box-shadow: inset 3px 0 0 #2563eb;
+            box-shadow: inset 4px 0 0 #2563eb;
         }
         .modern-table tbody tr:last-child td {
             border-bottom: none;
         }
         .modern-table tfoot td {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+            background: linear-gradient(135deg, #0b132b 0%, #1e293b 100%) !important;
             color: #ffffff !important;
             border-right: none !important;
-            border-top: 2px solid #2563eb;
-            padding: 14px 14px !important;
+            border-top: 2px solid #3b82f6;
+            padding: 15px 15px !important;
             font-weight: 800;
             vertical-align: middle;
         }
@@ -108,53 +120,91 @@
         .zero-row { background-color: #fff5f5 !important; }
         .zero-row:hover { background-color: #fee2e2 !important; }
 
-        /* Corporate Rank Badges */
+        /* Metallic Executive Rank Badges */
         .rank-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 26px;
-            height: 26px;
-            border-radius: 8px;
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
             font-size: 11px;
             font-weight: 800;
         }
-        .rank-1 { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
-        .rank-2 { background: #e2e8f0; color: #334155; border: 1px solid #94a3b8; }
-        .rank-3 { background: #ffedd5; color: #9a3412; border: 1px solid #fb923c; }
+        .rank-1 {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            border: 1px solid #f59e0b;
+            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+        }
+        .rank-2 {
+            background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
+            color: #1e293b;
+            border: 1px solid #94a3b8;
+        }
+        .rank-3 {
+            background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);
+            color: #9a3412;
+            border: 1px solid #fb923c;
+        }
+        .rank-other {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 26px;
+            height: 24px;
+            padding: 0 6px;
+            border-radius: 7px;
+            background: #f1f5f9;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+        }
 
-        /* Corporate Status Pill & Inline Share Bar */
+        /* Rich Status Pill, Revenue Chip & Gradient Progress Bar */
         .corp-csc-pill {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 4px 10px;
-            border-radius: 8px;
+            padding: 4px 11px;
+            border-radius: 9999px;
             font-size: 12px;
             font-weight: 700;
-            background: #ecfdf5;
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
             color: #065f46;
-            border: 1px solid #a7f3d0;
+            border: 1px solid #6ee7b7;
+            box-shadow: 0 1px 3px rgba(16, 185, 129, 0.12);
         }
         .corp-csc-dot {
-            width: 6px;
-            height: 6px;
+            width: 7px;
+            height: 7px;
             border-radius: 9999px;
             background: #10b981;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
             flex-shrink: 0;
         }
+        .corp-rev-chip {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: #f0fdf4;
+            color: #047857;
+            border: 1px solid #bbf7d0;
+            font-weight: 800;
+        }
         .corp-bar-track {
-            width: 88px;
-            height: 5px;
+            width: 104px;
+            height: 6px;
             background: #e2e8f0;
             border-radius: 9999px;
             overflow: hidden;
-            margin: 4px auto 0;
+            margin: 5px auto 0;
         }
         .corp-bar-fill {
             height: 100%;
-            background: linear-gradient(90deg, #1d4ed8 0%, #0ea5e9 100%);
+            background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 100%);
             border-radius: 9999px;
+            transition: width 0.35s ease;
         }
     </style>
 </head>
@@ -189,7 +239,7 @@
     <div id="appScreen" class="hidden max-w-7xl mx-auto space-y-5">
 
         <!-- Executive Header -->
-        <div class="hero-header rounded-2xl p-4 sm:p-5 md:p-6 text-white shadow-md">
+        <div class="hero-header rounded-2xl p-4 sm:p-5 md:p-6 text-white">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div class="flex items-center gap-3.5">
                     <img id="hdrCscLogo" src="" alt="CSC" class="hidden h-12 bg-white rounded-xl p-1.5 object-contain shrink-0">
@@ -211,8 +261,8 @@
                 </div>
             </div>
 
-            <!-- Navigation Tabs + Global FY/Month Filter -->
-            <div class="mt-4 pt-3.5 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
+            <!-- Navigation Tabs + Global FY/Month & From–To Date Filter -->
+            <div class="mt-4 pt-3.5 border-t border-white/15 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-1.5">
                     <button id="navTab_overview" onclick="switchTab('overview')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-blue-950 shadow-xs transition">State Overview</button>
                     <button id="navTab_districts" onclick="switchTab('districts')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-blue-100 hover:bg-white/15 transition">District Performance</button>
@@ -222,16 +272,27 @@
                     <button id="navTab_admin" onclick="switchTab('admin')" class="hidden px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">⚙ Admin Upload</button>
                 </div>
 
+                <!-- Unified Period Filter Bar: From-To Date Range + FY/Month -->
                 <div class="flex flex-wrap items-center gap-2 text-slate-900">
-                    <select id="globalFySelect" onchange="onGlobalFilterChange('fy')" class="rounded-xl px-3 py-1.5 text-xs font-extrabold bg-white border border-blue-200 focus:outline-none">
-                        <option value="ALL">All Financial Years</option>
-                        <option value="2024-2025">FY 2024-2025</option>
-                        <option value="2025-2026">FY 2025-2026</option>
-                        <option value="2026-2027">FY 2026-2027</option>
-                    </select>
-                    <select id="globalMonthSelect" onchange="onGlobalFilterChange('month')" class="rounded-xl px-3 py-1.5 text-xs font-extrabold bg-white border border-blue-200 focus:outline-none">
-                        <option value="ALL">All Months</option>
-                    </select>
+                    <div id="dateRangeFilterBox" class="flex flex-wrap items-center gap-1.5 bg-white/10 border border-white/20 rounded-xl px-2.5 py-1">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">From</span>
+                        <input type="date" id="globalFromDate" onchange="onGlobalFilterChange('date')" class="rounded-lg px-2 py-1 text-xs font-bold bg-white text-slate-900 focus:outline-none">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">To</span>
+                        <input type="date" id="globalToDate" onchange="onGlobalFilterChange('date')" class="rounded-lg px-2 py-1 text-xs font-bold bg-white text-slate-900 focus:outline-none">
+                        <button id="clearDateRangeBtn" onclick="clearDateRangeFilter()" class="hidden px-2 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-[10px] font-extrabold transition" title="Clear Date Range &amp; Return to Monthly View">✕ Clear</button>
+                    </div>
+
+                    <div id="monthlyFilterBox" class="flex items-center gap-1.5">
+                        <select id="globalFySelect" onchange="onGlobalFilterChange('fy')" class="rounded-xl px-3 py-1.5 text-xs font-extrabold bg-white border border-blue-200 focus:outline-none">
+                            <option value="ALL">All Financial Years</option>
+                            <option value="2024-2025">FY 2024-2025</option>
+                            <option value="2025-2026">FY 2025-2026</option>
+                            <option value="2026-2027">FY 2026-2027</option>
+                        </select>
+                        <select id="globalMonthSelect" onchange="onGlobalFilterChange('month')" class="rounded-xl px-3 py-1.5 text-xs font-extrabold bg-white border border-blue-200 focus:outline-none">
+                            <option value="ALL">All Months</option>
+                        </select>
+                    </div>
                 </div>
             </div>
         </div>
@@ -247,18 +308,18 @@
                             <p id="ovSub" class="text-xs text-slate-500 mt-0.5">Overall CSC Digital Seva Performance</p>
                         </div>
                         <div data-html2canvas-ignore="true" class="flex items-center gap-2">
-                            <button id="ovPngBtn" onclick="exportCardPng('ovExportCard', 'AP_CSC_State_Overview.png', 'ovPngBtn')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Download PNG</button>
-                            <button onclick="exportStateSummaryExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Download Full Excel</button>
+                            <button id="ovPngBtn" onclick="exportCardPng('ovExportCard', 'AP_CSC_State_Overview.png', 'ovPngBtn')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs">Download PNG</button>
+                            <button onclick="exportStateSummaryExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">Download Full Excel</button>
                         </div>
                     </div>
 
                     <!-- KPI Strip -->
                     <div id="ovKpiGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
 
-                    <!-- Monthly Trend Chart -->
+                    <!-- Trend Chart -->
                     <div class="bg-slate-50/70 border border-slate-200 rounded-2xl p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <h3 class="text-sm font-extrabold text-slate-800">Month-Wise Transactions &amp; Active CSCs Trend</h3>
+                            <h3 id="ovChartTitle" class="text-sm font-extrabold text-slate-800">Transactions &amp; Active CSCs Trend</h3>
                             <span id="ovChartHint" class="text-[11px] font-semibold text-slate-500">Bar: Transactions • Line: Active CSCs</span>
                         </div>
                         <div class="h-64 sm:h-72 relative"><canvas id="ovTrendChart"></canvas></div>
@@ -266,23 +327,23 @@
 
                     <!-- Top 5 & Bottom 5 Districts -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="border border-emerald-200 rounded-2xl overflow-hidden">
+                        <div class="table-shell border-emerald-200">
                             <div class="px-4 py-2.5 bg-emerald-50 border-b border-emerald-200 flex justify-between items-center">
                                 <span class="text-xs font-extrabold text-emerald-900 uppercase">Top 5 Performing Districts</span>
                                 <span class="text-[10px] font-bold text-emerald-700">By Transactions</span>
                             </div>
                             <table class="modern-table text-xs">
-                                <thead><tr class="bg-slate-100 text-slate-600"><th class="py-2 px-2.5 text-center w-10">#</th><th class="py-2 px-3 text-left">District</th><th class="py-2 px-2.5 text-center">CSCs</th><th class="py-2 px-3 text-right">Transactions</th><th class="py-2 px-3 text-right">Revenue (₹)</th></tr></thead>
+                                <thead><tr><th class="text-center w-12">#</th><th class="text-left">District</th><th class="text-center">CSCs</th><th class="text-right">Transactions</th><th class="text-right">Revenue (₹)</th></tr></thead>
                                 <tbody id="ovTop5Body"></tbody>
                             </table>
                         </div>
-                        <div class="border border-rose-200 rounded-2xl overflow-hidden">
+                        <div class="table-shell border-rose-200">
                             <div class="px-4 py-2.5 bg-rose-50 border-b border-rose-200 flex justify-between items-center">
                                 <span class="text-xs font-extrabold text-rose-900 uppercase">Bottom 5 Focus Districts</span>
                                 <span class="text-[10px] font-bold text-rose-700">Needs Attention</span>
                             </div>
                             <table class="modern-table text-xs">
-                                <thead><tr class="bg-slate-100 text-slate-600"><th class="py-2 px-2.5 text-center w-10">#</th><th class="py-2 px-3 text-left">District</th><th class="py-2 px-2.5 text-center">CSCs</th><th class="py-2 px-3 text-right">Transactions</th><th class="py-2 px-3 text-right">Revenue (₹)</th></tr></thead>
+                                <thead><tr><th class="text-center w-12">#</th><th class="text-left">District</th><th class="text-center">CSCs</th><th class="text-right">Transactions</th><th class="text-right">Revenue (₹)</th></tr></thead>
                                 <tbody id="ovBot5Body"></tbody>
                             </table>
                         </div>
@@ -320,20 +381,20 @@
                         </div>
                     </div>
                     <div id="distKpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <div class="table-shell">
                         <table class="modern-table text-left text-[13px]">
                             <thead>
-                                <tr class="table-header font-semibold">
-                                    <th class="py-3 px-2.5 text-center w-12">S.No</th>
-                                    <th class="py-3 px-3.5">District Name</th>
-                                    <th class="py-3 px-3 text-center">Active CSCs</th>
-                                    <th class="py-3 px-3 text-center">Transactions</th>
-                                    <th class="py-3 px-3 text-center">MoM Growth</th>
-                                    <th class="py-3 px-3 text-right">Amount (₹)</th>
-                                    <th class="py-3 px-3.5 text-right">Revenue (₹)</th>
+                                <tr>
+                                    <th class="text-center w-14">S.No</th>
+                                    <th>District Name</th>
+                                    <th class="text-center">Active CSCs</th>
+                                    <th class="text-center">Transactions</th>
+                                    <th class="text-center" id="distGrowthColHdr">Growth</th>
+                                    <th class="text-right">Amount (₹)</th>
+                                    <th class="text-right">Revenue (₹)</th>
                                 </tr>
                             </thead>
-                            <tbody id="distTableBody" class="bg-white"></tbody>
+                            <tbody id="distTableBody"></tbody>
                             <tfoot id="distTableFoot"></tfoot>
                         </table>
                     </div>
@@ -341,7 +402,7 @@
             </div>
         </div>
 
-        <!-- ==================== TAB 3: SERVICE SUMMARY ==================== -->
+        <!-- ==================== TAB 3: SERVICE SUMMARY (WITH SERVICE-WISE DROPDOWN) ==================== -->
         <div id="panel_services" class="hidden">
             <div id="srvExportCard" class="card-shell overflow-hidden">
                 <div class="report-accent-bar"></div>
@@ -352,33 +413,48 @@
                             <p id="srvReportSub" class="text-xs text-slate-500 mt-0.5">—</p>
                         </div>
                         <div data-html2canvas-ignore="true" class="flex flex-wrap items-center gap-2">
+                            <select id="srvFilterSelect" onchange="renderServicesTab()" class="border border-blue-300 rounded-xl px-3 py-1.5 text-xs font-extrabold text-blue-950 bg-blue-50 max-w-[230px]">
+                                <option value="ALL">All Services</option>
+                            </select>
                             <select id="srvSortSelect" onchange="renderServicesTab()" class="border border-cyan-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-cyan-900 bg-cyan-50">
                                 <option value="txns_desc">Largest → Smallest (Txns)</option>
                                 <option value="rev_desc">Largest → Smallest (Rev)</option>
                                 <option value="cscs_desc">Largest → Smallest (CSCs)</option>
                                 <option value="name_asc">Service (A → Z)</option>
                             </select>
-                            <input type="text" id="srvSearchInput" oninput="renderServicesTab()" placeholder="Search Service..." class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold w-44">
+                            <input type="text" id="srvSearchInput" oninput="renderServicesTab()" placeholder="Search Service..." class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold w-40">
                             <button id="srvPngBtn" onclick="exportCardPng('srvExportCard', 'AP_CSC_Service_Summary.png', 'srvPngBtn')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">PNG</button>
                             <button onclick="exportTablePdf('srvExportCard', 'AP_CSC_Service_Summary.pdf')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
                         </div>
                     </div>
                     <div id="srvKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
-                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <div class="table-shell">
                         <table class="modern-table text-left text-[13px]">
                             <thead>
-                                <tr class="table-header font-semibold">
-                                    <th class="py-3 px-2.5 text-center w-12">S.No</th>
-                                    <th class="py-3 px-3.5">Service Name</th>
-                                    <th class="py-3 px-3 text-center">Active CSCs</th>
-                                    <th class="py-3 px-3 text-center">Transactions</th>
-                                    <th class="py-3 px-3 text-right">Amount (₹)</th>
-                                    <th class="py-3 px-3.5 text-right">Revenue (₹)</th>
+                                <tr>
+                                    <th class="text-center w-14">S.No</th>
+                                    <th>Service Name</th>
+                                    <th class="text-center">Active CSCs</th>
+                                    <th class="text-center">Transactions</th>
+                                    <th class="text-right">Amount (₹)</th>
+                                    <th class="text-right">Revenue (₹)</th>
                                 </tr>
                             </thead>
-                            <tbody id="srvTableBody" class="bg-white"></tbody>
+                            <tbody id="srvTableBody"></tbody>
                             <tfoot id="srvTableFoot"></tfoot>
                         </table>
+                    </div>
+
+                    <!-- District-Wise Breakdown Box (Auto-shows when a single service is chosen from dropdown) -->
+                    <div id="srvDistrictDrilldownBox" class="hidden space-y-3 pt-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-50/80 border border-blue-200 rounded-xl px-4 py-2.5">
+                            <div>
+                                <h3 id="srvDrilldownTitle" class="text-sm font-extrabold text-blue-950">District-Wise Breakdown</h3>
+                                <p id="srvDrilldownSub" class="text-[11px] text-blue-700 font-medium">28 AP Districts performance for selected service</p>
+                            </div>
+                            <span id="srvDrilldownBadge" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white text-[11px] font-bold">District View</span>
+                        </div>
+                        <div id="srvDrilldownContent"></div>
                     </div>
                 </div>
             </div>
@@ -400,20 +476,20 @@
                         </div>
                     </div>
                     <div id="ytdKpiGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
-                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <div class="table-shell">
                         <table class="modern-table text-left text-[13px]">
                             <thead>
-                                <tr class="table-header font-semibold">
-                                    <th class="py-3 px-2.5 text-center w-12">Sno</th>
-                                    <th class="py-3 px-3.5">District</th>
-                                    <th class="py-3 px-3 text-center">Overall YTD Active CSCs</th>
-                                    <th class="py-3 px-3 text-center">Current Month Active CSCs</th>
-                                    <th class="py-3 px-3 text-center">Yesterday Activated IDs</th>
-                                    <th class="py-3 px-3 text-center">Pendency</th>
-                                    <th class="py-3 px-3 text-center">Pendency %</th>
+                                <tr>
+                                    <th class="text-center w-14">Sno</th>
+                                    <th>District</th>
+                                    <th class="text-center">Overall YTD Active CSCs</th>
+                                    <th class="text-center">Current Month Active CSCs</th>
+                                    <th class="text-center">Yesterday Activated IDs</th>
+                                    <th class="text-center">Pendency</th>
+                                    <th class="text-center">Pendency %</th>
                                 </tr>
                             </thead>
-                            <tbody id="ytdTableBody" class="bg-white"></tbody>
+                            <tbody id="ytdTableBody"></tbody>
                             <tfoot id="ytdTableFoot"></tfoot>
                         </table>
                     </div>
@@ -433,8 +509,8 @@
                         </div>
                         <div data-html2canvas-ignore="true" class="flex flex-wrap items-center gap-2">
                             <select id="elecSubMode" onchange="renderElectricityTab()" class="border border-blue-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-blue-900 bg-blue-50">
-                                <option value="abstract">District Month-Wise Abstract</option>
-                                <option value="monthSummary">Month-Wise Summary (Txns &amp; CSCs)</option>
+                                <option value="abstract">District Period-Wise Abstract</option>
+                                <option value="monthSummary">Period Summary (Txns &amp; CSCs)</option>
                                 <option value="vle">Top VLEs Leaderboard</option>
                             </select>
                             <select id="elecMetricMode" onchange="renderElectricityTab()" class="border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-emerald-900 bg-emerald-50">
@@ -463,10 +539,10 @@
                         </div>
                     </div>
                     <div id="elecKpiGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
-                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <div class="table-shell">
                         <table class="modern-table text-left text-[13px]">
                             <thead id="elecTableHead"></thead>
-                            <tbody id="elecTableBody" class="bg-white"></tbody>
+                            <tbody id="elecTableBody"></tbody>
                             <tfoot id="elecTableFoot"></tfoot>
                         </table>
                     </div>
@@ -478,24 +554,54 @@
         <div id="panel_admin" class="hidden space-y-5">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-                <!-- 1. Strict Monthly MIS Upload & Cloud Publish -->
+                <!-- 1. Daily & Monthly MIS Upload & Cloud Publish -->
                 <div class="card-shell p-5 space-y-4">
-                    <div class="border-b border-slate-100 pb-3">
-                        <h3 class="text-base font-extrabold text-blue-950">1. Upload &amp; Publish Monthly MIS Data</h3>
-                        <p class="text-xs text-slate-500">Exact Month &amp; Year select chesi Excel/CSV/ZIP upload cheyandi — summary automatic ga cloud lo publish avthundi.</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <div class="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200">
-                            <label class="text-[11px] font-extrabold text-blue-900 uppercase">Exact Month</label>
-                            <input type="month" id="admMonthInput" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none">
+                    <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h3 class="text-base font-extrabold text-blue-950">1. Upload &amp; Publish Daily / Monthly MIS</h3>
+                            <p class="text-xs text-slate-500">Daily report date select chesi upload chesthe dashboard lo From–To Date range lo chudochu.</p>
                         </div>
-                        <label for="admMonthlyFile" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-xs transition">+ Upload &amp; Publish to Cloud</label>
-                        <input type="file" id="admMonthlyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="adminPublishMonthly(event)" class="hidden">
+                        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                            <button id="admModeBtn_daily" onclick="switchAdminUploadMode('daily')" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-700 text-white shadow-xs transition">📅 Daily MIS</button>
+                            <button id="admModeBtn_monthly" onclick="switchAdminUploadMode('monthly')" class="px-3 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">🗓 Monthly MIS</button>
+                        </div>
                     </div>
-                    <div id="admMonthlyStatus" class="text-xs font-semibold text-slate-600"></div>
-                    <div class="border border-slate-200 rounded-xl overflow-hidden">
-                        <div class="px-3.5 py-2 bg-slate-50 border-b text-[11px] font-extrabold text-slate-700 uppercase">Published Months in Cloud</div>
-                        <div id="admPublishedMonthsList" class="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+
+                    <!-- DAILY MIS UPLOAD SECTION -->
+                    <div id="admDailyBox" class="space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2 bg-cyan-50 px-3 py-2 rounded-xl border border-cyan-200">
+                                <label class="text-[11px] font-extrabold text-cyan-950 uppercase">Report Date</label>
+                                <input type="date" id="admDailyDateInput" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none">
+                            </div>
+                            <label for="admDailyFile" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-xs transition">+ Upload Daily MIS to Cloud</label>
+                            <input type="file" id="admDailyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="adminPublishMis('daily', event)" class="hidden">
+                        </div>
+                        <div id="admDailyStatus" class="text-xs font-semibold text-slate-600"></div>
+                        <div class="border border-slate-200 rounded-xl overflow-hidden">
+                            <div class="px-3.5 py-2 bg-slate-50 border-b flex justify-between items-center">
+                                <span class="text-[11px] font-extrabold text-slate-700 uppercase">Published Daily MIS Reports in Cloud</span>
+                                <span id="admDailyCountBadge" class="text-[11px] font-bold text-blue-700">0 Days</span>
+                            </div>
+                            <div id="admPublishedDailyList" class="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                        </div>
+                    </div>
+
+                    <!-- MONTHLY MIS UPLOAD SECTION -->
+                    <div id="admMonthlyBox" class="hidden space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200">
+                                <label class="text-[11px] font-extrabold text-blue-900 uppercase">Exact Month</label>
+                                <input type="month" id="admMonthInput" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none">
+                            </div>
+                            <label for="admMonthlyFile" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-xs transition">+ Upload Monthly MIS to Cloud</label>
+                            <input type="file" id="admMonthlyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="adminPublishMis('monthly', event)" class="hidden">
+                        </div>
+                        <div id="admMonthlyStatus" class="text-xs font-semibold text-slate-600"></div>
+                        <div class="border border-slate-200 rounded-xl overflow-hidden">
+                            <div class="px-3.5 py-2 bg-slate-50 border-b text-[11px] font-extrabold text-slate-700 uppercase">Published Months in Cloud</div>
+                            <div id="admPublishedMonthsList" class="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -573,14 +679,13 @@
         </div>
 
     </div>
-
-    <script>
+<script>
         const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzeKZqzPIJO77I07XPUi1_6MeXiz9bIFW5WCtEjMhmxz7ZN40pmBf8PXOXRJvEL4-Ib8A/exec";
 
         const TOKEN_STORAGE_KEY = "AP_CSC_STATE_MIS_TOKEN";
         let authToken = sessionStorage.getItem(TOKEN_STORAGE_KEY) || "";
         let currentUser = null;
-        let cloudMonthly = [], cloudYtd = null, cloudConfig = {}, districtMasterMap = {};
+        let cloudMonthly = [], cloudDaily = [], cloudYtd = null, cloudConfig = {}, districtMasterMap = {};
         let pendingMasterRows = [], ovChartInstance = null, currentActiveTab = 'overview';
         let elecExportCache = { vles: [], dists: [], months: [], monthSummary: [] };
 
@@ -604,14 +709,21 @@
             return isFinite(n) ? (neg ? -n : n) : 0;
         }
 
-        function formatYmLabel(ym) {
-            if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '—';
-            return new Date(ym + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+        function formatYmLabel(key) {
+            if (!key) return '—';
+            if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+                return new Date(key + "T00:00:00").toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            }
+            if (/^\d{4}-\d{2}$/.test(key)) {
+                return new Date(key + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+            }
+            return key;
         }
 
-        function getFyFromYm(ym) {
-            if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return 'Other';
-            const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+        function getFyFromYm(key) {
+            if (!key || key.length < 7) return 'Other';
+            const y = Number(key.slice(0, 4)), m = Number(key.slice(5, 7));
+            if (!y || !m) return 'Other';
             return m >= 4 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
         }
 
@@ -620,7 +732,7 @@
             if (n === 1) return `<span class="rank-badge rank-1">1</span>`;
             if (n === 2) return `<span class="rank-badge rank-2">2</span>`;
             if (n === 3) return `<span class="rank-badge rank-3">3</span>`;
-            return `<span class="text-slate-500 font-semibold">${n}</span>`;
+            return `<span class="rank-other">${n}</span>`;
         }
 
         function formatINR(val) {
@@ -702,6 +814,7 @@
             const now = new Date(), y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0');
             const yest = new Date(now); yest.setDate(now.getDate() - 1);
             const yd = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
+            if (!document.getElementById('admDailyDateInput').value) document.getElementById('admDailyDateInput').value = yd;
             if (!document.getElementById('admMonthInput').value) document.getElementById('admMonthInput').value = `${y}-${m}`;
             if (!document.getElementById('admYtdMonth').value) document.getElementById('admYtdMonth').value = `${y}-${m}`;
             if (!document.getElementById('admYtdYestDate').value) document.getElementById('admYtdYestDate').value = yd;
@@ -727,7 +840,9 @@
             badge.innerText = "Syncing from Google Cloud...";
             try {
                 const res = await callBackend({ action: 'getAllData' });
-                cloudMonthly = (res.monthly || []).sort((a, b) => String(a.ym).localeCompare(String(b.ym)));
+                const allItems = (res.monthly || []).sort((a, b) => String(a.ym).localeCompare(String(b.ym)));
+                cloudDaily = allItems.filter(item => /^\d{4}-\d{2}-\d{2}$/.test(String(item.ym || '')));
+                cloudMonthly = allItems.filter(item => /^\d{4}-\d{2}$/.test(String(item.ym || '')));
                 cloudYtd = res.ytd || null;
                 cloudConfig = res.config || {};
                 districtMasterMap = cloudConfig.DISTRICT_MASTER || {};
@@ -738,7 +853,7 @@
                 renderAllActiveViews();
 
                 const t = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-                badge.innerText = `Live Synced at ${t} (${cloudMonthly.length} Month(s))`;
+                badge.innerText = `Live Synced at ${t} (${cloudMonthly.length} Month(s), ${cloudDaily.length} Day(s))`;
                 if (showAlert) alert("Live data refreshed successfully!");
             } catch (err) {
                 badge.innerText = "Sync failed";
@@ -756,7 +871,7 @@
             else { dEl.classList.add('hidden'); }
         }
 
-        // ================= NAVIGATION & GLOBAL FILTER =================
+        // ================= NAVIGATION & GLOBAL FILTER (FROM-TO DATE + FY/MONTH) =================
         function switchTab(tab) {
             if (tab === 'admin' && currentUser?.role !== 'admin') return;
             currentActiveTab = tab;
@@ -773,6 +888,37 @@
             renderAllActiveViews();
         }
 
+        function switchAdminUploadMode(mode) {
+            const isDaily = mode === 'daily';
+            document.getElementById('admDailyBox').classList.toggle('hidden', !isDaily);
+            document.getElementById('admMonthlyBox').classList.toggle('hidden', isDaily);
+            document.getElementById('admModeBtn_daily').className = isDaily
+                ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-700 text-white shadow-xs transition"
+                : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition";
+            document.getElementById('admModeBtn_monthly').className = !isDaily
+                ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-700 text-white shadow-xs transition"
+                : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition";
+        }
+
+        function isDateRangeActive() {
+            const f = document.getElementById('globalFromDate')?.value || '';
+            const t = document.getElementById('globalToDate')?.value || '';
+            return Boolean(f || t);
+        }
+
+        function clearDateRangeFilter() {
+            document.getElementById('globalFromDate').value = '';
+            document.getElementById('globalToDate').value = '';
+            syncFilterBarVisualState();
+            renderAllActiveViews();
+        }
+
+        function syncFilterBarVisualState() {
+            const active = isDateRangeActive();
+            document.getElementById('clearDateRangeBtn').classList.toggle('hidden', !active);
+            document.getElementById('monthlyFilterBox').classList.toggle('opacity-50', active);
+        }
+
         function populateGlobalMonthFilter() {
             const fy = document.getElementById('globalFySelect').value;
             const mSel = document.getElementById('globalMonthSelect');
@@ -784,11 +930,32 @@
         }
 
         function onGlobalFilterChange(changedBy) {
-            if (changedBy === 'fy') populateGlobalMonthFilter();
+            if (changedBy === 'date') {
+                const fEl = document.getElementById('globalFromDate');
+                const tEl = document.getElementById('globalToDate');
+                if (fEl.value && !tEl.value) tEl.value = fEl.value;
+                if (tEl.value && !fEl.value) fEl.value = tEl.value;
+                if (fEl.value && tEl.value && fEl.value > tEl.value) {
+                    const tmp = fEl.value; fEl.value = tEl.value; tEl.value = tmp;
+                }
+            } else {
+                // Switching FY or Month clears custom From-To Date range
+                document.getElementById('globalFromDate').value = '';
+                document.getElementById('globalToDate').value = '';
+                if (changedBy === 'fy') populateGlobalMonthFilter();
+            }
+            syncFilterBarVisualState();
             renderAllActiveViews();
         }
 
-        function getFilteredMonthlySnapshots() {
+        function getFilteredSnapshots() {
+            const fromD = document.getElementById('globalFromDate')?.value || '';
+            const toD = document.getElementById('globalToDate')?.value || '';
+            if (fromD || toD) {
+                const start = fromD || toD;
+                const end = toD || fromD;
+                return cloudDaily.filter(d => String(d.ym) >= start && String(d.ym) <= end);
+            }
             const fy = document.getElementById('globalFySelect').value;
             const ym = document.getElementById('globalMonthSelect').value;
             return cloudMonthly.filter(m => {
@@ -799,6 +966,14 @@
         }
 
         function getPeriodSubtitleText(snaps) {
+            const fromD = document.getElementById('globalFromDate')?.value || '';
+            const toD = document.getElementById('globalToDate')?.value || '';
+            if (fromD || toD) {
+                const start = fromD || toD, end = toD || fromD;
+                const rangeStr = start === end ? formatYmLabel(start) : `${formatYmLabel(start)} to ${formatYmLabel(end)}`;
+                if (!snaps.length) return `Daily Range: ${rangeStr} — No daily MIS uploaded for selected dates`;
+                return `Daily MIS Range: ${rangeStr} (${snaps.length} Day(s) Published)`;
+            }
             const fy = document.getElementById('globalFySelect').value;
             const ym = document.getElementById('globalMonthSelect').value;
             if (ym !== 'ALL') return `Period: ${formatYmLabel(ym)}`;
@@ -872,8 +1047,12 @@
 
         // ================= TAB 1: STATE OVERVIEW =================
         function renderOverviewTab() {
-            const snaps = getFilteredMonthlySnapshots();
+            const snaps = getFilteredSnapshots();
+            const isDaily = isDateRangeActive();
             document.getElementById('ovSub').innerText = getPeriodSubtitleText(snaps);
+            document.getElementById('ovChartTitle').innerText = isDaily
+                ? 'Day-Wise Transactions & Active CSCs Trend'
+                : 'Month-Wise Transactions & Active CSCs Trend';
 
             let totTxns = 0, totAmt = 0, totRev = 0, peakCscs = 0, elecTxns = 0;
             snaps.forEach(s => {
@@ -889,15 +1068,17 @@
                 : '—';
 
             document.getElementById('ovKpiGrid').innerHTML = `
-                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Active CSCs (Peak)</span><div class="text-xl font-extrabold text-emerald-700 mt-1">${peakCscs.toLocaleString('en-IN')}</div></div>
-                <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-1">${totTxns.toLocaleString('en-IN')}</div></div>
-                <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-1">${formatINR(totRev)}</div></div>
-                <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Electricity Txns</span><div class="text-xl font-extrabold text-amber-700 mt-1">${elecTxns.toLocaleString('en-IN')}</div></div>
-                <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">YTD Active Ratio</span><div class="text-xl font-extrabold text-cyan-700 mt-1">${ytdPct}</div><div class="text-[10px] text-slate-400 font-semibold">${cloudYtd?.totals ? cloudYtd.totals.cur.toLocaleString('en-IN') + ' / ' + cloudYtd.totals.ytd.toLocaleString('en-IN') : 'Not Published'}</div></div>
+                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Active CSCs (Peak)</span><div class="text-xl font-extrabold text-emerald-700 mt-1">${peakCscs.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-1">${totTxns.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-1">${formatINR(totRev)}</div></div>
+                <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Electricity Txns</span><div class="text-xl font-extrabold text-amber-700 mt-1">${elecTxns.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">YTD Active Ratio</span><div class="text-xl font-extrabold text-cyan-700 mt-1">${ytdPct}</div><div class="text-[10px] text-slate-400 font-semibold">${cloudYtd?.totals ? cloudYtd.totals.cur.toLocaleString('en-IN') + ' / ' + cloudYtd.totals.ytd.toLocaleString('en-IN') : 'Not Published'}</div></div>
             `;
 
             const fy = document.getElementById('globalFySelect').value;
-            const chartSnaps = cloudMonthly.filter(m => fy === 'ALL' || (m.fy || getFyFromYm(m.ym)) === fy);
+            const chartSnaps = isDaily
+                ? snaps
+                : cloudMonthly.filter(m => fy === 'ALL' || (m.fy || getFyFromYm(m.ym)) === fy);
             const ctx = document.getElementById('ovTrendChart').getContext('2d');
             if (ovChartInstance) ovChartInstance.destroy();
             ovChartInstance = new Chart(ctx, {
@@ -905,7 +1086,7 @@
                 data: {
                     labels: chartSnaps.map(s => formatYmLabel(s.ym)),
                     datasets: [
-                        { label: 'Transactions', data: chartSnaps.map(s => Number(s.total_txns || 0)), backgroundColor: 'rgba(37, 99, 235, 0.82)', borderRadius: 6, yAxisID: 'y' },
+                        { label: 'Transactions', data: chartSnaps.map(s => Number(s.total_txns || 0)), backgroundColor: 'rgba(29, 78, 216, 0.85)', borderRadius: 6, yAxisID: 'y' },
                         { label: 'Active CSCs', data: chartSnaps.map(s => Number(s.total_cscs || 0)), type: 'line', borderColor: '#059669', backgroundColor: '#10b981', borderWidth: 2.5, tension: 0.3, yAxisID: 'y1' }
                     ]
                 },
@@ -925,22 +1106,25 @@
 
             const mkRows = (arr, empty) => !arr.length
                 ? `<tr><td colspan="5" class="p-5 text-center text-slate-400 font-semibold">${empty}</td></tr>`
-                : arr.map((d, i) => `<tr><td class="py-2 px-2.5 text-center font-bold text-slate-500">${i + 1}</td><td class="py-2 px-3 font-bold text-slate-900">${d.name}</td><td class="py-2 px-2.5 text-center font-semibold text-emerald-700">${d.cscs.toLocaleString('en-IN')}</td><td class="py-2 px-3 text-right font-extrabold text-blue-900">${d.txns.toLocaleString('en-IN')}</td><td class="py-2 px-3 text-right font-semibold text-emerald-700">${formatINR(d.revenue)}</td></tr>`).join('');
+                : arr.map((d, i) => `<tr><td class="text-center">${renderRankCell(i)}</td><td class="font-bold text-slate-900">${d.name}</td><td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${d.cscs.toLocaleString('en-IN')}</span></td><td class="text-right font-extrabold text-blue-900">${d.txns.toLocaleString('en-IN')}</td><td class="text-right font-bold text-emerald-700">${formatINR(d.revenue)}</td></tr>`).join('');
 
-            document.getElementById('ovTop5Body').innerHTML = mkRows(top5, 'No data published yet.');
-            document.getElementById('ovBot5Body').innerHTML = mkRows(bot5, 'No data published yet.');
+            document.getElementById('ovTop5Body').innerHTML = mkRows(top5, 'No data published for selected period.');
+            document.getElementById('ovBot5Body').innerHTML = mkRows(bot5, 'No data published for selected period.');
         }
 
         // ================= TAB 2: DISTRICT PERFORMANCE =================
         function renderDistrictsTab() {
-            const snaps = getFilteredMonthlySnapshots();
+            const snaps = getFilteredSnapshots();
+            const isDaily = isDateRangeActive();
+            const baseList = isDaily ? cloudDaily : cloudMonthly;
             document.getElementById('distReportSub').innerText = getPeriodSubtitleText(snaps);
+            document.getElementById('distGrowthColHdr').innerText = isDaily ? 'Period Growth' : 'MoM Growth';
 
             let prevSnapForMom = null, curSnapForMom = null;
             if (snaps.length === 1) {
                 curSnapForMom = snaps[0];
-                const idx = cloudMonthly.findIndex(m => m.ym === snaps[0].ym);
-                if (idx > 0) prevSnapForMom = cloudMonthly[idx - 1];
+                const idx = baseList.findIndex(m => m.ym === snaps[0].ym);
+                if (idx > 0) prevSnapForMom = baseList[idx - 1];
             } else if (snaps.length >= 2) {
                 prevSnapForMom = snaps[0];
                 curSnapForMom = snaps[snaps.length - 1];
@@ -961,13 +1145,17 @@
             const tbody = document.getElementById('distTableBody'), tfoot = document.getElementById('distTableFoot'), kpi = document.getElementById('distKpiGrid');
             if (!rows.length) {
                 kpi.innerHTML = "";
-                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-semibold">No district summary data found. Admin upload chesthe ikkada kanipistundi.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-semibold">No district summary data found for selected period.</td></tr>`;
                 tfoot.innerHTML = ""; return;
             }
 
+            const totTxnsAll = rows.reduce((a, b) => a + b.txns, 0);
             let sumCscs = 0, sumTxns = 0, sumAmt = 0, sumRev = 0, degCount = 0;
             tbody.innerHTML = rows.map((d, idx) => {
                 sumCscs += d.cscs; sumTxns += d.txns; sumAmt += d.amount; sumRev += d.revenue;
+                const share = totTxnsAll > 0 ? ((d.txns / totTxnsAll) * 100) : 0;
+                const barW = Math.min(100, Math.max(share > 0 ? 5 : 0, share * 2.2)).toFixed(1);
+
                 let momHtml = `<span class="text-slate-400 text-xs">—</span>`;
                 if (prevSnapForMom && curSnapForMom) {
                     const pVal = prevMap.get(d.name.toUpperCase()) || 0;
@@ -975,53 +1163,73 @@
                     const diff = cVal - pVal;
                     const pct = pVal > 0 ? ((diff / pVal) * 100).toFixed(1) : (cVal > 0 ? '100.0' : '0.0');
                     if (diff < 0) degCount++;
-                    const cls = diff < 0 ? 'text-rose-600 font-extrabold' : 'text-emerald-700 font-bold';
+                    const cls = diff < 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
                     const arr = diff < 0 ? '▼' : (diff > 0 ? '▲' : '•');
-                    momHtml = `<span class="${cls} text-xs">${arr} ${diff > 0 ? '+' : ''}${pct}%</span>`;
+                    momHtml = `<span class="inline-block px-2 py-0.5 rounded-md border ${cls} text-xs font-extrabold">${arr} ${diff > 0 ? '+' : ''}${pct}%</span>`;
                 }
-                return `<tr class="transition-colors">
+                return `<tr>
                     <td class="text-center">${renderRankCell(idx)}</td>
-                    <td class="font-bold text-slate-900 whitespace-nowrap">${d.name}</td>
+                    <td>
+                        <div class="font-bold text-slate-900 whitespace-nowrap">${d.name}</div>
+                        <div class="text-[11px] font-medium text-slate-400">${share.toFixed(1)}% state share</div>
+                    </td>
                     <td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${d.cscs.toLocaleString('en-IN')}</span></td>
-                    <td class="text-center font-extrabold text-blue-900">${d.txns.toLocaleString('en-IN')}</td>
+                    <td class="text-center">
+                        <div class="font-extrabold text-blue-950">${d.txns.toLocaleString('en-IN')}</div>
+                        <div class="corp-bar-track"><div class="corp-bar-fill" style="width:${barW}%"></div></div>
+                    </td>
                     <td class="text-center">${momHtml}</td>
-                    <td class="text-right font-medium text-slate-700">${formatINR(d.amount)}</td>
-                    <td class="text-right font-bold text-emerald-700">${formatINR(d.revenue)}</td>
+                    <td class="text-right font-semibold text-slate-700">${formatINR(d.amount)}</td>
+                    <td class="text-right"><span class="corp-rev-chip">${formatINR(d.revenue)}</span></td>
                 </tr>`;
             }).join('');
 
             kpi.innerHTML = `
-                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Districts Shown</span><div class="text-xl font-extrabold text-slate-900 mt-0.5">${rows.length}</div></div>
-                <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumTxns.toLocaleString('en-IN')}</div></div>
-                <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-0.5">${formatINR(sumRev)}</div></div>
-                <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Degrowth Districts</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${prevSnapForMom ? degCount : '—'}</div></div>
+                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Districts Shown</span><div class="text-xl font-extrabold text-slate-900 mt-0.5">${rows.length}</div></div>
+                <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumTxns.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-0.5">${formatINR(sumRev)}</div></div>
+                <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Degrowth Districts</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${prevSnapForMom ? degCount : '—'}</div></div>
             `;
 
             tfoot.innerHTML = `<tr><td></td><td class="font-extrabold">GRAND TOTAL (${rows.length})</td><td class="text-center font-extrabold text-emerald-300">${sumCscs.toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td class="text-center"></td><td class="text-right font-extrabold">${formatINR(sumAmt)}</td><td class="text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td></tr>`;
         }
 
-        // ================= TAB 3: SERVICE SUMMARY =================
+        // ================= TAB 3: SERVICE SUMMARY (WITH SERVICE-WISE DROPDOWN & DISTRICT DRILLDOWN) =================
         function renderServicesTab() {
-            const snaps = getFilteredMonthlySnapshots();
+            const snaps = getFilteredSnapshots();
             document.getElementById('srvReportSub').innerText = getPeriodSubtitleText(snaps);
             const q = (document.getElementById('srvSearchInput')?.value || '').toLowerCase().trim();
             const sortMode = document.getElementById('srvSortSelect')?.value || 'txns_desc';
 
-            let rows = aggregateServices(snaps);
+            const allServices = aggregateServices(snaps);
+
+            // Populate Service-Wise Dropdown dynamically while preserving user choice
+            const srvSel = document.getElementById('srvFilterSelect');
+            const prevSrv = srvSel.value || 'ALL';
+            const sortedSrvNames = [...allServices].sort((a, b) => b.txns - a.txns).map(s => s.name);
+            srvSel.innerHTML = '<option value="ALL">All Services (' + sortedSrvNames.length + ')</option>';
+            sortedSrvNames.forEach(name => srvSel.add(new Option(name, name)));
+            srvSel.value = sortedSrvNames.includes(prevSrv) ? prevSrv : 'ALL';
+            const selService = srvSel.value;
+
+            let rows = [...allServices];
+            if (selService !== 'ALL') rows = rows.filter(s => s.name.toUpperCase() === selService.toUpperCase());
             if (q) rows = rows.filter(s => s.name.toLowerCase().includes(q));
             rows = sortList(rows, sortMode, s => s.txns, s => s.cscs, s => s.revenue, s => s.name);
 
             const tbody = document.getElementById('srvTableBody'), tfoot = document.getElementById('srvTableFoot'), kpi = document.getElementById('srvKpiGrid');
             if (!rows.length) {
                 kpi.innerHTML = "";
-                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500 font-semibold">No service summary data found.</td></tr>`;
-                tfoot.innerHTML = ""; return;
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500 font-semibold">No service summary data found for selected period.</td></tr>`;
+                tfoot.innerHTML = "";
+                document.getElementById('srvDistrictDrilldownBox').classList.add('hidden');
+                return;
             }
 
-            const totalTxnsAll = rows.reduce((a, b) => a + b.txns, 0);
+            const totalTxnsAll = allServices.reduce((a, b) => a + b.txns, 0);
             const uniqueOverallCscs = snaps.reduce((mx, s) => Math.max(mx, Number(s.total_cscs || 0)), 0);
             const filteredPeakCscs = rows.reduce((mx, s) => Math.max(mx, Number(s.cscs || 0)), 0);
-            const displayTotalCscs = q ? filteredPeakCscs : (uniqueOverallCscs || filteredPeakCscs);
+            const displayTotalCscs = (q || selService !== 'ALL') ? filteredPeakCscs : (uniqueOverallCscs || filteredPeakCscs);
 
             let sumTxns = 0, sumAmt = 0, sumRev = 0;
             tbody.innerHTML = rows.map((s, idx) => {
@@ -1038,32 +1246,104 @@
                         <span class="corp-csc-pill"><span class="corp-csc-dot"></span>${s.cscs.toLocaleString('en-IN')}</span>
                     </td>
                     <td class="text-center">
-                        <div class="font-extrabold text-slate-900">${s.txns.toLocaleString('en-IN')}</div>
+                        <div class="font-extrabold text-blue-950">${s.txns.toLocaleString('en-IN')}</div>
                         <div class="corp-bar-track"><div class="corp-bar-fill" style="width:${barW}%"></div></div>
                     </td>
                     <td class="text-right font-semibold text-slate-700">${formatINR(s.amount)}</td>
-                    <td class="text-right font-extrabold text-emerald-700">${formatINR(s.revenue)}</td>
+                    <td class="text-right"><span class="corp-rev-chip">${formatINR(s.revenue)}</span></td>
                 </tr>`;
             }).join('');
 
             kpi.innerHTML = `
-                <div class="kpi-card border-l-4 border-l-slate-800"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Active Services</span><div class="text-xl font-extrabold text-slate-900 mt-0.5">${rows.length}</div></div>
-                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Unique Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${displayTotalCscs.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-slate-800"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">${selService === 'ALL' ? 'Active Services' : 'Selected Service'}</span><div class="text-xl font-extrabold text-slate-900 mt-0.5 truncate">${selService === 'ALL' ? rows.length : selService}</div></div>
+                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">${selService === 'ALL' ? 'Unique Active CSCs' : 'Service Active CSCs'}</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${displayTotalCscs.toLocaleString('en-IN')}</div></div>
                 <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumTxns.toLocaleString('en-IN')}</div></div>
                 <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-0.5">${formatINR(sumRev)}</div></div>
             `;
 
             tfoot.innerHTML = `<tr>
                 <td></td>
-                <td class="font-extrabold tracking-wide">TOTAL (${rows.length} Services)</td>
+                <td class="font-extrabold tracking-wide">TOTAL (${rows.length} Service${rows.length > 1 ? 's' : ''})</td>
                 <td class="text-center">
                     <div class="font-extrabold text-emerald-300">${displayTotalCscs.toLocaleString('en-IN')}</div>
-                    <div class="text-[10px] font-semibold text-slate-400 uppercase">${q ? 'Peak CSCs' : 'Unique CSCs'}</div>
+                    <div class="text-[10px] font-semibold text-slate-400 uppercase">${(q || selService !== 'ALL') ? 'Active CSCs' : 'Unique CSCs'}</div>
                 </td>
                 <td class="text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td>
                 <td class="text-right font-extrabold">${formatINR(sumAmt)}</td>
                 <td class="text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td>
             </tr>`;
+
+            // District-Wise Breakdown when a specific service is chosen from dropdown
+            const drillBox = document.getElementById('srvDistrictDrilldownBox');
+            const drillContent = document.getElementById('srvDrilldownContent');
+            if (selService === 'ALL') {
+                drillBox.classList.add('hidden');
+                drillContent.innerHTML = '';
+                return;
+            }
+
+            drillBox.classList.remove('hidden');
+            document.getElementById('srvDrilldownTitle').innerText = `District-Wise Breakdown: ${selService}`;
+            document.getElementById('srvDrilldownSub').innerText = getPeriodSubtitleText(snaps);
+
+            const targetUp = selService.toUpperCase();
+            const dMap = new Map();
+            snaps.forEach(s => {
+                if (Array.isArray(s.service_districts) && s.service_districts.length) {
+                    s.service_districts.forEach(item => {
+                        if ((item.s || '').toUpperCase() !== targetUp) return;
+                        const dn = item.d || 'Unmapped', dk = dn.toUpperCase();
+                        if (!dMap.has(dk)) dMap.set(dk, { name: dn, maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
+                        const o = dMap.get(dk);
+                        o.maxCscs = Math.max(o.maxCscs, Number(item.c || 0));
+                        o.txns += Number(item.t || 0);
+                        o.amount += Number(item.a || 0);
+                        o.revenue += Number(item.r || 0);
+                    });
+                } else if (targetUp === 'ELECTRICITY BILL PAYMENT' && Array.isArray(s.elec_districts)) {
+                    s.elec_districts.forEach(ed => {
+                        const dn = ed.name || 'Unmapped', dk = dn.toUpperCase();
+                        if (!dMap.has(dk)) dMap.set(dk, { name: dn, maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
+                        const o = dMap.get(dk);
+                        o.maxCscs = Math.max(o.maxCscs, Number(ed.cscs || 0));
+                        o.txns += Number(ed.txns || 0);
+                    });
+                }
+            });
+
+            const distRows = Array.from(dMap.values()).sort((a, b) => b.txns - a.txns);
+            document.getElementById('srvDrilldownBadge').innerText = `${distRows.length} Districts`;
+
+            if (!distRows.length) {
+                drillContent.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">Ee service yokka district-wise split kosam Daily/Monthly MIS file ni Admin Upload tab lo upload cheyandi (paatha snapshots lo district split store avvaledu).</div>`;
+                return;
+            }
+
+            const dTotTxns = distRows.reduce((a, b) => a + b.txns, 0);
+            let dSumC = 0, dSumT = 0, dSumA = 0, dSumR = 0;
+            const dBody = distRows.map((d, idx) => {
+                dSumC += d.maxCscs; dSumT += d.txns; dSumA += d.amount; dSumR += d.revenue;
+                const sh = dTotTxns > 0 ? ((d.txns / dTotTxns) * 100) : 0;
+                const bw = Math.min(100, Math.max(sh > 0 ? 5 : 0, sh * 2.2)).toFixed(1);
+                return `<tr>
+                    <td class="text-center">${renderRankCell(idx)}</td>
+                    <td><div class="font-bold text-slate-900">${d.name}</div><div class="text-[11px] text-slate-400">${sh.toFixed(1)}% of service</div></td>
+                    <td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${d.maxCscs.toLocaleString('en-IN')}</span></td>
+                    <td class="text-center"><div class="font-extrabold text-blue-950">${d.txns.toLocaleString('en-IN')}</div><div class="corp-bar-track"><div class="corp-bar-fill" style="width:${bw}%"></div></div></td>
+                    <td class="text-right font-semibold text-slate-700">${formatINR(d.amount)}</td>
+                    <td class="text-right"><span class="corp-rev-chip">${formatINR(d.revenue)}</span></td>
+                </tr>`;
+            }).join('');
+
+            drillContent.innerHTML = `
+                <div class="table-shell">
+                    <table class="modern-table text-left text-[13px]">
+                        <thead><tr><th class="text-center w-14">S.No</th><th>District Name</th><th class="text-center">Active CSCs</th><th class="text-center">Transactions</th><th class="text-right">Amount (₹)</th><th class="text-right">Revenue (₹)</th></tr></thead>
+                        <tbody>${dBody}</tbody>
+                        <tfoot><tr><td></td><td class="font-extrabold">TOTAL (${distRows.length} Districts)</td><td class="text-center font-extrabold text-emerald-300">${dSumC.toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${dSumT.toLocaleString('en-IN')}</td><td class="text-right font-extrabold">${formatINR(dSumA)}</td><td class="text-right font-extrabold text-emerald-300">${formatINR(dSumR)}</td></tr></tfoot>
+                    </table>
+                </div>
+            `;
         }
 
         // ================= TAB 4: YTD VS CURRENT MONTH ACTIVE =================
@@ -1088,7 +1368,7 @@
 
             tbody.innerHTML = cloudYtd.rows.map((r, idx) => {
                 const isZero = Number(r.ydCnt || 0) === 0;
-                return `<tr class="${isZero ? 'zero-row' : ''} transition-colors">
+                return `<tr class="${isZero ? 'zero-row' : ''}">
                     <td class="text-center font-bold text-slate-600">${idx + 1}</td>
                     <td class="font-bold text-slate-900">${r.distName}</td>
                     <td class="text-center font-bold text-slate-800">${Number(r.yCnt || 0).toLocaleString('en-IN')}</td>
@@ -1104,7 +1384,8 @@
 
         // ================= TAB 5: ELECTRICITY SUMMARY =================
         function renderElectricityTab() {
-            const snaps = getFilteredMonthlySnapshots();
+            const snaps = getFilteredSnapshots();
+            const isDaily = isDateRangeActive();
             document.getElementById('elecSub').innerText = getPeriodSubtitleText(snaps);
 
             const mode = document.getElementById('elecSubMode').value;
@@ -1175,7 +1456,7 @@
                 let mRows = monthSummary.filter(m => !q || m.label.toLowerCase().includes(q) || m.topDist.toLowerCase().includes(q));
                 mRows = applySortAndLimit(mRows, sortMode, limitMode, m => m.total, m => m.cscs, m => m.total, m => m.ym);
 
-                head.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-2.5 text-center w-12">Sno</th><th class="py-3 px-3.5">Month</th><th class="py-3 px-3 text-center">Active CSCs</th><th class="py-3 px-3 text-center">Total Transactions</th><th class="py-3 px-3 text-center">Avg Txns / CSC</th><th class="py-3 px-3.5">Top District</th></tr>`;
+                head.innerHTML = `<tr><th class="text-center w-14">Sno</th><th>${isDaily ? 'Date' : 'Month'}</th><th class="text-center">Active CSCs</th><th class="text-center">Total Transactions</th><th class="text-center">Avg Txns / CSC</th><th>Top District</th></tr>`;
                 let sumTxns = 0, peakCsc = 0;
                 body.innerHTML = mRows.map((m, idx) => {
                     sumTxns += m.total; peakCsc = Math.max(peakCsc, m.cscs);
@@ -1185,18 +1466,18 @@
                 const bestT = [...mRows].sort((a, b) => b.total - a.total)[0];
                 const bestC = [...mRows].sort((a, b) => b.cscs - a.cscs)[0];
                 kpi.innerHTML = `
-                    <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Peak Month CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${peakCsc.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Peak Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${peakCsc.toLocaleString('en-IN')}</div></div>
                     <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumTxns.toLocaleString('en-IN')}</div></div>
-                    <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Highest Txns Month</span><div class="text-sm font-extrabold text-slate-900 mt-1">${bestT ? bestT.label : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${bestT ? bestT.total.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
-                    <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Highest CSCs Month</span><div class="text-sm font-extrabold text-slate-900 mt-1">${bestC ? bestC.label : '—'}</div><div class="text-[11px] font-semibold text-cyan-700">${bestC ? bestC.cscs.toLocaleString('en-IN') + ' CSCs' : ''}</div></div>
+                    <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Highest Txns ${isDaily ? 'Date' : 'Month'}</span><div class="text-sm font-extrabold text-slate-900 mt-1">${bestT ? bestT.label : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${bestT ? bestT.total.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
+                    <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Highest CSCs ${isDaily ? 'Date' : 'Month'}</span><div class="text-sm font-extrabold text-slate-900 mt-1">${bestC ? bestC.label : '—'}</div><div class="text-[11px] font-semibold text-cyan-700">${bestC ? bestC.cscs.toLocaleString('en-IN') + ' CSCs' : ''}</div></div>
                 `;
-                foot.innerHTML = `<tr><td></td><td class="font-extrabold">TOTAL (${mRows.length} Months)</td><td class="text-center font-extrabold text-emerald-300">${peakCsc.toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td colspan="2"></td></tr>`;
+                foot.innerHTML = `<tr><td></td><td class="font-extrabold">TOTAL (${mRows.length} ${isDaily ? 'Days' : 'Months'})</td><td class="text-center font-extrabold text-emerald-300">${peakCsc.toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td colspan="2"></td></tr>`;
                 return;
             }
 
-            const mCols = months.map(ym => `<th class="py-3 px-2.5 text-center whitespace-nowrap">${formatYmLabel(ym)}</th>`).join('');
+            const mCols = months.map(ym => `<th class="text-center whitespace-nowrap">${formatYmLabel(ym)}</th>`).join('');
             if (mode === 'abstract') {
-                head.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-2.5 text-center w-12">Sno</th><th class="py-3 px-3.5">District</th><th class="py-3 px-3 text-center">Active CSCs</th>${mCols}<th class="py-3 px-3.5 text-center">Total Txns</th></tr>`;
+                head.innerHTML = `<tr><th class="text-center w-14">Sno</th><th>District</th><th class="text-center">Active CSCs</th>${mCols}<th class="text-center">Total Txns</th></tr>`;
                 let rows = Array.from(distMap.values());
                 if (selDist !== 'ALL') rows = rows.filter(d => d.name.toUpperCase() === selDist.toUpperCase());
                 if (q) rows = rows.filter(d => d.name.toLowerCase().includes(q));
@@ -1221,7 +1502,7 @@
                     <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${sumC.toLocaleString('en-IN')}</div></div>
                     <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumT.toLocaleString('en-IN')}</div></div>
                     <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Top District</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${topD ? topD.name : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${topD ? topD.total.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
-                    <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Months Included</span><div class="text-xl font-extrabold text-cyan-700 mt-0.5">${months.length}</div></div>
+                    <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">${isDaily ? 'Days Included' : 'Months Included'}</span><div class="text-xl font-extrabold text-cyan-700 mt-0.5">${months.length}</div></div>
                 `;
                 const footCols = months.map(ym => {
                     if (metricMode === 'cscs') return `<td class="text-center font-extrabold text-emerald-300">${totC[ym].toLocaleString('en-IN')}</td>`;
@@ -1230,7 +1511,7 @@
                 }).join('');
                 foot.innerHTML = `<tr><td></td><td class="font-extrabold">TOTAL (${rows.length})</td><td class="text-center font-extrabold text-emerald-300">${sumC.toLocaleString('en-IN')}</td>${footCols}<td class="text-center font-extrabold text-cyan-300">${sumT.toLocaleString('en-IN')}</td></tr>`;
             } else {
-                head.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-2.5 text-center w-12">Sno</th><th class="py-3 px-3 text-center">CSC ID</th><th class="py-3 px-3.5">VLE Name</th><th class="py-3 px-3">District</th>${mCols}<th class="py-3 px-3.5 text-center">Total Txns</th></tr>`;
+                head.innerHTML = `<tr><th class="text-center w-14">Sno</th><th class="text-center">CSC ID</th><th>VLE Name</th><th>District</th>${mCols}<th class="text-center">Total Txns</th></tr>`;
                 let rows = Array.from(vleMap.values());
                 if (selDist !== 'ALL') rows = rows.filter(v => v.dist.toUpperCase() === selDist.toUpperCase());
                 if (q) rows = rows.filter(v => v.cscId.toLowerCase().includes(q) || v.name.toLowerCase().includes(q) || v.dist.toLowerCase().includes(q));
@@ -1254,7 +1535,7 @@
             }
         }
 
-        // ================= TAB 6: ADMIN EXCEL PARSER & CLOUD PUBLISHER =================
+        // ================= TAB 6: ADMIN EXCEL PARSER & CLOUD PUBLISHER (DAILY + MONTHLY) =================
         function getHeaderRowFromSheet(r) {
             if (!r || !r.length) return { idx: -1, row: [] };
             for (let i = 0; i < Math.min(50, r.length); i++) {
@@ -1302,31 +1583,55 @@
             const ms = document.getElementById('admMasterStatus');
             if (ms) ms.innerText = mCount ? `${dCount} Districts • ${mCount.toLocaleString('en-IN')} IDs` : '0 IDs';
 
-            const listEl = document.getElementById('admPublishedMonthsList');
-            if (!listEl) return;
-            if (!cloudMonthly.length) {
-                listEl.innerHTML = `<div class="p-4 text-center text-slate-400">No months published to Google Cloud yet.</div>`;
-                return;
+            const dBadge = document.getElementById('admDailyCountBadge');
+            if (dBadge) dBadge.innerText = `${cloudDaily.length} Day(s)`;
+
+            const dailyListEl = document.getElementById('admPublishedDailyList');
+            if (dailyListEl) {
+                if (!cloudDaily.length) {
+                    dailyListEl.innerHTML = `<div class="p-4 text-center text-slate-400">No daily MIS reports published yet.</div>`;
+                } else {
+                    dailyListEl.innerHTML = [...cloudDaily].reverse().map(d => `
+                        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+                            <div>
+                                <div class="font-bold text-slate-900">${formatYmLabel(d.ym)} <span class="text-[10px] text-cyan-800 bg-cyan-50 border border-cyan-200 px-1.5 py-0.5 rounded font-bold ml-1">${d.ym}</span></div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">CSCs: ${Number(d.total_cscs || 0).toLocaleString('en-IN')} • Txns: ${Number(d.total_txns || 0).toLocaleString('en-IN')} • Rev: ${formatINR(d.total_revenue)}</div>
+                            </div>
+                            <button onclick="adminDeleteSnapshot('${d.ym}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button>
+                        </div>
+                    `).join('');
+                }
             }
-            listEl.innerHTML = [...cloudMonthly].reverse().map(m => `
-                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
-                    <div>
-                        <div class="font-bold text-slate-900">${formatYmLabel(m.ym)} <span class="text-[10px] text-blue-700 font-bold ml-1">(FY ${m.fy || getFyFromYm(m.ym)})</span></div>
-                        <div class="text-[10px] text-slate-500">CSCs: ${Number(m.total_cscs || 0).toLocaleString('en-IN')} • Txns: ${Number(m.total_txns || 0).toLocaleString('en-IN')} • Rev: ${formatINR(m.total_revenue)}</div>
-                    </div>
-                    <button onclick="adminDeleteMonth('${m.ym}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button>
-                </div>
-            `).join('');
+
+            const listEl = document.getElementById('admPublishedMonthsList');
+            if (listEl) {
+                if (!cloudMonthly.length) {
+                    listEl.innerHTML = `<div class="p-4 text-center text-slate-400">No months published to Google Cloud yet.</div>`;
+                } else {
+                    listEl.innerHTML = [...cloudMonthly].reverse().map(m => `
+                        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+                            <div>
+                                <div class="font-bold text-slate-900">${formatYmLabel(m.ym)} <span class="text-[10px] text-blue-700 font-bold ml-1">(FY ${m.fy || getFyFromYm(m.ym)})</span></div>
+                                <div class="text-[10px] text-slate-500">CSCs: ${Number(m.total_cscs || 0).toLocaleString('en-IN')} • Txns: ${Number(m.total_txns || 0).toLocaleString('en-IN')} • Rev: ${formatINR(m.total_revenue)}</div>
+                            </div>
+                            <button onclick="adminDeleteSnapshot('${m.ym}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button>
+                        </div>
+                    `).join('');
+                }
+            }
         }
 
-        async function adminPublishMonthly(e) {
+        async function adminPublishMis(mode, e) {
             const files = Array.from(e.target.files || []); if (!files.length) return;
-            const ym = document.getElementById('admMonthInput').value;
+            const isDaily = mode === 'daily';
+            const periodKey = isDaily
+                ? document.getElementById('admDailyDateInput').value
+                : document.getElementById('admMonthInput').value;
             e.target.value = '';
-            if (!ym) { alert("Exact Month & Year select cheyandi."); return; }
+            if (!periodKey) { alert(isDaily ? "Report Date select cheyandi." : "Exact Month & Year select cheyandi."); return; }
 
-            const st = document.getElementById('admMonthlyStatus');
-            st.innerText = `Reading ${files.length} file(s) for ${formatYmLabel(ym)}...`;
+            const st = document.getElementById(isDaily ? 'admDailyStatus' : 'admMonthlyStatus');
+            st.innerText = `Reading ${files.length} file(s) for ${formatYmLabel(periodKey)}...`;
 
             try {
                 let allRows = [];
@@ -1352,7 +1657,7 @@
                 const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
 
                 const hasMaster = Object.keys(districtMasterMap).length > 0;
-                const overallCscs = new Set(), distMap = new Map(), srvMap = new Map(), elecDistMap = new Map(), elecVleMap = new Map();
+                const overallCscs = new Set(), distMap = new Map(), srvMap = new Map(), srvDistMap = new Map(), elecDistMap = new Map(), elecVleMap = new Map();
                 let totTxns = 0, totAmtP = 0, totRevP = 0;
 
                 for (let i = hi.idx + 1; i < allRows.length; i++) {
@@ -1382,11 +1687,18 @@
                     if (cid) dObj.cscSet.add(cid);
                     dObj.txns += txns; dObj.amtP += amtP; dObj.revP += revP;
 
-                    const sk = (srv || 'Other').toUpperCase();
-                    if (!srvMap.has(sk)) srvMap.set(sk, { name: srv || 'Other', cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
+                    const srvName = srv || 'Other';
+                    const sk = srvName.toUpperCase();
+                    if (!srvMap.has(sk)) srvMap.set(sk, { name: srvName, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
                     const sObj = srvMap.get(sk);
                     if (cid) sObj.cscSet.add(cid);
                     sObj.txns += txns; sObj.amtP += amtP; sObj.revP += revP;
+
+                    const sdk = `${sk}||${dk}`;
+                    if (!srvDistMap.has(sdk)) srvDistMap.set(sdk, { s: srvName, d: dist, cscSet: new Set(), t: 0, amtP: 0, revP: 0 });
+                    const sdObj = srvDistMap.get(sdk);
+                    if (cid) sdObj.cscSet.add(cid);
+                    sdObj.t += txns; sdObj.amtP += amtP; sdObj.revP += revP;
 
                     if (sk === 'ELECTRICITY BILL PAYMENT' || prod.toUpperCase() === 'ELECTRICITY BILL PAYMENT') {
                         if (!elecDistMap.has(dk)) elecDistMap.set(dk, { name: dist, cscSet: new Set(), txns: 0 });
@@ -1405,21 +1717,23 @@
                 }
 
                 const snapshot = {
-                    ym,
-                    fy: getFyFromYm(ym),
+                    ym: periodKey,
+                    fy: getFyFromYm(periodKey),
+                    granularity: isDaily ? 'daily' : 'monthly',
                     total_cscs: overallCscs.size,
                     total_txns: totTxns,
                     total_amount: Number((totAmtP / 100).toFixed(2)),
                     total_revenue: Number((totRevP / 100).toFixed(2)),
                     districts: Array.from(distMap.values()).map(d => ({ name: d.name, cscs: d.cscSet.size, txns: d.txns, amount: Number((d.amtP / 100).toFixed(2)), revenue: Number((d.revP / 100).toFixed(2)) })),
                     services: Array.from(srvMap.values()).map(s => ({ name: s.name, cscs: s.cscSet.size, txns: s.txns, amount: Number((s.amtP / 100).toFixed(2)), revenue: Number((s.revP / 100).toFixed(2)) })),
+                    service_districts: Array.from(srvDistMap.values()).map(sd => ({ s: sd.s, d: sd.d, c: sd.cscSet.size, t: sd.t, a: Number((sd.amtP / 100).toFixed(2)), r: Number((sd.revP / 100).toFixed(2)) })),
                     elec_districts: Array.from(elecDistMap.values()).map(e => ({ name: e.name, cscs: e.cscSet.size, txns: e.txns })),
                     elec_top_vles: Array.from(elecVleMap.values()).sort((a, b) => b.txns - a.txns).slice(0, 200)
                 };
 
-                st.innerText = `Publishing ${formatYmLabel(ym)} summary to Google Sheets Cloud...`;
+                st.innerText = `Publishing ${formatYmLabel(periodKey)} summary to Google Sheets Cloud...`;
                 await callBackend({ action: 'publishMonthly', snapshot });
-                st.innerText = `Published ${formatYmLabel(ym)}! (${totTxns.toLocaleString('en-IN')} Txns, ${overallCscs.size.toLocaleString('en-IN')} CSCs)`;
+                st.innerText = `Published ${formatYmLabel(periodKey)}! (${totTxns.toLocaleString('en-IN')} Txns, ${overallCscs.size.toLocaleString('en-IN')} CSCs)`;
                 await loadCloudData(false);
             } catch (err) {
                 st.innerText = "Error: " + err.message;
@@ -1427,10 +1741,10 @@
             }
         }
 
-        async function adminDeleteMonth(ym) {
-            if (!confirm(`Delete published ${formatYmLabel(ym)} from Cloud?`)) return;
+        async function adminDeleteSnapshot(key) {
+            if (!confirm(`Delete published ${formatYmLabel(key)} from Cloud?`)) return;
             try {
-                await callBackend({ action: 'deleteMonthly', ym });
+                await callBackend({ action: 'deleteMonthly', ym: key });
                 await loadCloudData(false);
             } catch (err) { alert("Delete error: " + err.message); }
         }
@@ -1576,7 +1890,7 @@
                 scale: 2, backgroundColor: "#ffffff", useCORS: true, width: fullW, windowWidth: fullW + 40,
                 onclone: (doc) => {
                     const c = doc.getElementById(elementId);
-                    if (c) { c.style.width = fullW + "px"; c.querySelectorAll('.overflow-x-auto').forEach(b => b.style.overflow = "visible"); }
+                    if (c) { c.style.width = fullW + "px"; c.querySelectorAll('.table-shell').forEach(b => b.style.overflow = "visible"); }
                 }
             }).then(canvas => {
                 const a = document.createElement('a'); a.download = filename; a.href = canvas.toDataURL('image/png'); a.click();
@@ -1611,13 +1925,13 @@
         }
 
         function exportStateSummaryExcel() {
-            const snaps = getFilteredMonthlySnapshots();
+            const snaps = getFilteredSnapshots();
             if (!snaps.length) { alert("Export cheyadaniki data ledu."); return; }
             const wb = XLSX.utils.book_new();
 
-            const mRows = [['S.No.', 'Month', 'FY', 'Active CSCs', 'Transactions', 'Amount (Rs)', 'Revenue (Rs)']];
+            const mRows = [['S.No.', 'Period', 'FY', 'Active CSCs', 'Transactions', 'Amount (Rs)', 'Revenue (Rs)']];
             snaps.forEach((s, i) => mRows.push([i + 1, formatYmLabel(s.ym), s.fy || getFyFromYm(s.ym), s.total_cscs, s.total_txns, s.total_amount, s.total_revenue]));
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mRows), 'Month-Wise State');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mRows), 'Period-Wise State');
 
             const dRows = [['S.No.', 'District', 'Active CSCs', 'Transactions', 'Amount (Rs)', 'Revenue (Rs)']];
             aggregateDistricts(snaps).sort((a, b) => b.txns - a.txns).forEach((d, i) => dRows.push([i + 1, d.name, d.cscs, d.txns, d.amount, d.revenue]));
@@ -1646,9 +1960,9 @@
             for (let r = 1; r < vRows.length; r++) { const ref = XLSX.utils.encode_cell({ r, c: 1 }); if (wsV[ref]) { wsV[ref].t = 's'; wsV[ref].z = '@'; } }
             XLSX.utils.book_append_sheet(wb, wsV, 'Top VLEs');
 
-            const mRows = [['S.No.', 'Month', 'Active CSCs', 'Total Transactions', 'Avg Txns/CSC', 'Top District']];
+            const mRows = [['S.No.', 'Period', 'Active CSCs', 'Total Transactions', 'Avg Txns/CSC', 'Top District']];
             monthSummary.forEach((m, i) => mRows.push([i + 1, m.label, m.cscs, m.total, Number(m.avg.toFixed(1)), m.topDist]));
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mRows), 'Month-Wise Summary');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mRows), 'Period-Wise Summary');
 
             saveWorkbookBlob(wb, 'AP_CSC_Electricity_State_Summary.xlsx');
         }

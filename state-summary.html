@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<style>
+    <style>
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: #f1f5f9;
@@ -156,7 +156,7 @@
             background: linear-gradient(90deg, #1d4ed8 0%, #0ea5e9 100%);
             border-radius: 9999px;
         }
-    </style>  
+    </style>
 </head>
 <body class="p-3 sm:p-5 md:p-6">
 
@@ -180,7 +180,7 @@
                 </div>
                 <div id="loginError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
                 <button type="submit" id="loginBtn" class="w-full py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-sm transition">Sign In to Dashboard →</button>
-                <p class="text-[11px] text-center text-slate-400 pt-1">Authorized AP CSC e-Governance Officials Only</p>
+                <p class="text-[11px] text-center text-slate-400 pt-1">Official Access Only – AP CSC Team</p>
             </form>
         </div>
     </div>
@@ -363,6 +363,7 @@
                             <button onclick="exportTablePdf('srvExportCard', 'AP_CSC_Service_Summary.pdf')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
                         </div>
                     </div>
+                    <div id="srvKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
                     <div class="overflow-x-auto rounded-xl border border-slate-200">
                         <table class="modern-table text-left text-[13px]">
                             <thead>
@@ -572,7 +573,8 @@
         </div>
 
     </div>
-<script>
+
+    <script>
         const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzeKZqzPIJO77I07XPUi1_6MeXiz9bIFW5WCtEjMhmxz7ZN40pmBf8PXOXRJvEL4-Ib8A/exec";
 
         const TOKEN_STORAGE_KEY = "AP_CSC_STATE_MIS_TOKEN";
@@ -978,13 +980,13 @@
                     momHtml = `<span class="${cls} text-xs">${arr} ${diff > 0 ? '+' : ''}${pct}%</span>`;
                 }
                 return `<tr class="transition-colors">
-                    <td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td>
-                    <td class="py-2.5 px-3.5 font-bold text-slate-900 whitespace-nowrap">${d.name}</td>
-                    <td class="py-2.5 px-3 text-center"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${d.cscs.toLocaleString('en-IN')}</span></td>
-                    <td class="py-2.5 px-3 text-center font-extrabold text-blue-900">${d.txns.toLocaleString('en-IN')}</td>
-                    <td class="py-2.5 px-3 text-center">${momHtml}</td>
-                    <td class="py-2.5 px-3 text-right font-medium text-slate-700">${formatINR(d.amount)}</td>
-                    <td class="py-2.5 px-3.5 text-right font-bold text-emerald-700">${formatINR(d.revenue)}</td>
+                    <td class="text-center">${renderRankCell(idx)}</td>
+                    <td class="font-bold text-slate-900 whitespace-nowrap">${d.name}</td>
+                    <td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${d.cscs.toLocaleString('en-IN')}</span></td>
+                    <td class="text-center font-extrabold text-blue-900">${d.txns.toLocaleString('en-IN')}</td>
+                    <td class="text-center">${momHtml}</td>
+                    <td class="text-right font-medium text-slate-700">${formatINR(d.amount)}</td>
+                    <td class="text-right font-bold text-emerald-700">${formatINR(d.revenue)}</td>
                 </tr>`;
             }).join('');
 
@@ -995,7 +997,7 @@
                 <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Degrowth Districts</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${prevSnapForMom ? degCount : '—'}</div></div>
             `;
 
-            tfoot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold">GRAND TOTAL (${rows.length})</td><td class="py-3 px-3 text-center font-extrabold text-emerald-300">${sumCscs.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center"></td><td class="py-3 px-3 text-right font-extrabold">${formatINR(sumAmt)}</td><td class="py-3 px-3.5 text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td></tr>`;
+            tfoot.innerHTML = `<tr><td></td><td class="font-extrabold">GRAND TOTAL (${rows.length})</td><td class="text-center font-extrabold text-emerald-300">${sumCscs.toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td class="text-center"></td><td class="text-right font-extrabold">${formatINR(sumAmt)}</td><td class="text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td></tr>`;
         }
 
         // ================= TAB 3: SERVICE SUMMARY =================
@@ -1009,18 +1011,7 @@
             if (q) rows = rows.filter(s => s.name.toLowerCase().includes(q));
             rows = sortList(rows, sortMode, s => s.txns, s => s.cscs, s => s.revenue, s => s.name);
 
-            const tbody = document.getElementById('srvTableBody'), tfoot = document.getElementById('srvTableFoot');
-
-            // Auto-create Corporate KPI Strip above Service Table
-            let kpi = document.getElementById('srvKpiGrid');
-            if (!kpi) {
-                kpi = document.createElement('div');
-                kpi.id = 'srvKpiGrid';
-                kpi.className = 'grid grid-cols-2 lg:grid-cols-4 gap-3';
-                const tblWrap = tbody.closest('.overflow-x-auto');
-                if (tblWrap) tblWrap.parentNode.insertBefore(kpi, tblWrap);
-            }
-
+            const tbody = document.getElementById('srvTableBody'), tfoot = document.getElementById('srvTableFoot'), kpi = document.getElementById('srvKpiGrid');
             if (!rows.length) {
                 kpi.innerHTML = "";
                 tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500 font-semibold">No service summary data found.</td></tr>`;
@@ -1074,6 +1065,7 @@
                 <td class="text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td>
             </tr>`;
         }
+
         // ================= TAB 4: YTD VS CURRENT MONTH ACTIVE =================
         function renderYtdTab() {
             const tbody = document.getElementById('ytdTableBody'), tfoot = document.getElementById('ytdTableFoot'), kpi = document.getElementById('ytdKpiGrid');
@@ -1097,17 +1089,17 @@
             tbody.innerHTML = cloudYtd.rows.map((r, idx) => {
                 const isZero = Number(r.ydCnt || 0) === 0;
                 return `<tr class="${isZero ? 'zero-row' : ''} transition-colors">
-                    <td class="py-2.5 px-2.5 text-center font-bold text-slate-600">${idx + 1}</td>
-                    <td class="py-2.5 px-3.5 font-bold text-slate-900">${r.distName}</td>
-                    <td class="py-2.5 px-3 text-center font-bold text-slate-800">${Number(r.yCnt || 0).toLocaleString('en-IN')}</td>
-                    <td class="py-2.5 px-3 text-center font-bold text-emerald-700">${Number(r.cCnt || 0).toLocaleString('en-IN')}</td>
-                    <td class="py-2.5 px-3 text-center ${isZero ? 'font-bold text-rose-600 bg-rose-100/70' : 'font-bold text-blue-800'}">${Number(r.ydCnt || 0).toLocaleString('en-IN')}</td>
-                    <td class="py-2.5 px-3 text-center font-bold text-rose-600">${Number(r.pend || 0).toLocaleString('en-IN')}</td>
-                    <td class="py-2.5 px-3 text-center font-bold text-slate-800">${r.pct}%</td>
+                    <td class="text-center font-bold text-slate-600">${idx + 1}</td>
+                    <td class="font-bold text-slate-900">${r.distName}</td>
+                    <td class="text-center font-bold text-slate-800">${Number(r.yCnt || 0).toLocaleString('en-IN')}</td>
+                    <td class="text-center font-bold text-emerald-700">${Number(r.cCnt || 0).toLocaleString('en-IN')}</td>
+                    <td class="text-center ${isZero ? 'font-bold text-rose-600 bg-rose-100/70' : 'font-bold text-blue-800'}">${Number(r.ydCnt || 0).toLocaleString('en-IN')}</td>
+                    <td class="text-center font-bold text-rose-600">${Number(r.pend || 0).toLocaleString('en-IN')}</td>
+                    <td class="text-center font-bold text-slate-800">${r.pct}%</td>
                 </tr>`;
             }).join('');
 
-            tfoot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold">TOTAL</td><td class="py-3 px-3 text-center font-extrabold">${Number(t.ytd || 0).toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-emerald-300">${Number(t.cur || 0).toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-cyan-300">${Number(t.yest || 0).toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-rose-300">${Number(t.pend || 0).toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold">${t.pct || '0.0'}%</td></tr>`;
+            tfoot.innerHTML = `<tr><td></td><td class="font-extrabold">TOTAL</td><td class="text-center font-extrabold">${Number(t.ytd || 0).toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-emerald-300">${Number(t.cur || 0).toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${Number(t.yest || 0).toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-rose-300">${Number(t.pend || 0).toLocaleString('en-IN')}</td><td class="text-center font-extrabold">${t.pct || '0.0'}%</td></tr>`;
         }
 
         // ================= TAB 5: ELECTRICITY SUMMARY =================
@@ -1187,7 +1179,7 @@
                 let sumTxns = 0, peakCsc = 0;
                 body.innerHTML = mRows.map((m, idx) => {
                     sumTxns += m.total; peakCsc = Math.max(peakCsc, m.cscs);
-                    return `<tr><td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td><td class="py-2.5 px-3.5 font-bold text-slate-900">${m.label}</td><td class="py-2.5 px-3 text-center"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${m.cscs.toLocaleString('en-IN')}</span></td><td class="py-2.5 px-3 text-center font-extrabold text-blue-900">${m.total.toLocaleString('en-IN')}</td><td class="py-2.5 px-3 text-center font-semibold text-slate-600">${m.avg.toFixed(1)}</td><td class="py-2.5 px-3.5 font-semibold text-slate-700">${m.topDist} <span class="text-xs text-slate-400">(${m.topDistVal.toLocaleString('en-IN')})</span></td></tr>`;
+                    return `<tr><td class="text-center">${renderRankCell(idx)}</td><td class="font-bold text-slate-900">${m.label}</td><td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${m.cscs.toLocaleString('en-IN')}</span></td><td class="text-center font-extrabold text-blue-900">${m.total.toLocaleString('en-IN')}</td><td class="text-center font-semibold text-slate-600">${m.avg.toFixed(1)}</td><td class="font-semibold text-slate-700">${m.topDist} <span class="text-xs text-slate-400">(${m.topDistVal.toLocaleString('en-IN')})</span></td></tr>`;
                 }).join('');
 
                 const bestT = [...mRows].sort((a, b) => b.total - a.total)[0];
@@ -1198,7 +1190,7 @@
                     <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Highest Txns Month</span><div class="text-sm font-extrabold text-slate-900 mt-1">${bestT ? bestT.label : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${bestT ? bestT.total.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
                     <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Highest CSCs Month</span><div class="text-sm font-extrabold text-slate-900 mt-1">${bestC ? bestC.label : '—'}</div><div class="text-[11px] font-semibold text-cyan-700">${bestC ? bestC.cscs.toLocaleString('en-IN') + ' CSCs' : ''}</div></div>
                 `;
-                foot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold">TOTAL (${mRows.length} Months)</td><td class="py-3 px-3 text-center font-extrabold text-emerald-300">${peakCsc.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td colspan="2"></td></tr>`;
+                foot.innerHTML = `<tr><td></td><td class="font-extrabold">TOTAL (${mRows.length} Months)</td><td class="text-center font-extrabold text-emerald-300">${peakCsc.toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td colspan="2"></td></tr>`;
                 return;
             }
 
@@ -1217,11 +1209,11 @@
                     const cells = months.map(ym => {
                         const tv = d.months[ym] || 0, cv = d.monthCscs[ym] || 0;
                         totT[ym] += tv; totC[ym] += cv;
-                        if (metricMode === 'cscs') return `<td class="py-2.5 px-2.5 text-center font-semibold ${cv ? 'text-emerald-700' : 'text-slate-300'}">${cv.toLocaleString('en-IN')}</td>`;
-                        if (metricMode === 'both') return `<td class="py-2 px-2.5 text-center"><div class="font-bold text-slate-800">${tv.toLocaleString('en-IN')}</div><div class="text-[10px] font-semibold text-emerald-700">${cv.toLocaleString('en-IN')} CSCs</div></td>`;
-                        return `<td class="py-2.5 px-2.5 text-center font-medium ${tv ? 'text-slate-700' : 'text-slate-300'}">${tv.toLocaleString('en-IN')}</td>`;
+                        if (metricMode === 'cscs') return `<td class="text-center font-semibold ${cv ? 'text-emerald-700' : 'text-slate-300'}">${cv.toLocaleString('en-IN')}</td>`;
+                        if (metricMode === 'both') return `<td class="text-center"><div class="font-bold text-slate-800">${tv.toLocaleString('en-IN')}</div><div class="text-[10px] font-semibold text-emerald-700">${cv.toLocaleString('en-IN')} CSCs</div></td>`;
+                        return `<td class="text-center font-medium ${tv ? 'text-slate-700' : 'text-slate-300'}">${tv.toLocaleString('en-IN')}</td>`;
                     }).join('');
-                    return `<tr><td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td><td class="py-2.5 px-3.5 font-bold text-slate-900 whitespace-nowrap">${d.name}</td><td class="py-2.5 px-3 text-center"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${d.maxCscs.toLocaleString('en-IN')}</span></td>${cells}<td class="py-2.5 px-3.5 text-center font-extrabold text-blue-900 bg-blue-50/50">${d.total.toLocaleString('en-IN')}</td></tr>`;
+                    return `<tr><td class="text-center">${renderRankCell(idx)}</td><td class="font-bold text-slate-900 whitespace-nowrap">${d.name}</td><td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${d.maxCscs.toLocaleString('en-IN')}</span></td>${cells}<td class="text-center font-extrabold text-blue-900 bg-blue-50/50">${d.total.toLocaleString('en-IN')}</td></tr>`;
                 }).join('');
 
                 const topD = [...rows].sort((a, b) => b.total - a.total)[0];
@@ -1232,11 +1224,11 @@
                     <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Months Included</span><div class="text-xl font-extrabold text-cyan-700 mt-0.5">${months.length}</div></div>
                 `;
                 const footCols = months.map(ym => {
-                    if (metricMode === 'cscs') return `<td class="py-3 px-2.5 text-center font-extrabold text-emerald-300">${totC[ym].toLocaleString('en-IN')}</td>`;
-                    if (metricMode === 'both') return `<td class="py-2.5 px-2.5 text-center"><div class="font-extrabold">${totT[ym].toLocaleString('en-IN')}</div><div class="text-[10px] text-emerald-300">${totC[ym].toLocaleString('en-IN')} CSCs</div></td>`;
-                    return `<td class="py-3 px-2.5 text-center font-extrabold">${totT[ym].toLocaleString('en-IN')}</td>`;
+                    if (metricMode === 'cscs') return `<td class="text-center font-extrabold text-emerald-300">${totC[ym].toLocaleString('en-IN')}</td>`;
+                    if (metricMode === 'both') return `<td class="text-center"><div class="font-extrabold">${totT[ym].toLocaleString('en-IN')}</div><div class="text-[10px] text-emerald-300">${totC[ym].toLocaleString('en-IN')} CSCs</div></td>`;
+                    return `<td class="text-center font-extrabold">${totT[ym].toLocaleString('en-IN')}</td>`;
                 }).join('');
-                foot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold">TOTAL (${rows.length})</td><td class="py-3 px-3 text-center font-extrabold text-emerald-300">${sumC.toLocaleString('en-IN')}</td>${footCols}<td class="py-3 px-3.5 text-center font-extrabold text-cyan-300">${sumT.toLocaleString('en-IN')}</td></tr>`;
+                foot.innerHTML = `<tr><td></td><td class="font-extrabold">TOTAL (${rows.length})</td><td class="text-center font-extrabold text-emerald-300">${sumC.toLocaleString('en-IN')}</td>${footCols}<td class="text-center font-extrabold text-cyan-300">${sumT.toLocaleString('en-IN')}</td></tr>`;
             } else {
                 head.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-2.5 text-center w-12">Sno</th><th class="py-3 px-3 text-center">CSC ID</th><th class="py-3 px-3.5">VLE Name</th><th class="py-3 px-3">District</th>${mCols}<th class="py-3 px-3.5 text-center">Total Txns</th></tr>`;
                 let rows = Array.from(vleMap.values());
@@ -1247,8 +1239,8 @@
                 const totT = {}; months.forEach(ym => totT[ym] = 0); let sumT = 0;
                 body.innerHTML = rows.map((v, idx) => {
                     sumT += v.total;
-                    const cells = months.map(ym => { const tv = v.months[ym] || 0; totT[ym] += tv; return `<td class="py-2.5 px-2.5 text-center font-medium ${tv ? 'text-slate-700' : 'text-slate-300'}">${tv.toLocaleString('en-IN')}</td>`; }).join('');
-                    return `<tr><td class="py-2.5 px-2.5 text-center">${renderRankCell(idx)}</td><td class="py-2.5 px-3 text-center font-mono text-xs font-bold text-blue-700">${v.cscId}</td><td class="py-2.5 px-3.5 font-bold text-slate-900 whitespace-nowrap">${v.name}</td><td class="py-2.5 px-3 font-medium text-slate-600 whitespace-nowrap">${v.dist}</td>${cells}<td class="py-2.5 px-3.5 text-center font-extrabold text-blue-900 bg-blue-50/50">${v.total.toLocaleString('en-IN')}</td></tr>`;
+                    const cells = months.map(ym => { const tv = v.months[ym] || 0; totT[ym] += tv; return `<td class="text-center font-medium ${tv ? 'text-slate-700' : 'text-slate-300'}">${tv.toLocaleString('en-IN')}</td>`; }).join('');
+                    return `<tr><td class="text-center">${renderRankCell(idx)}</td><td class="text-center font-mono text-xs font-bold text-blue-700">${v.cscId}</td><td class="font-bold text-slate-900 whitespace-nowrap">${v.name}</td><td class="font-medium text-slate-600 whitespace-nowrap">${v.dist}</td>${cells}<td class="text-center font-extrabold text-blue-900 bg-blue-50/50">${v.total.toLocaleString('en-IN')}</td></tr>`;
                 }).join('');
 
                 const topV = [...rows].sort((a, b) => b.total - a.total)[0];
@@ -1258,7 +1250,7 @@
                     <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Top Performer VLE</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${topV ? topV.name : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${topV ? topV.total.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
                     <div class="kpi-card border-l-4 border-l-indigo-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Scope</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${selDist === 'ALL' ? 'All Districts' : selDist}</div></div>
                 `;
-                foot.innerHTML = `<tr><td class="py-3 px-2.5"></td><td colspan="3" class="py-3 px-3.5 font-extrabold">TOTAL (${rows.length} VLEs)</td>${months.map(ym => `<td class="py-3 px-2.5 text-center font-extrabold">${totT[ym].toLocaleString('en-IN')}</td>`).join('')}<td class="py-3 px-3.5 text-center font-extrabold text-cyan-300">${sumT.toLocaleString('en-IN')}</td></tr>`;
+                foot.innerHTML = `<tr><td></td><td colspan="3" class="font-extrabold">TOTAL (${rows.length} VLEs)</td>${months.map(ym => `<td class="text-center font-extrabold">${totT[ym].toLocaleString('en-IN')}</td>`).join('')}<td class="text-center font-extrabold text-cyan-300">${sumT.toLocaleString('en-IN')}</td></tr>`;
             }
         }
 

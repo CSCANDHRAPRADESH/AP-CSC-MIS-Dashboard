@@ -559,7 +559,7 @@
                     <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
                         <div>
                             <h3 class="text-base font-extrabold text-blue-950">1. Upload &amp; Publish Daily / Monthly MIS</h3>
-                            <p class="text-xs text-slate-500">1 file or multiple daily files select cheyandi — file lo Date unte automatic ga day-wise split ayyi save avthundi.</p>
+                            <p class="text-xs text-slate-500">Daily files select chesi prathi file ki exact date confirm chesi Cloud lo publish cheyandi.</p>
                         </div>
                         <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
                             <button id="admModeBtn_daily" onclick="switchAdminUploadMode('daily')" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-700 text-white shadow-xs transition">📅 Daily MIS</button>
@@ -567,21 +567,32 @@
                         </div>
                     </div>
 
-                    <!-- DAILY MIS UPLOAD SECTION -->
+                    <!-- DAILY MIS UPLOAD SECTION (2-STEP WITH EDITABLE DATE PER FILE) -->
                     <div id="admDailyBox" class="space-y-3">
                         <div class="flex flex-wrap items-center gap-3">
                             <div class="flex items-center gap-2 bg-cyan-50 px-3 py-2 rounded-xl border border-cyan-200">
-                                <label class="text-[11px] font-extrabold text-cyan-950 uppercase">Fallback Date</label>
+                                <label class="text-[11px] font-extrabold text-cyan-950 uppercase">Default Date</label>
                                 <input type="date" id="admDailyDateInput" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none">
                             </div>
-                            <label for="admDailyFile" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-xs transition">+ Upload Daily MIS to Cloud</label>
-                            <input type="file" id="admDailyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="adminPublishMis('daily', event)" class="hidden">
+                            <label for="admDailyFile" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-xs transition">+ Select Daily MIS File(s)</label>
+                            <input type="file" id="admDailyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="stageDailyFiles(event)" class="hidden">
                         </div>
-                        <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer">
-                            <input type="checkbox" id="admAutoDetectDateChk" checked class="rounded text-blue-600">
-                            <span>Auto-detect dates from Excel Date column or filename when uploading multiple days</span>
-                        </label>
+
+                        <!-- Staged Daily Files Date Verification Box -->
+                        <div id="admDailyStagingBox" class="hidden p-3.5 rounded-xl bg-amber-50/80 border border-amber-300 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-xs font-extrabold text-amber-950 block">Verify Dates Before Publishing</span>
+                                    <span class="text-[11px] text-amber-800">Prathi file date sarigga undo check chesi (lekapothe marchi) Publish nokkandi:</span>
+                                </div>
+                                <button onclick="clearDailyStaging()" class="text-[11px] font-bold text-rose-600 hover:underline">Cancel</button>
+                            </div>
+                            <div id="admDailyStagedList" class="max-h-56 overflow-y-auto bg-white rounded-xl border border-amber-200 divide-y divide-slate-100 text-xs"></div>
+                            <button id="admDailyPublishBtn" onclick="commitStagedDailyToCloud()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition">Publish Selected Days to Google Cloud →</button>
+                        </div>
+
                         <div id="admDailyStatus" class="text-xs font-bold text-blue-800 space-y-2"></div>
+
                         <div class="border border-slate-200 rounded-xl overflow-hidden">
                             <div class="px-3.5 py-2 bg-slate-50 border-b flex justify-between items-center">
                                 <span class="text-[11px] font-extrabold text-slate-700 uppercase">Published Daily MIS Reports in Cloud</span>
@@ -599,7 +610,7 @@
                                 <input type="month" id="admMonthInput" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none">
                             </div>
                             <label for="admMonthlyFile" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-xs transition">+ Upload Monthly MIS to Cloud</label>
-                            <input type="file" id="admMonthlyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="adminPublishMis('monthly', event)" class="hidden">
+                            <input type="file" id="admMonthlyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="adminPublishMonthly(event)" class="hidden">
                         </div>
                         <div id="admMonthlyStatus" class="text-xs font-bold text-blue-800"></div>
                         <div class="border border-slate-200 rounded-xl overflow-hidden">
@@ -690,7 +701,7 @@
         let authToken = sessionStorage.getItem(TOKEN_STORAGE_KEY) || "";
         let currentUser = null;
         let cloudMonthly = [], cloudDaily = [], cloudYtd = null, cloudConfig = {}, districtMasterMap = {};
-        let pendingMasterRows = [], ovChartInstance = null, currentActiveTab = 'overview';
+        let pendingMasterRows = [], stagedDailyItems = [], ovChartInstance = null, currentActiveTab = 'overview';
         let elecExportCache = { vles: [], dists: [], months: [], monthSummary: [] };
 
         const cleanCscId = (v) => {
@@ -723,7 +734,6 @@
             return `${String(yi).padStart(4, '0')}-${String(mi).padStart(2, '0')}-${String(di).padStart(2, '0')}`;
         }
 
-        // Handles Excel serial numbers, YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY, 01-Dec-2026, YYYYMMDD (20261201), DDMMYYYY (01122026)
         function parseAnyDateToYmd(v) {
             if (v === null || v === undefined || v === '') return '';
             if (v instanceof Date && !isNaN(v.getTime())) {
@@ -1662,7 +1672,7 @@
             }
         }
 
-        // ================= TAB 6: ADMIN EXCEL PARSER & CLOUD PUBLISHER (FAST COMPRESSED DAILY + MONTHLY) =================
+        // ================= TAB 6: ADMIN EXCEL PARSER & CLOUD PUBLISHER (STAGED DAILY + MONTHLY) =================
         function getHeaderRowFromSheet(r) {
             if (!r || !r.length) return { idx: -1, row: [] };
             for (let i = 0; i < Math.min(50, r.length); i++) {
@@ -1794,7 +1804,48 @@
             };
         }
 
-        // Compresses service_districts as compact [srvIdx, distIdx, cscs, txns, amt, rev] tuples so 13+ days upload fast without timeout
+        function mergeBucketIntoTarget(target, src) {
+            src.overallCscs.forEach(id => target.overallCscs.add(id));
+            target.totTxns += src.totTxns;
+            target.totAmtP += src.totAmtP;
+            target.totRevP += src.totRevP;
+
+            src.distMap.forEach((d, dk) => {
+                if (!target.distMap.has(dk)) target.distMap.set(dk, { name: d.name, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
+                const o = target.distMap.get(dk);
+                d.cscSet.forEach(id => o.cscSet.add(id));
+                o.txns += d.txns; o.amtP += d.amtP; o.revP += d.revP;
+            });
+
+            src.srvMap.forEach((s, sk) => {
+                if (!target.srvMap.has(sk)) target.srvMap.set(sk, { name: s.name, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
+                const o = target.srvMap.get(sk);
+                s.cscSet.forEach(id => o.cscSet.add(id));
+                o.txns += s.txns; o.amtP += s.amtP; o.revP += s.revP;
+            });
+
+            src.srvDistMap.forEach((sd, sdk) => {
+                if (!target.srvDistMap.has(sdk)) target.srvDistMap.set(sdk, { s: sd.s, d: sd.d, cscSet: new Set(), t: 0, amtP: 0, revP: 0 });
+                const o = target.srvDistMap.get(sdk);
+                sd.cscSet.forEach(id => o.cscSet.add(id));
+                o.t += sd.t; o.amtP += sd.amtP; o.revP += sd.revP;
+            });
+
+            src.elecDistMap.forEach((ed, dk) => {
+                if (!target.elecDistMap.has(dk)) target.elecDistMap.set(dk, { name: ed.name, cscSet: new Set(), txns: 0 });
+                const o = target.elecDistMap.get(dk);
+                ed.cscSet.forEach(id => o.cscSet.add(id));
+                o.txns += ed.txns;
+            });
+
+            src.elecVleMap.forEach((ev, vk) => {
+                if (!target.elecVleMap.has(vk)) target.elecVleMap.set(vk, { cscId: ev.cscId, name: ev.name, dist: ev.dist, txns: 0 });
+                const o = target.elecVleMap.get(vk);
+                if (o.name === '—' && ev.name !== '—') o.name = ev.name;
+                o.txns += ev.txns;
+            });
+        }
+
         function finalizeBucketToSnapshot(b) {
             const districts = Array.from(b.distMap.values()).map(d => ({
                 name: d.name,
@@ -1841,136 +1892,244 @@
             };
         }
 
-        async function adminPublishMis(mode, e) {
-            const files = Array.from(e.target.files || []); if (!files.length) return;
-            const isDaily = mode === 'daily';
-            const fallbackKey = isDaily
-                ? document.getElementById('admDailyDateInput').value
-                : document.getElementById('admMonthInput').value;
-            const autoDetectDate = isDaily && (document.getElementById('admAutoDetectDateChk')?.checked ?? true);
-            e.target.value = '';
-            if (!fallbackKey) { alert(isDaily ? "Fallback Report Date select cheyandi." : "Exact Month & Year select cheyandi."); return; }
+        function parseSourceIntoDateBuckets(src, fallbackKey, isDaily) {
+            const rows = src.rows;
+            const hi = getHeaderRowFromSheet(rows);
+            const out = new Map();
+            if (hi.idx < 0) return out;
 
-            const st = document.getElementById(isDaily ? 'admDailyStatus' : 'admMonthlyStatus');
+            const hasMaster = Object.keys(districtMasterMap).length > 0;
+            const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+            const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
+            const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+            const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
+            const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
+            const dateIdx = findHeaderIndexByKeywords(hi.row, ['date', 'txn date', 'transaction date', 'report date', 'activity date', 'created date', 'entry date', 'settlement date', 'dt'], ['date', 'created'], ['update', 'birth', 'dob']);
+            const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+            const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
+            const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
+
+            const fileLevelDate = isDaily ? (extractDateFromFilename(src.name) || extractDateFromFilename(src.sheet)) : '';
+
+            for (let i = hi.idx + 1; i < rows.length; i++) {
+                const r = rows[i];
+                const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
+                const vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
+                let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
+                if (hasMaster && cid) dist = districtMasterMap[cid] || 'Unmapped';
+                if (!dist) dist = 'Unmapped';
+
+                const chk = `${r[0] || ''} ${dist} ${vName}`.toLowerCase();
+                if (chk.includes('grand total') || dist.toLowerCase() === 'total' || (r[0] || '').toString().trim().toLowerCase() === 'total') continue;
+
+                const srv = srvIdx >= 0 ? cleanDistText(r[srvIdx]) : (prodIdx >= 0 ? cleanDistText(r[prodIdx]) : 'Other');
+                const prod = prodIdx >= 0 ? cleanDistText(r[prodIdx]) : '';
+                const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+                const amtP = amtIdx >= 0 ? Math.round(parseNumber(r[amtIdx]) * 100) : 0;
+                const revP = revIdx >= 0 ? Math.round(parseNumber(r[revIdx]) * 100) : 0;
+                if (txns <= 0 && amtP <= 0 && revP <= 0) continue;
+
+                let key = fallbackKey;
+                if (isDaily) {
+                    const rowDate = dateIdx >= 0 ? parseAnyDateToYmd(r[dateIdx]) : '';
+                    key = rowDate || fileLevelDate || fallbackKey;
+                }
+
+                if (!out.has(key)) out.set(key, createEmptyBucket(key, isDaily));
+                const b = out.get(key);
+
+                if (cid) b.overallCscs.add(cid);
+                b.totTxns += txns; b.totAmtP += amtP; b.totRevP += revP;
+
+                const dk = dist.toUpperCase();
+                if (!b.distMap.has(dk)) b.distMap.set(dk, { name: dist, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
+                const dObj = b.distMap.get(dk);
+                if (cid) dObj.cscSet.add(cid);
+                dObj.txns += txns; dObj.amtP += amtP; dObj.revP += revP;
+
+                const srvName = srv || 'Other';
+                const sk = srvName.toUpperCase();
+                if (!b.srvMap.has(sk)) b.srvMap.set(sk, { name: srvName, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
+                const sObj = b.srvMap.get(sk);
+                if (cid) sObj.cscSet.add(cid);
+                sObj.txns += txns; sObj.amtP += amtP; sObj.revP += revP;
+
+                const sdk = `${sk}||${dk}`;
+                if (!b.srvDistMap.has(sdk)) b.srvDistMap.set(sdk, { s: srvName, d: dist, cscSet: new Set(), t: 0, amtP: 0, revP: 0 });
+                const sdObj = b.srvDistMap.get(sdk);
+                if (cid) sdObj.cscSet.add(cid);
+                sdObj.t += txns; sdObj.amtP += amtP; sdObj.revP += revP;
+
+                if (sk === 'ELECTRICITY BILL PAYMENT' || prod.toUpperCase() === 'ELECTRICITY BILL PAYMENT') {
+                    if (!b.elecDistMap.has(dk)) b.elecDistMap.set(dk, { name: dist, cscSet: new Set(), txns: 0 });
+                    const ed = b.elecDistMap.get(dk);
+                    if (cid) ed.cscSet.add(cid);
+                    ed.txns += txns;
+
+                    const vk = cid || vName;
+                    if (vk) {
+                        if (!b.elecVleMap.has(vk)) b.elecVleMap.set(vk, { cscId: cid || '—', name: vName || '—', dist, txns: 0 });
+                        const ev = b.elecVleMap.get(vk);
+                        if (ev.name === '—' && vName) ev.name = vName;
+                        ev.txns += txns;
+                    }
+                }
+            }
+            return out;
+        }
+
+        // Step 1 of Daily Upload: Read files and show editable Date picker per file/day
+        async function stageDailyFiles(e) {
+            const files = Array.from(e.target.files || []);
+            e.target.value = '';
+            if (!files.length) return;
+
+            const defaultDate = document.getElementById('admDailyDateInput').value || new Date().toISOString().slice(0, 10);
+            const st = document.getElementById('admDailyStatus');
             st.innerHTML = `Reading ${files.length} file(s)...`;
 
             try {
                 const sources = await readSpreadsheetSources(files);
                 if (!sources.length) { st.innerText = "Valid Excel/CSV sheets kanipinchaledu."; return; }
 
-                const hasMaster = Object.keys(districtMasterMap).length > 0;
-                const buckets = new Map();
-
+                const newItems = [];
                 for (const src of sources) {
-                    const rows = src.rows;
-                    const hi = getHeaderRowFromSheet(rows);
-                    if (hi.idx < 0) continue;
-
-                    const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
-                    const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
-                    const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
-                    const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
-                    const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
-                    const dateIdx = findHeaderIndexByKeywords(hi.row, ['date', 'txn date', 'transaction date', 'report date', 'activity date', 'created date', 'entry date', 'settlement date', 'dt'], ['date', 'created'], ['update', 'birth', 'dob']);
-                    const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
-                    const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
-                    const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
-
-                    const fileLevelDate = autoDetectDate ? (extractDateFromFilename(src.name) || extractDateFromFilename(src.sheet)) : '';
-
-                    for (let i = hi.idx + 1; i < rows.length; i++) {
-                        const r = rows[i];
-                        const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
-                        const vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
-                        let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
-                        if (hasMaster && cid) dist = districtMasterMap[cid] || 'Unmapped';
-                        if (!dist) dist = 'Unmapped';
-
-                        const chk = `${r[0] || ''} ${dist} ${vName}`.toLowerCase();
-                        if (chk.includes('grand total') || dist.toLowerCase() === 'total' || (r[0] || '').toString().trim().toLowerCase() === 'total') continue;
-
-                        const srv = srvIdx >= 0 ? cleanDistText(r[srvIdx]) : (prodIdx >= 0 ? cleanDistText(r[prodIdx]) : 'Other');
-                        const prod = prodIdx >= 0 ? cleanDistText(r[prodIdx]) : '';
-                        const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
-                        const amtP = amtIdx >= 0 ? Math.round(parseNumber(r[amtIdx]) * 100) : 0;
-                        const revP = revIdx >= 0 ? Math.round(parseNumber(r[revIdx]) * 100) : 0;
-                        if (txns <= 0 && amtP <= 0 && revP <= 0) continue;
-
-                        let key = fallbackKey;
-                        if (isDaily && autoDetectDate) {
-                            const rowDate = dateIdx >= 0 ? parseAnyDateToYmd(r[dateIdx]) : '';
-                            key = rowDate || fileLevelDate || fallbackKey;
-                        }
-
-                        if (!buckets.has(key)) buckets.set(key, createEmptyBucket(key, isDaily));
-                        const b = buckets.get(key);
-
-                        if (cid) b.overallCscs.add(cid);
-                        b.totTxns += txns; b.totAmtP += amtP; b.totRevP += revP;
-
-                        const dk = dist.toUpperCase();
-                        if (!b.distMap.has(dk)) b.distMap.set(dk, { name: dist, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
-                        const dObj = b.distMap.get(dk);
-                        if (cid) dObj.cscSet.add(cid);
-                        dObj.txns += txns; dObj.amtP += amtP; dObj.revP += revP;
-
-                        const srvName = srv || 'Other';
-                        const sk = srvName.toUpperCase();
-                        if (!b.srvMap.has(sk)) b.srvMap.set(sk, { name: srvName, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
-                        const sObj = b.srvMap.get(sk);
-                        if (cid) sObj.cscSet.add(cid);
-                        sObj.txns += txns; sObj.amtP += amtP; sObj.revP += revP;
-
-                        const sdk = `${sk}||${dk}`;
-                        if (!b.srvDistMap.has(sdk)) b.srvDistMap.set(sdk, { s: srvName, d: dist, cscSet: new Set(), t: 0, amtP: 0, revP: 0 });
-                        const sdObj = b.srvDistMap.get(sdk);
-                        if (cid) sdObj.cscSet.add(cid);
-                        sdObj.t += txns; sdObj.amtP += amtP; sdObj.revP += revP;
-
-                        if (sk === 'ELECTRICITY BILL PAYMENT' || prod.toUpperCase() === 'ELECTRICITY BILL PAYMENT') {
-                            if (!b.elecDistMap.has(dk)) b.elecDistMap.set(dk, { name: dist, cscSet: new Set(), txns: 0 });
-                            const ed = b.elecDistMap.get(dk);
-                            if (cid) ed.cscSet.add(cid);
-                            ed.txns += txns;
-
-                            const vk = cid || vName;
-                            if (vk) {
-                                if (!b.elecVleMap.has(vk)) b.elecVleMap.set(vk, { cscId: cid || '—', name: vName || '—', dist, txns: 0 });
-                                const ev = b.elecVleMap.get(vk);
-                                if (ev.name === '—' && vName) ev.name = vName;
-                                ev.txns += txns;
-                            }
-                        }
-                    }
+                    const subMap = parseSourceIntoDateBuckets(src, defaultDate, true);
+                    subMap.forEach((bucket, dateKey) => {
+                        newItems.push({
+                            label: sources.length > 1 ? `${src.name}` : `${src.name} (${src.sheet})`,
+                            date: dateKey,
+                            bucket
+                        });
+                    });
                 }
 
-                const sortedKeys = Array.from(buckets.keys()).sort();
-                if (!sortedKeys.length) { st.innerText = "Valid transaction rows kanipinchaledu."; return; }
+                if (!newItems.length) { st.innerText = "Valid transaction rows kanipinchaledu."; return; }
+                stagedDailyItems = newItems;
+                st.innerHTML = "";
+                renderStagedDailyList();
+            } catch (err) {
+                st.innerText = "Error reading files: " + err.message;
+            }
+        }
 
+        function renderStagedDailyList() {
+            const box = document.getElementById('admDailyStagingBox');
+            const list = document.getElementById('admDailyStagedList');
+            if (!stagedDailyItems.length) {
+                box.classList.add('hidden');
+                list.innerHTML = "";
+                return;
+            }
+            box.classList.remove('hidden');
+            list.innerHTML = stagedDailyItems.map((it, idx) => `
+                <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50">
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-slate-900 truncate" title="${it.label}">${it.label}</div>
+                        <div class="text-[10px] text-slate-500">Txns: ${it.bucket.totTxns.toLocaleString('en-IN')} • CSCs: ${it.bucket.overallCscs.size.toLocaleString('en-IN')} • Rev: ${formatINR(it.bucket.totRevP / 100)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="date" value="${it.date}" onchange="updateStagedDailyDate(${idx}, this.value)" class="border border-blue-300 rounded-lg px-2 py-1 text-xs font-extrabold text-blue-950 bg-blue-50/60">
+                        <button onclick="removeStagedDailyItem(${idx})" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-bold text-xs" title="Remove">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStagedDailyDate(idx, newDate) {
+            if (stagedDailyItems[idx] && newDate) {
+                stagedDailyItems[idx].date = newDate;
+            }
+        }
+
+        function removeStagedDailyItem(idx) {
+            stagedDailyItems.splice(idx, 1);
+            renderStagedDailyList();
+        }
+
+        function clearDailyStaging() {
+            stagedDailyItems = [];
+            renderStagedDailyList();
+        }
+
+        // Step 2 of Daily Upload: Group by confirmed dates and publish to Cloud
+        async function commitStagedDailyToCloud() {
+            if (!stagedDailyItems.length) return;
+            const btn = document.getElementById('admDailyPublishBtn');
+            const st = document.getElementById('admDailyStatus');
+            btn.disabled = true;
+            btn.innerText = "Publishing to Google Cloud...";
+
+            try {
+                const mergedByDate = new Map();
+                for (const it of stagedDailyItems) {
+                    const dk = it.date;
+                    if (!dk) continue;
+                    if (!mergedByDate.has(dk)) mergedByDate.set(dk, createEmptyBucket(dk, true));
+                    mergeBucketIntoTarget(mergedByDate.get(dk), it.bucket);
+                }
+
+                const sortedDates = Array.from(mergedByDate.keys()).sort();
                 let grandTxns = 0;
-                for (let idx = 0; idx < sortedKeys.length; idx++) {
-                    const k = sortedKeys[idx];
-                    const b = buckets.get(k);
+                for (let i = 0; i < sortedDates.length; i++) {
+                    const dk = sortedDates[i];
+                    const b = mergedByDate.get(dk);
                     grandTxns += b.totTxns;
-                    st.innerText = `Publishing ${idx + 1}/${sortedKeys.length}: ${formatYmLabel(k)} (${b.totTxns.toLocaleString('en-IN')} Txns)...`;
+                    st.innerHTML = `<span class="text-blue-800">Publishing ${i + 1}/${sortedDates.length}: ${formatYmLabel(dk)} (${b.totTxns.toLocaleString('en-IN')} Txns)...</span>`;
                     await callBackend({ action: 'publishMonthly', snapshot: finalizeBucketToSnapshot(b) });
                 }
 
+                clearDailyStaging();
                 await loadCloudData(false);
 
-                const firstK = sortedKeys[0], lastK = sortedKeys[sortedKeys.length - 1];
-                if (isDaily) {
-                    const summaryTxt = sortedKeys.length === 1
+                const firstK = sortedDates[0], lastK = sortedDates[sortedDates.length - 1];
+                const savedCount = cloudDaily.filter(d => d.ym >= firstK && d.ym <= lastK).length;
+                if (savedCount === 0) {
+                    st.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs">
+                        ⚠ Upload pampina tarvata Cloud lo 0 days kanipisthunnayi. Mee Google Apps Script lo <b>Deploy → Manage deployments → Pencil (Edit) → Version: New version → Deploy</b> chesaro ledo okasari check cheyandi.
+                    </div>`;
+                } else {
+                    const summaryTxt = sortedDates.length === 1
                         ? `Published ${formatYmLabel(firstK)} (${grandTxns.toLocaleString('en-IN')} Txns)`
-                        : `Published ${sortedKeys.length} Day(s): ${formatYmLabel(firstK)} to ${formatYmLabel(lastK)} (${grandTxns.toLocaleString('en-IN')} Txns)`;
+                        : `Published ${sortedDates.length} Day(s): ${formatYmLabel(firstK)} to ${formatYmLabel(lastK)} (${grandTxns.toLocaleString('en-IN')} Txns)`;
                     st.innerHTML = `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-2">
                         <span>✓ ${summaryTxt}</span>
                         <button onclick="applyUploadedDateRange('${firstK}', '${lastK}')" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold shadow-xs">View in Dashboard →</button>
                     </div>`;
-                } else {
-                    const only = buckets.get(firstK);
-                    st.innerText = `Published ${formatYmLabel(firstK)}! (${only.totTxns.toLocaleString('en-IN')} Txns, ${only.overallCscs.size.toLocaleString('en-IN')} CSCs)`;
                 }
+            } catch (err) {
+                st.innerHTML = `<span class="text-rose-700">Error: ${err.message}</span>`;
+                alert("Publish error: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Publish Selected Days to Google Cloud →";
+            }
+        }
+
+        async function adminPublishMonthly(e) {
+            const files = Array.from(e.target.files || []); if (!files.length) return;
+            const ym = document.getElementById('admMonthInput').value;
+            e.target.value = '';
+            if (!ym) { alert("Exact Month & Year select cheyandi."); return; }
+
+            const st = document.getElementById('admMonthlyStatus');
+            st.innerText = `Reading ${files.length} file(s) for ${formatYmLabel(ym)}...`;
+
+            try {
+                const sources = await readSpreadsheetSources(files);
+                if (!sources.length) { st.innerText = "Valid Excel/CSV sheets kanipinchaledu."; return; }
+
+                const target = createEmptyBucket(ym, false);
+                for (const src of sources) {
+                    const subMap = parseSourceIntoDateBuckets(src, ym, false);
+                    subMap.forEach(b => mergeBucketIntoTarget(target, b));
+                }
+                if (target.totTxns <= 0 && target.totAmtP <= 0) { st.innerText = "Valid transaction rows kanipinchaledu."; return; }
+
+                st.innerText = `Publishing ${formatYmLabel(ym)} summary to Google Sheets Cloud...`;
+                await callBackend({ action: 'publishMonthly', snapshot: finalizeBucketToSnapshot(target) });
+                await loadCloudData(false);
+                st.innerText = `Published ${formatYmLabel(ym)}! (${target.totTxns.toLocaleString('en-IN')} Txns, ${target.overallCscs.size.toLocaleString('en-IN')} CSCs)`;
             } catch (err) {
                 st.innerText = "Error: " + err.message;
                 alert("Publish error: " + err.message);

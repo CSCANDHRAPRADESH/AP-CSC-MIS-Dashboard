@@ -91,19 +91,13 @@
             vertical-align: middle;
             transition: all 0.16s ease;
         }
-        .modern-table tbody tr {
-            background-color: #ffffff;
-        }
-        .modern-table tbody tr:nth-child(even):not(.zero-row) {
-            background-color: #f8fafd;
-        }
+        .modern-table tbody tr { background-color: #ffffff; }
+        .modern-table tbody tr:nth-child(even):not(.zero-row) { background-color: #f8fafd; }
         .modern-table tbody tr:hover:not(.zero-row) {
             background-color: #eff6ff;
             box-shadow: inset 4px 0 0 #2563eb;
         }
-        .modern-table tbody tr:last-child td {
-            border-bottom: none;
-        }
+        .modern-table tbody tr:last-child td { border-bottom: none; }
         .modern-table tfoot td {
             background: linear-gradient(135deg, #0b132b 0%, #1e293b 100%) !important;
             color: #ffffff !important;
@@ -116,95 +110,41 @@
         .modern-table tfoot .text-emerald-300 { color: #34d399 !important; }
         .modern-table tfoot .text-cyan-300 { color: #38bdf8 !important; }
         .modern-table tfoot .text-rose-300 { color: #fb7185 !important; }
-
         .zero-row { background-color: #fff5f5 !important; }
         .zero-row:hover { background-color: #fee2e2 !important; }
-
-        /* Metallic Executive Rank Badges */
         .rank-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 28px;
-            height: 28px;
-            border-radius: 9px;
-            font-size: 11px;
-            font-weight: 800;
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; border-radius: 9px; font-size: 11px; font-weight: 800;
         }
-        .rank-1 {
-            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-            color: #92400e;
-            border: 1px solid #f59e0b;
-            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
-        }
-        .rank-2 {
-            background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
-            color: #1e293b;
-            border: 1px solid #94a3b8;
-        }
-        .rank-3 {
-            background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);
-            color: #9a3412;
-            border: 1px solid #fb923c;
-        }
+        .rank-1 { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #92400e; border: 1px solid #f59e0b; box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25); }
+        .rank-2 { background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%); color: #1e293b; border: 1px solid #94a3b8; }
+        .rank-3 { background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%); color: #9a3412; border: 1px solid #fb923c; }
         .rank-other {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 26px;
-            height: 24px;
-            padding: 0 6px;
-            border-radius: 7px;
-            background: #f1f5f9;
-            color: #64748b;
-            font-size: 11px;
-            font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 26px; height: 24px; padding: 0 6px; border-radius: 7px;
+            background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 700;
         }
-
-        /* Rich Status Pill, Revenue Chip & Gradient Progress Bar */
         .corp-csc-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 11px;
-            border-radius: 9999px;
-            font-size: 12px;
-            font-weight: 700;
+            display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px;
+            border-radius: 9999px; font-size: 12px; font-weight: 700;
             background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-            color: #065f46;
-            border: 1px solid #6ee7b7;
-            box-shadow: 0 1px 3px rgba(16, 185, 129, 0.12);
+            color: #065f46; border: 1px solid #6ee7b7; box-shadow: 0 1px 3px rgba(16, 185, 129, 0.12);
         }
         .corp-csc-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 9999px;
-            background: #10b981;
-            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-            flex-shrink: 0;
+            width: 7px; height: 7px; border-radius: 9999px; background: #10b981;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); flex-shrink: 0;
         }
         .corp-rev-chip {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 8px;
-            background: #f0fdf4;
-            color: #047857;
-            border: 1px solid #bbf7d0;
-            font-weight: 800;
+            display: inline-block; padding: 4px 10px; border-radius: 8px;
+            background: #f0fdf4; color: #047857; border: 1px solid #bbf7d0; font-weight: 800;
         }
         .corp-bar-track {
-            width: 104px;
-            height: 6px;
-            background: #e2e8f0;
-            border-radius: 9999px;
-            overflow: hidden;
-            margin: 5px auto 0;
+            width: 104px; height: 6px; background: #e2e8f0; border-radius: 9999px;
+            overflow: hidden; margin: 5px auto 0;
         }
         .corp-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 100%);
-            border-radius: 9999px;
-            transition: width 0.35s ease;
+            height: 100%; background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 100%);
+            border-radius: 9999px; transition: width 0.35s ease;
         }
     </style>
 </head>
@@ -272,16 +212,14 @@
                     <button id="navTab_admin" onclick="switchTab('admin')" class="hidden px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">⚙ Admin Upload</button>
                 </div>
 
-                <!-- Unified Period Filter Bar: From-To Date Range + FY/Month -->
                 <div class="flex flex-wrap items-center gap-2 text-slate-900">
                     <div id="dateRangeFilterBox" class="flex flex-wrap items-center gap-1.5 bg-white/10 border border-white/20 rounded-xl px-2.5 py-1">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">From</span>
                         <input type="date" id="globalFromDate" onchange="onGlobalFilterChange('date')" class="rounded-lg px-2 py-1 text-xs font-bold bg-white text-slate-900 focus:outline-none">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">To</span>
                         <input type="date" id="globalToDate" onchange="onGlobalFilterChange('date')" class="rounded-lg px-2 py-1 text-xs font-bold bg-white text-slate-900 focus:outline-none">
-                        <button id="clearDateRangeBtn" onclick="clearDateRangeFilter()" class="hidden px-2 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-[10px] font-extrabold transition" title="Clear Date Range &amp; Return to Monthly View">✕ Clear</button>
+                        <button id="clearDateRangeBtn" onclick="clearDateRangeFilter()" class="hidden px-2 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-[10px] font-extrabold transition">✕ Clear</button>
                     </div>
-
                     <div id="monthlyFilterBox" class="flex items-center gap-1.5">
                         <select id="globalFySelect" onchange="onGlobalFilterChange('fy')" class="rounded-xl px-3 py-1.5 text-xs font-extrabold bg-white border border-blue-200 focus:outline-none">
                             <option value="ALL">All Financial Years</option>
@@ -312,20 +250,14 @@
                             <button onclick="exportStateSummaryExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">Download Full Excel</button>
                         </div>
                     </div>
-
-                    <!-- KPI Strip -->
                     <div id="ovKpiGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
-
-                    <!-- Trend Chart -->
                     <div class="bg-slate-50/70 border border-slate-200 rounded-2xl p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                             <h3 id="ovChartTitle" class="text-sm font-extrabold text-slate-800">Transactions &amp; Active CSCs Trend</h3>
-                            <span id="ovChartHint" class="text-[11px] font-semibold text-slate-500">Bar: Transactions • Line: Active CSCs</span>
+                            <span class="text-[11px] font-semibold text-slate-500">Bar: Transactions • Line: Active CSCs</span>
                         </div>
                         <div class="h-64 sm:h-72 relative"><canvas id="ovTrendChart"></canvas></div>
                     </div>
-
-                    <!-- Top 5 & Bottom 5 Districts -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="table-shell border-emerald-200">
                             <div class="px-4 py-2.5 bg-emerald-50 border-b border-emerald-200 flex justify-between items-center">
@@ -402,7 +334,7 @@
             </div>
         </div>
 
-        <!-- ==================== TAB 3: SERVICE SUMMARY (WITH SERVICE-WISE DROPDOWN) ==================== -->
+        <!-- ==================== TAB 3: SERVICE SUMMARY ==================== -->
         <div id="panel_services" class="hidden">
             <div id="srvExportCard" class="card-shell overflow-hidden">
                 <div class="report-accent-bar"></div>
@@ -444,8 +376,6 @@
                             <tfoot id="srvTableFoot"></tfoot>
                         </table>
                     </div>
-
-                    <!-- District-Wise Breakdown Box (Auto-shows when a single service is chosen from dropdown) -->
                     <div id="srvDistrictDrilldownBox" class="hidden space-y-3 pt-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-50/80 border border-blue-200 rounded-xl px-4 py-2.5">
                             <div>
@@ -567,7 +497,7 @@
                         </div>
                     </div>
 
-                    <!-- DAILY MIS UPLOAD SECTION (2-STEP WITH EDITABLE DATE PER FILE) -->
+                    <!-- DAILY MIS UPLOAD SECTION -->
                     <div id="admDailyBox" class="space-y-3">
                         <div class="flex flex-wrap items-center gap-3">
                             <div class="flex items-center gap-2 bg-cyan-50 px-3 py-2 rounded-xl border border-cyan-200">
@@ -578,12 +508,11 @@
                             <input type="file" id="admDailyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="stageDailyFiles(event)" class="hidden">
                         </div>
 
-                        <!-- Staged Daily Files Date Verification Box -->
                         <div id="admDailyStagingBox" class="hidden p-3.5 rounded-xl bg-amber-50/80 border border-amber-300 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <span class="text-xs font-extrabold text-amber-950 block">Verify Dates Before Publishing</span>
-                                    <span class="text-[11px] text-amber-800">Prathi file date sarigga undo check chesi (lekapothe marchi) Publish nokkandi:</span>
+                                    <span class="text-[11px] text-amber-800">Prathi file date sarigga undo check chesi Publish nokkandi:</span>
                                 </div>
                                 <button onclick="clearDailyStaging()" class="text-[11px] font-bold text-rose-600 hover:underline">Cancel</button>
                             </div>
@@ -692,10 +621,9 @@
 
             </div>
         </div>
-
     </div>
 <script>
-        const APPS_SCRIPT_URL = "APPS_SCRIPT_URL";https://script.google.com/macros/s/AKfycbzeKZqzPIJO77I07XPUi1_6MeXiz9bIFW5WCtEjMhmxz7ZN40pmBf8PXOXRJvEL4-Ib8A/exec
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykGEfdlz04O2T7vgIqinnmqKwNTxA3AxnYB-htTMUWHF770X45T0p8ZdTc2l3a_7y6Mg/exec";
 
         const TOKEN_STORAGE_KEY = "AP_CSC_STATE_MIS_TOKEN";
         let authToken = sessionStorage.getItem(TOKEN_STORAGE_KEY) || "";
@@ -704,11 +632,7 @@
         let pendingMasterRows = [], stagedDailyItems = [], ovChartInstance = null, currentActiveTab = 'overview';
         let elecExportCache = { vles: [], dists: [], months: [], monthSummary: [] };
 
-        const cleanCscId = (v) => {
-            if (v === null || v === undefined) return "";
-            if (typeof v === 'number') return Math.round(v).toString();
-            return v.toString().replace(/['"\s]/g, '').replace(/\.0+$/, '');
-        };
+        const cleanCscId = (v) => v == null ? "" : (typeof v === 'number' ? Math.round(v).toString() : v.toString().replace(/['"\s]/g, '').replace(/\.0+$/, ''));
         const cleanDistText = (v) => (v || "").toString().replace(/\s+/g, ' ').trim();
         const normalizeHeader = (h) => (h || "").toString().toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
         const readFileAsArrayBuffer = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = (e) => res(e.target.result); r.onerror = rej; r.readAsArrayBuffer(f); });
@@ -735,61 +659,29 @@
         }
 
         function parseAnyDateToYmd(v) {
-            if (v === null || v === undefined || v === '') return '';
-            if (v instanceof Date && !isNaN(v.getTime())) {
-                return buildValidYmd(v.getFullYear(), v.getMonth() + 1, v.getDate());
-            }
+            if (v == null || v === '') return '';
+            if (v instanceof Date && !isNaN(v.getTime())) return buildValidYmd(v.getFullYear(), v.getMonth() + 1, v.getDate());
             if (typeof v === 'number' && isFinite(v)) {
                 const iv = Math.round(v);
-                if (iv >= 20000101 && iv <= 20991231) {
-                    const s8 = String(iv);
-                    return buildValidYmd(s8.slice(0, 4), s8.slice(4, 6), s8.slice(6, 8));
-                }
-                if (v > 25000 && v < 80000) {
-                    const dt = new Date(Math.round((v - 25569) * 86400 * 1000));
-                    if (!isNaN(dt.getTime())) return buildValidYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
-                }
+                if (iv >= 20000101 && iv <= 20991231) { const s8 = String(iv); return buildValidYmd(s8.slice(0, 4), s8.slice(4, 6), s8.slice(6, 8)); }
+                if (v > 25000 && v < 80000) { const dt = new Date(Math.round((v - 25569) * 86400 * 1000)); if (!isNaN(dt.getTime())) return buildValidYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()); }
             }
             let s = String(v).trim();
             if (!s) return '';
-
-            if (/^\d{8}$/.test(s)) {
-                const yFirst = buildValidYmd(s.slice(0, 4), s.slice(4, 6), s.slice(6, 8));
-                if (yFirst) return yFirst;
-                const dFirst = buildValidYmd(s.slice(4, 8), s.slice(2, 4), s.slice(0, 2));
-                if (dFirst) return dFirst;
-            }
+            if (/^\d{8}$/.test(s)) return buildValidYmd(s.slice(0, 4), s.slice(4, 6), s.slice(6, 8)) || buildValidYmd(s.slice(4, 8), s.slice(2, 4), s.slice(0, 2));
             if (/^\d{5}(\.\d+)?$/.test(s)) {
                 const num = Number(s);
-                if (num > 25000 && num < 80000) {
-                    const dt = new Date(Math.round((num - 25569) * 86400 * 1000));
-                    if (!isNaN(dt.getTime())) return buildValidYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
-                }
+                if (num > 25000 && num < 80000) { const dt = new Date(Math.round((num - 25569) * 86400 * 1000)); if (!isNaN(dt.getTime())) return buildValidYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()); }
             }
             s = s.split(/[T\s]+(?=\d{1,2}:\d{2})/)[0].trim();
-
             let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
             if (m) return buildValidYmd(m[1], m[2], m[3]);
-
             m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
-            if (m) {
-                const p1 = Number(m[1]), p2 = Number(m[2]), yr = Number(m[3]);
-                return p2 > 12 ? buildValidYmd(yr, p1, p2) : buildValidYmd(yr, p2, p1);
-            }
-
+            if (m) { const p1 = Number(m[1]), p2 = Number(m[2]), yr = Number(m[3]); return p2 > 12 ? buildValidYmd(yr, p1, p2) : buildValidYmd(yr, p2, p1); }
             m = s.match(/^(\d{1,2})[-/.\s]+([a-zA-Z]{3,9})[-/.\s,]+(\d{2,4})$/);
-            if (m) {
-                const mon = MONTH_NAME_MAP[m[2].slice(0, 3).toLowerCase()];
-                const yr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
-                if (mon) return buildValidYmd(yr, mon, m[1]);
-            }
-
+            if (m) { const mon = MONTH_NAME_MAP[m[2].slice(0, 3).toLowerCase()], yr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]); if (mon) return buildValidYmd(yr, mon, m[1]); }
             m = s.match(/^([a-zA-Z]{3,9})[-/.\s]+(\d{1,2})[-/.\s,]+(\d{2,4})$/);
-            if (m) {
-                const mon = MONTH_NAME_MAP[m[1].slice(0, 3).toLowerCase()];
-                const yr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
-                if (mon) return buildValidYmd(yr, mon, m[2]);
-            }
+            if (m) { const mon = MONTH_NAME_MAP[m[1].slice(0, 3).toLowerCase()], yr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]); if (mon) return buildValidYmd(yr, mon, m[2]); }
             return '';
         }
 
@@ -797,47 +689,21 @@
             const base = (filename || '').replace(/\.[^.]+$/, '');
             let m = base.match(/(?:^|[^0-9])(\d{4})[-_.](\d{1,2})[-_.](\d{1,2})(?:$|[^0-9])/);
             if (m) { const d = buildValidYmd(m[1], m[2], m[3]); if (d) return d; }
-
             m = base.match(/(?:^|[^0-9])(\d{1,2})[-_.](\d{1,2})[-_.](\d{4})(?:$|[^0-9])/);
-            if (m) {
-                const p1 = Number(m[1]), p2 = Number(m[2]), yr = Number(m[3]);
-                const d = p2 > 12 ? buildValidYmd(yr, p1, p2) : buildValidYmd(yr, p2, p1);
-                if (d) return d;
-            }
-
+            if (m) { const p1 = Number(m[1]), p2 = Number(m[2]), yr = Number(m[3]); const d = p2 > 12 ? buildValidYmd(yr, p1, p2) : buildValidYmd(yr, p2, p1); if (d) return d; }
             m = base.match(/(?:^|[^0-9])(\d{1,2})[-_.](\d{1,2})[-_.](\d{2})(?:$|[^0-9])/);
-            if (m) {
-                const p1 = Number(m[1]), p2 = Number(m[2]), yr = 2000 + Number(m[3]);
-                const d = p2 > 12 ? buildValidYmd(yr, p1, p2) : buildValidYmd(yr, p2, p1);
-                if (d) return d;
-            }
-
+            if (m) { const p1 = Number(m[1]), p2 = Number(m[2]), yr = 2000 + Number(m[3]); const d = p2 > 12 ? buildValidYmd(yr, p1, p2) : buildValidYmd(yr, p2, p1); if (d) return d; }
             m = base.match(/(?:^|[^0-9])(\d{8})(?:$|[^0-9])/);
-            if (m) {
-                const s8 = m[1];
-                const d = buildValidYmd(s8.slice(0, 4), s8.slice(4, 6), s8.slice(6, 8))
-                    || buildValidYmd(s8.slice(4, 8), s8.slice(2, 4), s8.slice(0, 2));
-                if (d) return d;
-            }
-
+            if (m) { const s8 = m[1]; const d = buildValidYmd(s8.slice(0, 4), s8.slice(4, 6), s8.slice(6, 8)) || buildValidYmd(s8.slice(4, 8), s8.slice(2, 4), s8.slice(0, 2)); if (d) return d; }
             m = base.match(/(?:^|[^0-9])(\d{1,2})[-_.\s]*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-_.\s]*(\d{2,4})/i);
-            if (m) {
-                const mon = MONTH_NAME_MAP[m[2].slice(0, 3).toLowerCase()];
-                const yr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
-                const d = buildValidYmd(yr, mon, m[1]);
-                if (d) return d;
-            }
+            if (m) { const mon = MONTH_NAME_MAP[m[2].slice(0, 3).toLowerCase()], yr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]); const d = buildValidYmd(yr, mon, m[1]); if (d) return d; }
             return '';
         }
 
         function formatYmLabel(key) {
             if (!key) return '—';
-            if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
-                return new Date(key + "T00:00:00").toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-            }
-            if (/^\d{4}-\d{2}$/.test(key)) {
-                return new Date(key + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
-            }
+            if (/^\d{4}-\d{2}-\d{2}$/.test(key)) return new Date(key + "T00:00:00").toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            if (/^\d{4}-\d{2}$/.test(key)) return new Date(key + "-01T00:00:00").toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
             return key;
         }
 
@@ -864,12 +730,20 @@
         async function callBackend(payload) {
             const res = await fetch(APPS_SCRIPT_URL, {
                 method: "POST",
+                redirect: "follow",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
                 body: JSON.stringify({ ...payload, token: authToken })
             });
             const text = await res.text();
             let json;
-            try { json = JSON.parse(text); } catch (e) { throw new Error("Backend invalid response. Web App 'Anyone' access check cheyandi."); }
+            try {
+                json = JSON.parse(text);
+            } catch (e) {
+                const isGoogleLogin = text.includes('accounts.google.com') || text.includes('ServiceLogin');
+                throw new Error(isGoogleLogin
+                    ? "Web App access 'Anyone' ledu. Apps Script Deploy → Manage deployments → Who has access: Anyone select cheyandi."
+                    : "Backend invalid response. Apps Script Code.gs save chesi New version deploy cheyandi.");
+            }
             if (!json.ok) {
                 if (json.code === 'AUTH_REQUIRED') forceBackToLogin(json.error);
                 throw new Error(json.error || "Request failed.");
@@ -878,16 +752,10 @@
         }
 
         // ================= AUTHENTICATION =================
-        function showLoginError(msg) {
-            const el = document.getElementById('loginError');
-            el.innerText = msg;
-            el.classList.remove('hidden');
-        }
+        function showLoginError(msg) { const el = document.getElementById('loginError'); el.innerText = msg; el.classList.remove('hidden'); }
 
         function forceBackToLogin(msg) {
-            authToken = "";
-            currentUser = null;
-            sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+            authToken = ""; currentUser = null; sessionStorage.removeItem(TOKEN_STORAGE_KEY);
             document.getElementById('appScreen').classList.add('hidden');
             document.getElementById('loginScreen').classList.remove('hidden');
             if (msg) showLoginError(msg);
@@ -900,18 +768,13 @@
             const btn = document.getElementById('loginBtn');
             document.getElementById('loginError').classList.add('hidden');
             btn.disabled = true; btn.innerText = "Signing In...";
-
             try {
                 const data = await callBackend({ action: 'login', email, password });
-                authToken = data.token;
-                currentUser = data.user;
+                authToken = data.token; currentUser = data.user;
                 sessionStorage.setItem(TOKEN_STORAGE_KEY, authToken);
                 enterAuthenticatedApp();
-            } catch (err) {
-                showLoginError(err.message);
-            } finally {
-                btn.disabled = false; btn.innerText = "Sign In to Dashboard →";
-            }
+            } catch (err) { showLoginError(err.message); }
+            finally { btn.disabled = false; btn.innerText = "Sign In to Dashboard →"; }
         }
 
         async function handleLogout() {
@@ -950,9 +813,7 @@
                 const res = await callBackend({ action: 'validateSession' });
                 currentUser = res.user;
                 enterAuthenticatedApp();
-            } catch (e) {
-                forceBackToLogin("");
-            }
+            } catch (e) { forceBackToLogin(""); }
         });
 
         // ================= CLOUD DATA SYNC =================
@@ -983,8 +844,7 @@
         }
 
         function applyCloudLogos() {
-            const cscB64 = cloudConfig.CSC_LOGO?.base64 || "";
-            const diB64 = cloudConfig.DI_LOGO?.base64 || "";
+            const cscB64 = cloudConfig.CSC_LOGO?.base64 || "", diB64 = cloudConfig.DI_LOGO?.base64 || "";
             const cEl = document.getElementById('hdrCscLogo'), fb = document.getElementById('hdrFallbackBadge'), dEl = document.getElementById('hdrDiLogo');
             if (cscB64) { cEl.src = cscB64; cEl.classList.remove('hidden'); fb.classList.add('hidden'); }
             else { cEl.classList.add('hidden'); fb.classList.remove('hidden'); }
@@ -992,13 +852,12 @@
             else { dEl.classList.add('hidden'); }
         }
 
-        // ================= NAVIGATION & GLOBAL FILTER (FROM-TO DATE + FY/MONTH) =================
+        // ================= NAVIGATION & GLOBAL FILTER =================
         function switchTab(tab) {
             if (tab === 'admin' && currentUser?.role !== 'admin') return;
             currentActiveTab = tab;
             ['overview', 'districts', 'services', 'ytd', 'electricity', 'admin'].forEach(t => {
-                const p = document.getElementById(`panel_${t}`);
-                const b = document.getElementById(`navTab_${t}`);
+                const p = document.getElementById(`panel_${t}`), b = document.getElementById(`navTab_${t}`);
                 if (p) p.classList.toggle('hidden', t !== tab);
                 if (b && t !== 'admin') {
                     b.className = (t === tab)
@@ -1020,19 +879,11 @@
             const isDaily = mode === 'daily';
             document.getElementById('admDailyBox').classList.toggle('hidden', !isDaily);
             document.getElementById('admMonthlyBox').classList.toggle('hidden', isDaily);
-            document.getElementById('admModeBtn_daily').className = isDaily
-                ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-700 text-white shadow-xs transition"
-                : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition";
-            document.getElementById('admModeBtn_monthly').className = !isDaily
-                ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-700 text-white shadow-xs transition"
-                : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition";
+            document.getElementById('admModeBtn_daily').className = isDaily ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-700 text-white shadow-xs transition" : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition";
+            document.getElementById('admModeBtn_monthly').className = !isDaily ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-700 text-white shadow-xs transition" : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition";
         }
 
-        function isDateRangeActive() {
-            const f = document.getElementById('globalFromDate')?.value || '';
-            const t = document.getElementById('globalToDate')?.value || '';
-            return Boolean(f || t);
-        }
+        function isDateRangeActive() { return Boolean((document.getElementById('globalFromDate')?.value || '') || (document.getElementById('globalToDate')?.value || '')); }
 
         function clearDateRangeFilter() {
             document.getElementById('globalFromDate').value = '';
@@ -1049,8 +900,7 @@
 
         function populateGlobalMonthFilter() {
             const fy = document.getElementById('globalFySelect').value;
-            const mSel = document.getElementById('globalMonthSelect');
-            const prev = mSel.value || 'ALL';
+            const mSel = document.getElementById('globalMonthSelect'), prev = mSel.value || 'ALL';
             const filtered = cloudMonthly.filter(m => fy === 'ALL' || (m.fy || getFyFromYm(m.ym)) === fy);
             mSel.innerHTML = '<option value="ALL">All Months</option>';
             filtered.forEach(m => mSel.add(new Option(formatYmLabel(m.ym), m.ym)));
@@ -1059,13 +909,10 @@
 
         function onGlobalFilterChange(changedBy) {
             if (changedBy === 'date') {
-                const fEl = document.getElementById('globalFromDate');
-                const tEl = document.getElementById('globalToDate');
+                const fEl = document.getElementById('globalFromDate'), tEl = document.getElementById('globalToDate');
                 if (fEl.value && !tEl.value) tEl.value = fEl.value;
                 if (tEl.value && !fEl.value) fEl.value = tEl.value;
-                if (fEl.value && tEl.value && fEl.value > tEl.value) {
-                    const tmp = fEl.value; fEl.value = tEl.value; tEl.value = tmp;
-                }
+                if (fEl.value && tEl.value && fEl.value > tEl.value) { const tmp = fEl.value; fEl.value = tEl.value; tEl.value = tmp; }
             } else {
                 document.getElementById('globalFromDate').value = '';
                 document.getElementById('globalToDate').value = '';
@@ -1076,38 +923,27 @@
         }
 
         function getFilteredSnapshots() {
-            const fromD = document.getElementById('globalFromDate')?.value || '';
-            const toD = document.getElementById('globalToDate')?.value || '';
+            const fromD = document.getElementById('globalFromDate')?.value || '', toD = document.getElementById('globalToDate')?.value || '';
             if (fromD || toD) {
-                const start = fromD || toD;
-                const end = toD || fromD;
+                const start = fromD || toD, end = toD || fromD;
                 return cloudDaily.filter(d => String(d.ym) >= start && String(d.ym) <= end);
             }
-            const fy = document.getElementById('globalFySelect').value;
-            const ym = document.getElementById('globalMonthSelect').value;
-            return cloudMonthly.filter(m => {
-                if (fy !== 'ALL' && (m.fy || getFyFromYm(m.ym)) !== fy) return false;
-                if (ym !== 'ALL' && m.ym !== ym) return false;
-                return true;
-            });
+            const fy = document.getElementById('globalFySelect').value, ym = document.getElementById('globalMonthSelect').value;
+            return cloudMonthly.filter(m => (fy === 'ALL' || (m.fy || getFyFromYm(m.ym)) === fy) && (ym === 'ALL' || m.ym === ym));
         }
 
         function getPeriodSubtitleText(snaps) {
-            const fromD = document.getElementById('globalFromDate')?.value || '';
-            const toD = document.getElementById('globalToDate')?.value || '';
+            const fromD = document.getElementById('globalFromDate')?.value || '', toD = document.getElementById('globalToDate')?.value || '';
             if (fromD || toD) {
                 const start = fromD || toD, end = toD || fromD;
                 const rangeStr = start === end ? formatYmLabel(start) : `${formatYmLabel(start)} to ${formatYmLabel(end)}`;
                 if (!snaps.length) {
-                    const avail = cloudDaily.length
-                        ? ` (Uploaded: ${formatYmLabel(cloudDaily[0].ym)} to ${formatYmLabel(cloudDaily[cloudDaily.length - 1].ym)})`
-                        : ' (0 Daily reports in cloud)';
+                    const avail = cloudDaily.length ? ` (Uploaded: ${formatYmLabel(cloudDaily[0].ym)} to ${formatYmLabel(cloudDaily[cloudDaily.length - 1].ym)})` : ' (0 Daily reports in cloud)';
                     return `Daily Range: ${rangeStr} — No daily MIS for selected dates${avail}`;
                 }
                 return `Daily MIS Range: ${rangeStr} (${snaps.length} Day(s) Published)`;
             }
-            const fy = document.getElementById('globalFySelect').value;
-            const ym = document.getElementById('globalMonthSelect').value;
+            const fy = document.getElementById('globalFySelect').value, ym = document.getElementById('globalMonthSelect').value;
             if (ym !== 'ALL') return `Period: ${formatYmLabel(ym)}`;
             if (!snaps.length) return fy === 'ALL' ? 'No published data yet' : `FY ${fy} — No published data yet`;
             const range = snaps.length === 1 ? formatYmLabel(snaps[0].ym) : `${formatYmLabel(snaps[0].ym)} to ${formatYmLabel(snaps[snaps.length - 1].ym)}`;
@@ -1115,11 +951,7 @@
         }
 
         function renderAllActiveViews() {
-            renderOverviewTab();
-            renderDistrictsTab();
-            renderServicesTab();
-            renderYtdTab();
-            renderElectricityTab();
+            renderOverviewTab(); renderDistrictsTab(); renderServicesTab(); renderYtdTab(); renderElectricityTab();
         }
 
         function aggregateDistricts(snaps) {
@@ -1130,9 +962,7 @@
                     if (!map.has(key)) map.set(key, { name: d.name || 'Unmapped', cscs: 0, maxCscs: 0, txns: 0, amount: 0, revenue: 0, byMonth: {} });
                     const o = map.get(key);
                     o.maxCscs = Math.max(o.maxCscs, Number(d.cscs || 0));
-                    o.txns += Number(d.txns || 0);
-                    o.amount += Number(d.amount || 0);
-                    o.revenue += Number(d.revenue || 0);
+                    o.txns += Number(d.txns || 0); o.amount += Number(d.amount || 0); o.revenue += Number(d.revenue || 0);
                     o.byMonth[s.ym] = Number(d.txns || 0);
                 });
             });
@@ -1147,9 +977,7 @@
                     if (!map.has(key)) map.set(key, { name: srv.name || 'Other', maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
                     const o = map.get(key);
                     o.maxCscs = Math.max(o.maxCscs, Number(srv.cscs || 0));
-                    o.txns += Number(srv.txns || 0);
-                    o.amount += Number(srv.amount || 0);
-                    o.revenue += Number(srv.revenue || 0);
+                    o.txns += Number(srv.txns || 0); o.amount += Number(srv.amount || 0); o.revenue += Number(srv.revenue || 0);
                 });
             });
             return Array.from(map.values()).map(o => ({ ...o, cscs: o.maxCscs }));
@@ -1159,10 +987,8 @@
             const list = [...arr];
             const metricFn = sortMode.startsWith('cscs') ? getCscs : (sortMode.startsWith('rev') ? getRev : getTxns);
             if (limitMode && limitMode !== 'ALL') {
-                const [dir, nStr] = limitMode.split('_');
-                const n = parseInt(nStr, 10) || 10;
-                const ranked = [...list].sort((a, b) => dir === 'TOP' ? (metricFn(b) - metricFn(a)) : (metricFn(a) - metricFn(b)));
-                const sliced = ranked.slice(0, n);
+                const [dir, nStr] = limitMode.split('_'), n = parseInt(nStr, 10) || 10;
+                const sliced = [...list].sort((a, b) => dir === 'TOP' ? (metricFn(b) - metricFn(a)) : (metricFn(a) - metricFn(b))).slice(0, n);
                 return sortList(sliced, sortMode, getTxns, getCscs, getRev, getName);
             }
             return sortList(list, sortMode, getTxns, getCscs, getRev, getName);
@@ -1179,26 +1005,18 @@
 
         // ================= TAB 1: STATE OVERVIEW =================
         function renderOverviewTab() {
-            const snaps = getFilteredSnapshots();
-            const isDaily = isDateRangeActive();
+            const snaps = getFilteredSnapshots(), isDaily = isDateRangeActive();
             document.getElementById('ovSub').innerText = getPeriodSubtitleText(snaps);
-            document.getElementById('ovChartTitle').innerText = isDaily
-                ? 'Day-Wise Transactions & Active CSCs Trend'
-                : 'Month-Wise Transactions & Active CSCs Trend';
+            document.getElementById('ovChartTitle').innerText = isDaily ? 'Day-Wise Transactions & Active CSCs Trend' : 'Month-Wise Transactions & Active CSCs Trend';
 
-            let totTxns = 0, totAmt = 0, totRev = 0, peakCscs = 0, elecTxns = 0;
+            let totTxns = 0, totRev = 0, peakCscs = 0, elecTxns = 0;
             snaps.forEach(s => {
-                totTxns += Number(s.total_txns || 0);
-                totAmt += Number(s.total_amount || 0);
-                totRev += Number(s.total_revenue || 0);
+                totTxns += Number(s.total_txns || 0); totRev += Number(s.total_revenue || 0);
                 peakCscs = Math.max(peakCscs, Number(s.total_cscs || 0));
                 (s.elec_districts || []).forEach(ed => { elecTxns += Number(ed.txns || 0); });
             });
 
-            const ytdPct = cloudYtd?.totals?.ytd > 0
-                ? `${((cloudYtd.totals.cur / cloudYtd.totals.ytd) * 100).toFixed(1)}%`
-                : '—';
-
+            const ytdPct = cloudYtd?.totals?.ytd > 0 ? `${((cloudYtd.totals.cur / cloudYtd.totals.ytd) * 100).toFixed(1)}%` : '—';
             document.getElementById('ovKpiGrid').innerHTML = `
                 <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Active CSCs (Peak)</span><div class="text-xl font-extrabold text-emerald-700 mt-1">${peakCscs.toLocaleString('en-IN')}</div></div>
                 <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-1">${totTxns.toLocaleString('en-IN')}</div></div>
@@ -1208,9 +1026,7 @@
             `;
 
             const fy = document.getElementById('globalFySelect').value;
-            const chartSnaps = isDaily
-                ? snaps
-                : cloudMonthly.filter(m => fy === 'ALL' || (m.fy || getFyFromYm(m.ym)) === fy);
+            const chartSnaps = isDaily ? snaps : cloudMonthly.filter(m => fy === 'ALL' || (m.fy || getFyFromYm(m.ym)) === fy);
             const ctx = document.getElementById('ovTrendChart').getContext('2d');
             if (ovChartInstance) ovChartInstance.destroy();
             ovChartInstance = new Chart(ctx, {
@@ -1222,45 +1038,28 @@
                         { label: 'Active CSCs', data: chartSnaps.map(s => Number(s.total_cscs || 0)), type: 'line', borderColor: '#059669', backgroundColor: '#10b981', borderWidth: 2.5, tension: 0.3, yAxisID: 'y1' }
                     ]
                 },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    scales: {
-                        y: { position: 'left', beginAtZero: true, grid: { color: '#e2e8f0' } },
-                        y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } }
-                    }
-                }
+                options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { position: 'left', beginAtZero: true, grid: { color: '#e2e8f0' } }, y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } } } }
             });
 
             const dists = aggregateDistricts(snaps).filter(d => d.name.toLowerCase() !== 'unmapped');
             const top5 = [...dists].sort((a, b) => b.txns - a.txns).slice(0, 5);
             const bot5 = [...dists].sort((a, b) => a.txns - b.txns).slice(0, 5);
-
             const mkRows = (arr, empty) => !arr.length
                 ? `<tr><td colspan="5" class="p-5 text-center text-slate-400 font-semibold">${empty}</td></tr>`
                 : arr.map((d, i) => `<tr><td class="text-center">${renderRankCell(i)}</td><td class="font-bold text-slate-900">${d.name}</td><td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${d.cscs.toLocaleString('en-IN')}</span></td><td class="text-right font-extrabold text-blue-900">${d.txns.toLocaleString('en-IN')}</td><td class="text-right font-bold text-emerald-700">${formatINR(d.revenue)}</td></tr>`).join('');
-
             document.getElementById('ovTop5Body').innerHTML = mkRows(top5, 'No data published for selected period.');
             document.getElementById('ovBot5Body').innerHTML = mkRows(bot5, 'No data published for selected period.');
         }
 
         // ================= TAB 2: DISTRICT PERFORMANCE =================
         function renderDistrictsTab() {
-            const snaps = getFilteredSnapshots();
-            const isDaily = isDateRangeActive();
-            const baseList = isDaily ? cloudDaily : cloudMonthly;
+            const snaps = getFilteredSnapshots(), isDaily = isDateRangeActive(), baseList = isDaily ? cloudDaily : cloudMonthly;
             document.getElementById('distReportSub').innerText = getPeriodSubtitleText(snaps);
             document.getElementById('distGrowthColHdr').innerText = isDaily ? 'Period Growth' : 'MoM Growth';
 
             let prevSnapForMom = null, curSnapForMom = null;
-            if (snaps.length === 1) {
-                curSnapForMom = snaps[0];
-                const idx = baseList.findIndex(m => m.ym === snaps[0].ym);
-                if (idx > 0) prevSnapForMom = baseList[idx - 1];
-            } else if (snaps.length >= 2) {
-                prevSnapForMom = snaps[0];
-                curSnapForMom = snaps[snaps.length - 1];
-            }
+            if (snaps.length === 1) { curSnapForMom = snaps[0]; const idx = baseList.findIndex(m => m.ym === snaps[0].ym); if (idx > 0) prevSnapForMom = baseList[idx - 1]; }
+            else if (snaps.length >= 2) { prevSnapForMom = snaps[0]; curSnapForMom = snaps[snaps.length - 1]; }
 
             const prevMap = new Map(), curMap = new Map();
             if (prevSnapForMom) (prevSnapForMom.districts || []).forEach(d => prevMap.set((d.name || '').toUpperCase(), Number(d.txns || 0)));
@@ -1275,11 +1074,7 @@
             rows = applySortAndLimit(rows, sortMode, limitMode, d => d.txns, d => d.cscs, d => d.revenue, d => d.name);
 
             const tbody = document.getElementById('distTableBody'), tfoot = document.getElementById('distTableFoot'), kpi = document.getElementById('distKpiGrid');
-            if (!rows.length) {
-                kpi.innerHTML = "";
-                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-semibold">No district summary data found for selected period.</td></tr>`;
-                tfoot.innerHTML = ""; return;
-            }
+            if (!rows.length) { kpi.innerHTML = ""; tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-semibold">No district summary data found for selected period.</td></tr>`; tfoot.innerHTML = ""; return; }
 
             const totTxnsAll = rows.reduce((a, b) => a + b.txns, 0);
             let sumCscs = 0, sumTxns = 0, sumAmt = 0, sumRev = 0, degCount = 0;
@@ -1287,29 +1082,19 @@
                 sumCscs += d.cscs; sumTxns += d.txns; sumAmt += d.amount; sumRev += d.revenue;
                 const share = totTxnsAll > 0 ? ((d.txns / totTxnsAll) * 100) : 0;
                 const barW = Math.min(100, Math.max(share > 0 ? 5 : 0, share * 2.2)).toFixed(1);
-
                 let momHtml = `<span class="text-slate-400 text-xs">—</span>`;
                 if (prevSnapForMom && curSnapForMom) {
-                    const pVal = prevMap.get(d.name.toUpperCase()) || 0;
-                    const cVal = curMap.get(d.name.toUpperCase()) || 0;
-                    const diff = cVal - pVal;
+                    const pVal = prevMap.get(d.name.toUpperCase()) || 0, cVal = curMap.get(d.name.toUpperCase()) || 0, diff = cVal - pVal;
                     const pct = pVal > 0 ? ((diff / pVal) * 100).toFixed(1) : (cVal > 0 ? '100.0' : '0.0');
                     if (diff < 0) degCount++;
                     const cls = diff < 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                    const arr = diff < 0 ? '▼' : (diff > 0 ? '▲' : '•');
-                    momHtml = `<span class="inline-block px-2 py-0.5 rounded-md border ${cls} text-xs font-extrabold">${arr} ${diff > 0 ? '+' : ''}${pct}%</span>`;
+                    momHtml = `<span class="inline-block px-2 py-0.5 rounded-md border ${cls} text-xs font-extrabold">${diff < 0 ? '▼' : (diff > 0 ? '▲' : '•')} ${diff > 0 ? '+' : ''}${pct}%</span>`;
                 }
                 return `<tr>
                     <td class="text-center">${renderRankCell(idx)}</td>
-                    <td>
-                        <div class="font-bold text-slate-900 whitespace-nowrap">${d.name}</div>
-                        <div class="text-[11px] font-medium text-slate-400">${share.toFixed(1)}% state share</div>
-                    </td>
+                    <td><div class="font-bold text-slate-900 whitespace-nowrap">${d.name}</div><div class="text-[11px] font-medium text-slate-400">${share.toFixed(1)}% state share</div></td>
                     <td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${d.cscs.toLocaleString('en-IN')}</span></td>
-                    <td class="text-center">
-                        <div class="font-extrabold text-blue-950">${d.txns.toLocaleString('en-IN')}</div>
-                        <div class="corp-bar-track"><div class="corp-bar-fill" style="width:${barW}%"></div></div>
-                    </td>
+                    <td class="text-center"><div class="font-extrabold text-blue-950">${d.txns.toLocaleString('en-IN')}</div><div class="corp-bar-track"><div class="corp-bar-fill" style="width:${barW}%"></div></div></td>
                     <td class="text-center">${momHtml}</td>
                     <td class="text-right font-semibold text-slate-700">${formatINR(d.amount)}</td>
                     <td class="text-right"><span class="corp-rev-chip">${formatINR(d.revenue)}</span></td>
@@ -1322,21 +1107,18 @@
                 <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-0.5">${formatINR(sumRev)}</div></div>
                 <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Degrowth Districts</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${prevSnapForMom ? degCount : '—'}</div></div>
             `;
-
             tfoot.innerHTML = `<tr><td></td><td class="font-extrabold">GRAND TOTAL (${rows.length})</td><td class="text-center font-extrabold text-emerald-300">${sumCscs.toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td class="text-center"></td><td class="text-right font-extrabold">${formatINR(sumAmt)}</td><td class="text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td></tr>`;
         }
 
-        // ================= TAB 3: SERVICE SUMMARY (WITH SERVICE-WISE DROPDOWN & DISTRICT DRILLDOWN) =================
+        // ================= TAB 3: SERVICE SUMMARY =================
         function renderServicesTab() {
             const snaps = getFilteredSnapshots();
             document.getElementById('srvReportSub').innerText = getPeriodSubtitleText(snaps);
             const q = (document.getElementById('srvSearchInput')?.value || '').toLowerCase().trim();
             const sortMode = document.getElementById('srvSortSelect')?.value || 'txns_desc';
-
             const allServices = aggregateServices(snaps);
 
-            const srvSel = document.getElementById('srvFilterSelect');
-            const prevSrv = srvSel.value || 'ALL';
+            const srvSel = document.getElementById('srvFilterSelect'), prevSrv = srvSel.value || 'ALL';
             const sortedSrvNames = [...allServices].sort((a, b) => b.txns - a.txns).map(s => s.name);
             srvSel.innerHTML = '<option value="ALL">All Services (' + sortedSrvNames.length + ')</option>';
             sortedSrvNames.forEach(name => srvSel.add(new Option(name, name)));
@@ -1350,11 +1132,8 @@
 
             const tbody = document.getElementById('srvTableBody'), tfoot = document.getElementById('srvTableFoot'), kpi = document.getElementById('srvKpiGrid');
             if (!rows.length) {
-                kpi.innerHTML = "";
-                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500 font-semibold">No service summary data found for selected period.</td></tr>`;
-                tfoot.innerHTML = "";
-                document.getElementById('srvDistrictDrilldownBox').classList.add('hidden');
-                return;
+                kpi.innerHTML = ""; tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500 font-semibold">No service summary data found for selected period.</td></tr>`; tfoot.innerHTML = "";
+                document.getElementById('srvDistrictDrilldownBox').classList.add('hidden'); return;
             }
 
             const totalTxnsAll = allServices.reduce((a, b) => a + b.txns, 0);
@@ -1369,17 +1148,9 @@
                 const barW = Math.min(100, Math.max(share > 0 ? 4 : 0, share)).toFixed(1);
                 return `<tr>
                     <td class="text-center">${renderRankCell(idx)}</td>
-                    <td>
-                        <div class="font-bold text-slate-900 tracking-tight">${s.name}</div>
-                        <div class="text-[11px] font-medium text-slate-400">${share.toFixed(1)}% of total volume</div>
-                    </td>
-                    <td class="text-center">
-                        <span class="corp-csc-pill"><span class="corp-csc-dot"></span>${s.cscs.toLocaleString('en-IN')}</span>
-                    </td>
-                    <td class="text-center">
-                        <div class="font-extrabold text-blue-950">${s.txns.toLocaleString('en-IN')}</div>
-                        <div class="corp-bar-track"><div class="corp-bar-fill" style="width:${barW}%"></div></div>
-                    </td>
+                    <td><div class="font-bold text-slate-900 tracking-tight">${s.name}</div><div class="text-[11px] font-medium text-slate-400">${share.toFixed(1)}% of total volume</div></td>
+                    <td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${s.cscs.toLocaleString('en-IN')}</span></td>
+                    <td class="text-center"><div class="font-extrabold text-blue-950">${s.txns.toLocaleString('en-IN')}</div><div class="corp-bar-track"><div class="corp-bar-fill" style="width:${barW}%"></div></div></td>
                     <td class="text-right font-semibold text-slate-700">${formatINR(s.amount)}</td>
                     <td class="text-right"><span class="corp-rev-chip">${formatINR(s.revenue)}</span></td>
                 </tr>`;
@@ -1392,39 +1163,22 @@
                 <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-0.5">${formatINR(sumRev)}</div></div>
             `;
 
-            tfoot.innerHTML = `<tr>
-                <td></td>
-                <td class="font-extrabold tracking-wide">TOTAL (${rows.length} Service${rows.length > 1 ? 's' : ''})</td>
-                <td class="text-center">
-                    <div class="font-extrabold text-emerald-300">${displayTotalCscs.toLocaleString('en-IN')}</div>
-                    <div class="text-[10px] font-semibold text-slate-400 uppercase">${(q || selService !== 'ALL') ? 'Active CSCs' : 'Unique CSCs'}</div>
-                </td>
-                <td class="text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td>
-                <td class="text-right font-extrabold">${formatINR(sumAmt)}</td>
-                <td class="text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td>
-            </tr>`;
+            tfoot.innerHTML = `<tr><td></td><td class="font-extrabold tracking-wide">TOTAL (${rows.length} Service${rows.length > 1 ? 's' : ''})</td><td class="text-center"><div class="font-extrabold text-emerald-300">${displayTotalCscs.toLocaleString('en-IN')}</div><div class="text-[10px] font-semibold text-slate-400 uppercase">${(q || selService !== 'ALL') ? 'Active CSCs' : 'Unique CSCs'}</div></td><td class="text-center font-extrabold text-cyan-300">${sumTxns.toLocaleString('en-IN')}</td><td class="text-right font-extrabold">${formatINR(sumAmt)}</td><td class="text-right font-extrabold text-emerald-300">${formatINR(sumRev)}</td></tr>`;
 
-            const drillBox = document.getElementById('srvDistrictDrilldownBox');
-            const drillContent = document.getElementById('srvDrilldownContent');
-            if (selService === 'ALL') {
-                drillBox.classList.add('hidden');
-                drillContent.innerHTML = '';
-                return;
-            }
+            const drillBox = document.getElementById('srvDistrictDrilldownBox'), drillContent = document.getElementById('srvDrilldownContent');
+            if (selService === 'ALL') { drillBox.classList.add('hidden'); drillContent.innerHTML = ''; return; }
 
             drillBox.classList.remove('hidden');
             document.getElementById('srvDrilldownTitle').innerText = `District-Wise Breakdown: ${selService}`;
             document.getElementById('srvDrilldownSub').innerText = getPeriodSubtitleText(snaps);
 
-            const targetUp = selService.toUpperCase();
-            const dMap = new Map();
+            const targetUp = selService.toUpperCase(), dMap = new Map();
             snaps.forEach(s => {
                 if (Array.isArray(s.service_districts) && s.service_districts.length) {
                     s.service_districts.forEach(item => {
                         let sName = '', dName = 'Unmapped', c = 0, t = 0, a = 0, r = 0;
                         if (Array.isArray(item)) {
-                            sName = s.services?.[item[0]]?.name || '';
-                            dName = s.districts?.[item[1]]?.name || 'Unmapped';
+                            sName = s.services?.[item[0]]?.name || ''; dName = s.districts?.[item[1]]?.name || 'Unmapped';
                             c = Number(item[2] || 0); t = Number(item[3] || 0); a = Number(item[4] || 0); r = Number(item[5] || 0);
                         } else {
                             sName = item.s || ''; dName = item.d || 'Unmapped';
@@ -1434,27 +1188,21 @@
                         const dk = dName.toUpperCase();
                         if (!dMap.has(dk)) dMap.set(dk, { name: dName, maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
                         const o = dMap.get(dk);
-                        o.maxCscs = Math.max(o.maxCscs, c);
-                        o.txns += t; o.amount += a; o.revenue += r;
+                        o.maxCscs = Math.max(o.maxCscs, c); o.txns += t; o.amount += a; o.revenue += r;
                     });
                 } else if (targetUp === 'ELECTRICITY BILL PAYMENT' && Array.isArray(s.elec_districts)) {
                     s.elec_districts.forEach(ed => {
                         const dn = ed.name || 'Unmapped', dk = dn.toUpperCase();
                         if (!dMap.has(dk)) dMap.set(dk, { name: dn, maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
                         const o = dMap.get(dk);
-                        o.maxCscs = Math.max(o.maxCscs, Number(ed.cscs || 0));
-                        o.txns += Number(ed.txns || 0);
+                        o.maxCscs = Math.max(o.maxCscs, Number(ed.cscs || 0)); o.txns += Number(ed.txns || 0);
                     });
                 }
             });
 
             const distRows = Array.from(dMap.values()).sort((a, b) => b.txns - a.txns);
             document.getElementById('srvDrilldownBadge').innerText = `${distRows.length} Districts`;
-
-            if (!distRows.length) {
-                drillContent.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">Ee service yokka district-wise split kosam Daily/Monthly MIS file ni Admin Upload tab lo upload cheyandi.</div>`;
-                return;
-            }
+            if (!distRows.length) { drillContent.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">Ee service yokka district-wise split kosam Daily/Monthly MIS file ni Admin Upload tab lo upload cheyandi.</div>`; return; }
 
             const dTotTxns = distRows.reduce((a, b) => a + b.txns, 0);
             let dSumC = 0, dSumT = 0, dSumA = 0, dSumR = 0;
@@ -1462,81 +1210,48 @@
                 dSumC += d.maxCscs; dSumT += d.txns; dSumA += d.amount; dSumR += d.revenue;
                 const sh = dTotTxns > 0 ? ((d.txns / dTotTxns) * 100) : 0;
                 const bw = Math.min(100, Math.max(sh > 0 ? 5 : 0, sh * 2.2)).toFixed(1);
-                return `<tr>
-                    <td class="text-center">${renderRankCell(idx)}</td>
-                    <td><div class="font-bold text-slate-900">${d.name}</div><div class="text-[11px] text-slate-400">${sh.toFixed(1)}% of service</div></td>
-                    <td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${d.maxCscs.toLocaleString('en-IN')}</span></td>
-                    <td class="text-center"><div class="font-extrabold text-blue-950">${d.txns.toLocaleString('en-IN')}</div><div class="corp-bar-track"><div class="corp-bar-fill" style="width:${bw}%"></div></div></td>
-                    <td class="text-right font-semibold text-slate-700">${formatINR(d.amount)}</td>
-                    <td class="text-right"><span class="corp-rev-chip">${formatINR(d.revenue)}</span></td>
-                </tr>`;
+                return `<tr><td class="text-center">${renderRankCell(idx)}</td><td><div class="font-bold text-slate-900">${d.name}</div><div class="text-[11px] text-slate-400">${sh.toFixed(1)}% of service</div></td><td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${d.maxCscs.toLocaleString('en-IN')}</span></td><td class="text-center"><div class="font-extrabold text-blue-950">${d.txns.toLocaleString('en-IN')}</div><div class="corp-bar-track"><div class="corp-bar-fill" style="width:${bw}%"></div></div></td><td class="text-right font-semibold text-slate-700">${formatINR(d.amount)}</td><td class="text-right"><span class="corp-rev-chip">${formatINR(d.revenue)}</span></td></tr>`;
             }).join('');
-
-            drillContent.innerHTML = `
-                <div class="table-shell">
-                    <table class="modern-table text-left text-[13px]">
-                        <thead><tr><th class="text-center w-14">S.No</th><th>District Name</th><th class="text-center">Active CSCs</th><th class="text-center">Transactions</th><th class="text-right">Amount (₹)</th><th class="text-right">Revenue (₹)</th></tr></thead>
-                        <tbody>${dBody}</tbody>
-                        <tfoot><tr><td></td><td class="font-extrabold">TOTAL (${distRows.length} Districts)</td><td class="text-center font-extrabold text-emerald-300">${dSumC.toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${dSumT.toLocaleString('en-IN')}</td><td class="text-right font-extrabold">${formatINR(dSumA)}</td><td class="text-right font-extrabold text-emerald-300">${formatINR(dSumR)}</td></tr></tfoot>
-                    </table>
-                </div>
-            `;
+            drillContent.innerHTML = `<div class="table-shell"><table class="modern-table text-left text-[13px]"><thead><tr><th class="text-center w-14">S.No</th><th>District Name</th><th class="text-center">Active CSCs</th><th class="text-center">Transactions</th><th class="text-right">Amount (₹)</th><th class="text-right">Revenue (₹)</th></tr></thead><tbody>${dBody}</tbody><tfoot><tr><td></td><td class="font-extrabold">TOTAL (${distRows.length} Districts)</td><td class="text-center font-extrabold text-emerald-300">${dSumC.toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${dSumT.toLocaleString('en-IN')}</td><td class="text-right font-extrabold">${formatINR(dSumA)}</td><td class="text-right font-extrabold text-emerald-300">${formatINR(dSumR)}</td></tr></tfoot></table></div>`;
         }
 
         // ================= TAB 4: YTD VS CURRENT MONTH ACTIVE =================
         function renderYtdTab() {
             const tbody = document.getElementById('ytdTableBody'), tfoot = document.getElementById('ytdTableFoot'), kpi = document.getElementById('ytdKpiGrid');
             if (!cloudYtd || !cloudYtd.rows || !cloudYtd.rows.length) {
-                document.getElementById('ytdSub').innerText = "Not published yet";
-                kpi.innerHTML = "";
+                document.getElementById('ytdSub').innerText = "Not published yet"; kpi.innerHTML = "";
                 tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-semibold">YTD vs Current Month Active report inka publish cheyaledu.</td></tr>`;
                 tfoot.innerHTML = ""; return;
             }
             document.getElementById('ytdTitle').innerText = cloudYtd.title || 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT';
             document.getElementById('ytdSub').innerText = cloudYtd.subtitle || '';
             const t = cloudYtd.totals || {};
-
             kpi.innerHTML = `
                 <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Overall YTD CSCs</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${Number(t.ytd || 0).toLocaleString('en-IN')}</div></div>
                 <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Current Month Active</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${Number(t.cur || 0).toLocaleString('en-IN')}</div></div>
                 <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Yesterday Activated</span><div class="text-xl font-extrabold text-cyan-700 mt-0.5">${Number(t.yest || 0).toLocaleString('en-IN')}</div></div>
                 <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Pendency (${t.pct || '0.0'}%)</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${Number(t.pend || 0).toLocaleString('en-IN')}</div></div>
             `;
-
             tbody.innerHTML = cloudYtd.rows.map((r, idx) => {
                 const isZero = Number(r.ydCnt || 0) === 0;
-                return `<tr class="${isZero ? 'zero-row' : ''}">
-                    <td class="text-center font-bold text-slate-600">${idx + 1}</td>
-                    <td class="font-bold text-slate-900">${r.distName}</td>
-                    <td class="text-center font-bold text-slate-800">${Number(r.yCnt || 0).toLocaleString('en-IN')}</td>
-                    <td class="text-center font-bold text-emerald-700">${Number(r.cCnt || 0).toLocaleString('en-IN')}</td>
-                    <td class="text-center ${isZero ? 'font-bold text-rose-600 bg-rose-100/70' : 'font-bold text-blue-800'}">${Number(r.ydCnt || 0).toLocaleString('en-IN')}</td>
-                    <td class="text-center font-bold text-rose-600">${Number(r.pend || 0).toLocaleString('en-IN')}</td>
-                    <td class="text-center font-bold text-slate-800">${r.pct}%</td>
-                </tr>`;
+                return `<tr class="${isZero ? 'zero-row' : ''}"><td class="text-center font-bold text-slate-600">${idx + 1}</td><td class="font-bold text-slate-900">${r.distName}</td><td class="text-center font-bold text-slate-800">${Number(r.yCnt || 0).toLocaleString('en-IN')}</td><td class="text-center font-bold text-emerald-700">${Number(r.cCnt || 0).toLocaleString('en-IN')}</td><td class="text-center ${isZero ? 'font-bold text-rose-600 bg-rose-100/70' : 'font-bold text-blue-800'}">${Number(r.ydCnt || 0).toLocaleString('en-IN')}</td><td class="text-center font-bold text-rose-600">${Number(r.pend || 0).toLocaleString('en-IN')}</td><td class="text-center font-bold text-slate-800">${r.pct}%</td></tr>`;
             }).join('');
-
             tfoot.innerHTML = `<tr><td></td><td class="font-extrabold">TOTAL</td><td class="text-center font-extrabold">${Number(t.ytd || 0).toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-emerald-300">${Number(t.cur || 0).toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-cyan-300">${Number(t.yest || 0).toLocaleString('en-IN')}</td><td class="text-center font-extrabold text-rose-300">${Number(t.pend || 0).toLocaleString('en-IN')}</td><td class="text-center font-extrabold">${t.pct || '0.0'}%</td></tr>`;
         }
 
         // ================= TAB 5: ELECTRICITY SUMMARY =================
         function renderElectricityTab() {
-            const snaps = getFilteredSnapshots();
-            const isDaily = isDateRangeActive();
+            const snaps = getFilteredSnapshots(), isDaily = isDateRangeActive();
             document.getElementById('elecSub').innerText = getPeriodSubtitleText(snaps);
 
-            const mode = document.getElementById('elecSubMode').value;
-            const metricSel = document.getElementById('elecMetricMode'), metricMode = metricSel.value;
+            const mode = document.getElementById('elecSubMode').value, metricSel = document.getElementById('elecMetricMode'), metricMode = metricSel.value;
             metricSel.classList.toggle('hidden', mode !== 'abstract');
 
             const distSel = document.getElementById('elecDistrictFilter'), prevDist = distSel.value || 'ALL';
-            const sortMode = document.getElementById('elecSortSelect').value;
-            const limitMode = document.getElementById('elecLimitSelect').value;
+            const sortMode = document.getElementById('elecSortSelect').value, limitMode = document.getElementById('elecLimitSelect').value;
             const q = (document.getElementById('elecSearchInput').value || '').toLowerCase().trim();
 
-            const months = snaps.map(s => s.ym);
-            const distMap = new Map(), vleMap = new Map(), allDistNames = new Set();
-
+            const months = snaps.map(s => s.ym), distMap = new Map(), vleMap = new Map(), allDistNames = new Set();
             snaps.forEach(s => {
                 (s.elec_districts || []).forEach(ed => {
                     const dn = ed.name || 'Unmapped'; allDistNames.add(dn);
@@ -1574,17 +1289,11 @@
                 return { ym: s.ym, label: formatYmLabel(s.ym), cscs: cSum, total: tSum, avg: cSum > 0 ? tSum / cSum : 0, topDist: topD, topDistVal: topV };
             });
 
-            elecExportCache = {
-                months,
-                monthSummary,
-                dists: Array.from(distMap.values()),
-                vles: Array.from(vleMap.values())
-            };
+            elecExportCache = { months, monthSummary, dists: Array.from(distMap.values()), vles: Array.from(vleMap.values()) };
 
             const head = document.getElementById('elecTableHead'), body = document.getElementById('elecTableBody'), foot = document.getElementById('elecTableFoot'), kpi = document.getElementById('elecKpiGrid');
             if (!months.length || !distMap.size) {
-                kpi.innerHTML = "";
-                head.innerHTML = `<tr class="table-header"><th class="py-3 px-3 text-center">Electricity Bill Payment Summary</th></tr>`;
+                kpi.innerHTML = ""; head.innerHTML = `<tr class="table-header"><th class="py-3 px-3 text-center">Electricity Bill Payment Summary</th></tr>`;
                 body.innerHTML = `<tr><td class="p-8 text-center text-slate-500 font-semibold">No Electricity Bill Payment data found for the selected period.</td></tr>`;
                 foot.innerHTML = ""; return;
             }
@@ -1592,16 +1301,13 @@
             if (mode === 'monthSummary') {
                 let mRows = monthSummary.filter(m => !q || m.label.toLowerCase().includes(q) || m.topDist.toLowerCase().includes(q));
                 mRows = applySortAndLimit(mRows, sortMode, limitMode, m => m.total, m => m.cscs, m => m.total, m => m.ym);
-
                 head.innerHTML = `<tr><th class="text-center w-14">Sno</th><th>${isDaily ? 'Date' : 'Month'}</th><th class="text-center">Active CSCs</th><th class="text-center">Total Transactions</th><th class="text-center">Avg Txns / CSC</th><th>Top District</th></tr>`;
                 let sumTxns = 0, peakCsc = 0;
                 body.innerHTML = mRows.map((m, idx) => {
                     sumTxns += m.total; peakCsc = Math.max(peakCsc, m.cscs);
                     return `<tr><td class="text-center">${renderRankCell(idx)}</td><td class="font-bold text-slate-900">${m.label}</td><td class="text-center"><span class="corp-csc-pill"><span class="corp-csc-dot"></span>${m.cscs.toLocaleString('en-IN')}</span></td><td class="text-center font-extrabold text-blue-900">${m.total.toLocaleString('en-IN')}</td><td class="text-center font-semibold text-slate-600">${m.avg.toFixed(1)}</td><td class="font-semibold text-slate-700">${m.topDist} <span class="text-xs text-slate-400">(${m.topDistVal.toLocaleString('en-IN')})</span></td></tr>`;
                 }).join('');
-
-                const bestT = [...mRows].sort((a, b) => b.total - a.total)[0];
-                const bestC = [...mRows].sort((a, b) => b.cscs - a.cscs)[0];
+                const bestT = [...mRows].sort((a, b) => b.total - a.total)[0], bestC = [...mRows].sort((a, b) => b.cscs - a.cscs)[0];
                 kpi.innerHTML = `
                     <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase text-slate-500 block">Peak Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${peakCsc.toLocaleString('en-IN')}</div></div>
                     <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sumTxns.toLocaleString('en-IN')}</div></div>
@@ -1672,7 +1378,7 @@
             }
         }
 
-        // ================= TAB 6: ADMIN EXCEL PARSER & CLOUD PUBLISHER (STAGED DAILY + MONTHLY) =================
+        // ================= TAB 6: ADMIN EXCEL PARSER & CLOUD PUBLISHER =================
         function getHeaderRowFromSheet(r) {
             if (!r || !r.length) return { idx: -1, row: [] };
             for (let i = 0; i < Math.min(50, r.length); i++) {
@@ -1694,10 +1400,7 @@
             const appendSheet = (rows) => {
                 if (!rows || rows.length < 2) return;
                 if (!combined.length) combined = rows;
-                else {
-                    const h = getHeaderRowFromSheet(rows);
-                    combined = combined.concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1));
-                }
+                else { const h = getHeaderRowFromSheet(rows); combined = combined.concat(rows.slice(h.idx >= 0 ? h.idx + 1 : 1)); }
             };
             if (fn.endsWith('.zip') || file.type.includes('zip')) {
                 const zip = await JSZip.loadAsync(file);
@@ -1723,26 +1426,19 @@
                     for (const p in zip.files) {
                         if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
                             const wb = XLSX.read(await zip.files[p].async("arraybuffer"), { type: 'array' });
-                            wb.SheetNames.forEach(sn => {
-                                const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" });
-                                if (rows && rows.length >= 2) sources.push({ name: p, sheet: sn, rows });
-                            });
+                            wb.SheetNames.forEach(sn => { const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" }); if (rows && rows.length >= 2) sources.push({ name: p, sheet: sn, rows }); });
                         }
                     }
                 } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
                     const wb = XLSX.read(await readFileAsArrayBuffer(f), { type: 'array' });
-                    wb.SheetNames.forEach(sn => {
-                        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" });
-                        if (rows && rows.length >= 2) sources.push({ name: f.name, sheet: sn, rows });
-                    });
+                    wb.SheetNames.forEach(sn => { const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" }); if (rows && rows.length >= 2) sources.push({ name: f.name, sheet: sn, rows }); });
                 }
             }
             return sources;
         }
 
         function renderAdminStatusLists() {
-            const mCount = Object.keys(districtMasterMap).length;
-            const dCount = new Set(Object.values(districtMasterMap)).size;
+            const mCount = Object.keys(districtMasterMap).length, dCount = new Set(Object.values(districtMasterMap)).size;
             const ms = document.getElementById('admMasterStatus');
             if (ms) ms.innerText = mCount ? `${dCount} Districts • ${mCount.toLocaleString('en-IN')} IDs` : '0 IDs';
 
@@ -1751,151 +1447,56 @@
 
             const dailyListEl = document.getElementById('admPublishedDailyList');
             if (dailyListEl) {
-                if (!cloudDaily.length) {
-                    dailyListEl.innerHTML = `<div class="p-4 text-center text-slate-400">No daily MIS reports published yet.</div>`;
-                } else {
-                    dailyListEl.innerHTML = [...cloudDaily].reverse().map(d => `
-                        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
-                            <div>
-                                <div class="font-bold text-slate-900">${formatYmLabel(d.ym)} <span class="text-[10px] text-cyan-800 bg-cyan-50 border border-cyan-200 px-1.5 py-0.5 rounded font-bold ml-1">${d.ym}</span></div>
-                                <div class="text-[10px] text-slate-500 mt-0.5">CSCs: ${Number(d.total_cscs || 0).toLocaleString('en-IN')} • Txns: ${Number(d.total_txns || 0).toLocaleString('en-IN')} • Rev: ${formatINR(d.total_revenue)}</div>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <button onclick="applyUploadedDateRange('${d.ym}', '${d.ym}')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold">View</button>
-                                <button onclick="adminDeleteSnapshot('${d.ym}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button>
-                            </div>
-                        </div>
-                    `).join('');
-                }
+                dailyListEl.innerHTML = !cloudDaily.length
+                    ? `<div class="p-4 text-center text-slate-400">No daily MIS reports published yet.</div>`
+                    : [...cloudDaily].reverse().map(d => `<div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50"><div><div class="font-bold text-slate-900">${formatYmLabel(d.ym)} <span class="text-[10px] text-cyan-800 bg-cyan-50 border border-cyan-200 px-1.5 py-0.5 rounded font-bold ml-1">${d.ym}</span></div><div class="text-[10px] text-slate-500 mt-0.5">CSCs: ${Number(d.total_cscs || 0).toLocaleString('en-IN')} • Txns: ${Number(d.total_txns || 0).toLocaleString('en-IN')} • Rev: ${formatINR(d.total_revenue)}</div></div><div class="flex items-center gap-1.5"><button onclick="applyUploadedDateRange('${d.ym}', '${d.ym}')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold">View</button><button onclick="adminDeleteSnapshot('${d.ym}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button></div></div>`).join('');
             }
 
             const listEl = document.getElementById('admPublishedMonthsList');
             if (listEl) {
-                if (!cloudMonthly.length) {
-                    listEl.innerHTML = `<div class="p-4 text-center text-slate-400">No months published to Google Cloud yet.</div>`;
-                } else {
-                    listEl.innerHTML = [...cloudMonthly].reverse().map(m => `
-                        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
-                            <div>
-                                <div class="font-bold text-slate-900">${formatYmLabel(m.ym)} <span class="text-[10px] text-blue-700 font-bold ml-1">(FY ${m.fy || getFyFromYm(m.ym)})</span></div>
-                                <div class="text-[10px] text-slate-500">CSCs: ${Number(m.total_cscs || 0).toLocaleString('en-IN')} • Txns: ${Number(m.total_txns || 0).toLocaleString('en-IN')} • Rev: ${formatINR(m.total_revenue)}</div>
-                            </div>
-                            <button onclick="adminDeleteSnapshot('${m.ym}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button>
-                        </div>
-                    `).join('');
-                }
+                listEl.innerHTML = !cloudMonthly.length
+                    ? `<div class="p-4 text-center text-slate-400">No months published to Google Cloud yet.</div>`
+                    : [...cloudMonthly].reverse().map(m => `<div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50"><div><div class="font-bold text-slate-900">${formatYmLabel(m.ym)} <span class="text-[10px] text-blue-700 font-bold ml-1">(FY ${m.fy || getFyFromYm(m.ym)})</span></div><div class="text-[10px] text-slate-500">CSCs: ${Number(m.total_cscs || 0).toLocaleString('en-IN')} • Txns: ${Number(m.total_txns || 0).toLocaleString('en-IN')} • Rev: ${formatINR(m.total_revenue)}</div></div><button onclick="adminDeleteSnapshot('${m.ym}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Delete</button></div>`).join('');
             }
         }
 
         function createEmptyBucket(periodKey, isDaily) {
-            return {
-                ym: periodKey,
-                fy: getFyFromYm(periodKey),
-                granularity: isDaily ? 'daily' : 'monthly',
-                overallCscs: new Set(),
-                distMap: new Map(),
-                srvMap: new Map(),
-                srvDistMap: new Map(),
-                elecDistMap: new Map(),
-                elecVleMap: new Map(),
-                totTxns: 0,
-                totAmtP: 0,
-                totRevP: 0
-            };
+            return { ym: periodKey, fy: getFyFromYm(periodKey), granularity: isDaily ? 'daily' : 'monthly', overallCscs: new Set(), distMap: new Map(), srvMap: new Map(), srvDistMap: new Map(), elecDistMap: new Map(), elecVleMap: new Map(), totTxns: 0, totAmtP: 0, totRevP: 0 };
         }
 
         function mergeBucketIntoTarget(target, src) {
             src.overallCscs.forEach(id => target.overallCscs.add(id));
-            target.totTxns += src.totTxns;
-            target.totAmtP += src.totAmtP;
-            target.totRevP += src.totRevP;
-
-            src.distMap.forEach((d, dk) => {
-                if (!target.distMap.has(dk)) target.distMap.set(dk, { name: d.name, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
-                const o = target.distMap.get(dk);
-                d.cscSet.forEach(id => o.cscSet.add(id));
-                o.txns += d.txns; o.amtP += d.amtP; o.revP += d.revP;
-            });
-
-            src.srvMap.forEach((s, sk) => {
-                if (!target.srvMap.has(sk)) target.srvMap.set(sk, { name: s.name, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
-                const o = target.srvMap.get(sk);
-                s.cscSet.forEach(id => o.cscSet.add(id));
-                o.txns += s.txns; o.amtP += s.amtP; o.revP += s.revP;
-            });
-
-            src.srvDistMap.forEach((sd, sdk) => {
-                if (!target.srvDistMap.has(sdk)) target.srvDistMap.set(sdk, { s: sd.s, d: sd.d, cscSet: new Set(), t: 0, amtP: 0, revP: 0 });
-                const o = target.srvDistMap.get(sdk);
-                sd.cscSet.forEach(id => o.cscSet.add(id));
-                o.t += sd.t; o.amtP += sd.amtP; o.revP += sd.revP;
-            });
-
-            src.elecDistMap.forEach((ed, dk) => {
-                if (!target.elecDistMap.has(dk)) target.elecDistMap.set(dk, { name: ed.name, cscSet: new Set(), txns: 0 });
-                const o = target.elecDistMap.get(dk);
-                ed.cscSet.forEach(id => o.cscSet.add(id));
-                o.txns += ed.txns;
-            });
-
-            src.elecVleMap.forEach((ev, vk) => {
-                if (!target.elecVleMap.has(vk)) target.elecVleMap.set(vk, { cscId: ev.cscId, name: ev.name, dist: ev.dist, txns: 0 });
-                const o = target.elecVleMap.get(vk);
-                if (o.name === '—' && ev.name !== '—') o.name = ev.name;
-                o.txns += ev.txns;
-            });
+            target.totTxns += src.totTxns; target.totAmtP += src.totAmtP; target.totRevP += src.totRevP;
+            src.distMap.forEach((d, dk) => { if (!target.distMap.has(dk)) target.distMap.set(dk, { name: d.name, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 }); const o = target.distMap.get(dk); d.cscSet.forEach(id => o.cscSet.add(id)); o.txns += d.txns; o.amtP += d.amtP; o.revP += d.revP; });
+            src.srvMap.forEach((s, sk) => { if (!target.srvMap.has(sk)) target.srvMap.set(sk, { name: s.name, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 }); const o = target.srvMap.get(sk); s.cscSet.forEach(id => o.cscSet.add(id)); o.txns += s.txns; o.amtP += s.amtP; o.revP += s.revP; });
+            src.srvDistMap.forEach((sd, sdk) => { if (!target.srvDistMap.has(sdk)) target.srvDistMap.set(sdk, { s: sd.s, d: sd.d, cscSet: new Set(), t: 0, amtP: 0, revP: 0 }); const o = target.srvDistMap.get(sdk); sd.cscSet.forEach(id => o.cscSet.add(id)); o.t += sd.t; o.amtP += sd.amtP; o.revP += sd.revP; });
+            src.elecDistMap.forEach((ed, dk) => { if (!target.elecDistMap.has(dk)) target.elecDistMap.set(dk, { name: ed.name, cscSet: new Set(), txns: 0 }); const o = target.elecDistMap.get(dk); ed.cscSet.forEach(id => o.cscSet.add(id)); o.txns += ed.txns; });
+            src.elecVleMap.forEach((ev, vk) => { if (!target.elecVleMap.has(vk)) target.elecVleMap.set(vk, { cscId: ev.cscId, name: ev.name, dist: ev.dist, txns: 0 }); const o = target.elecVleMap.get(vk); if (o.name === '—' && ev.name !== '—') o.name = ev.name; o.txns += ev.txns; });
         }
 
         function finalizeBucketToSnapshot(b) {
-            const districts = Array.from(b.distMap.values()).map(d => ({
-                name: d.name,
-                cscs: d.cscSet.size,
-                txns: d.txns,
-                amount: Number((d.amtP / 100).toFixed(2)),
-                revenue: Number((d.revP / 100).toFixed(2))
-            }));
-            const services = Array.from(b.srvMap.values()).map(s => ({
-                name: s.name,
-                cscs: s.cscSet.size,
-                txns: s.txns,
-                amount: Number((s.amtP / 100).toFixed(2)),
-                revenue: Number((s.revP / 100).toFixed(2))
-            }));
-
-            const distIdxMap = new Map();
+            const districts = Array.from(b.distMap.values()).map(d => ({ name: d.name, cscs: d.cscSet.size, txns: d.txns, amount: Number((d.amtP / 100).toFixed(2)), revenue: Number((d.revP / 100).toFixed(2)) }));
+            const services = Array.from(b.srvMap.values()).map(s => ({ name: s.name, cscs: s.cscSet.size, txns: s.txns, amount: Number((s.amtP / 100).toFixed(2)), revenue: Number((s.revP / 100).toFixed(2)) }));
+            const distIdxMap = new Map(), srvIdxMap = new Map();
             districts.forEach((d, idx) => distIdxMap.set(d.name.toUpperCase(), idx));
-            const srvIdxMap = new Map();
             services.forEach((s, idx) => srvIdxMap.set(s.name.toUpperCase(), idx));
-
             const service_districts = [];
             b.srvDistMap.forEach(sd => {
-                const si = srvIdxMap.get(sd.s.toUpperCase());
-                const di = distIdxMap.get(sd.d.toUpperCase());
-                if (si !== undefined && di !== undefined) {
-                    service_districts.push([si, di, sd.cscSet.size, sd.t, Number((sd.amtP / 100).toFixed(2)), Number((sd.revP / 100).toFixed(2))]);
-                }
+                const si = srvIdxMap.get(sd.s.toUpperCase()), di = distIdxMap.get(sd.d.toUpperCase());
+                if (si !== undefined && di !== undefined) service_districts.push([si, di, sd.cscSet.size, sd.t, Number((sd.amtP / 100).toFixed(2)), Number((sd.revP / 100).toFixed(2))]);
             });
-
             return {
-                ym: b.ym,
-                fy: b.fy,
-                granularity: b.granularity,
-                total_cscs: b.overallCscs.size,
-                total_txns: b.totTxns,
-                total_amount: Number((b.totAmtP / 100).toFixed(2)),
-                total_revenue: Number((b.totRevP / 100).toFixed(2)),
-                districts,
-                services,
-                service_districts,
+                ym: b.ym, fy: b.fy, granularity: b.granularity,
+                total_cscs: b.overallCscs.size, total_txns: b.totTxns,
+                total_amount: Number((b.totAmtP / 100).toFixed(2)), total_revenue: Number((b.totRevP / 100).toFixed(2)),
+                districts, services, service_districts,
                 elec_districts: Array.from(b.elecDistMap.values()).map(e => ({ name: e.name, cscs: e.cscSet.size, txns: e.txns })),
                 elec_top_vles: Array.from(b.elecVleMap.values()).sort((a, b) => b.txns - a.txns).slice(0, 150)
             };
         }
 
         function parseSourceIntoDateBuckets(src, fallbackKey, isDaily) {
-            const rows = src.rows;
-            const hi = getHeaderRowFromSheet(rows);
-            const out = new Map();
+            const rows = src.rows, hi = getHeaderRowFromSheet(rows), out = new Map();
             if (hi.idx < 0) return out;
 
             const hasMaster = Object.keys(districtMasterMap).length > 0;
@@ -1930,14 +1531,10 @@
                 if (txns <= 0 && amtP <= 0 && revP <= 0) continue;
 
                 let key = fallbackKey;
-                if (isDaily) {
-                    const rowDate = dateIdx >= 0 ? parseAnyDateToYmd(r[dateIdx]) : '';
-                    key = rowDate || fileLevelDate || fallbackKey;
-                }
+                if (isDaily) { const rowDate = dateIdx >= 0 ? parseAnyDateToYmd(r[dateIdx]) : ''; key = rowDate || fileLevelDate || fallbackKey; }
 
                 if (!out.has(key)) out.set(key, createEmptyBucket(key, isDaily));
                 const b = out.get(key);
-
                 if (cid) b.overallCscs.add(cid);
                 b.totTxns += txns; b.totAmtP += amtP; b.totRevP += revP;
 
@@ -1947,8 +1544,7 @@
                 if (cid) dObj.cscSet.add(cid);
                 dObj.txns += txns; dObj.amtP += amtP; dObj.revP += revP;
 
-                const srvName = srv || 'Other';
-                const sk = srvName.toUpperCase();
+                const srvName = srv || 'Other', sk = srvName.toUpperCase();
                 if (!b.srvMap.has(sk)) b.srvMap.set(sk, { name: srvName, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
                 const sObj = b.srvMap.get(sk);
                 if (cid) sObj.cscSet.add(cid);
@@ -1965,7 +1561,6 @@
                     const ed = b.elecDistMap.get(dk);
                     if (cid) ed.cscSet.add(cid);
                     ed.txns += txns;
-
                     const vk = cid || vName;
                     if (vk) {
                         if (!b.elecVleMap.has(vk)) b.elecVleMap.set(vk, { cscId: cid || '—', name: vName || '—', dist, txns: 0 });
@@ -1978,186 +1573,104 @@
             return out;
         }
 
-        // Step 1 of Daily Upload: Read files and show editable Date picker per file/day
         async function stageDailyFiles(e) {
             const files = Array.from(e.target.files || []);
             e.target.value = '';
             if (!files.length) return;
-
             const defaultDate = document.getElementById('admDailyDateInput').value || new Date().toISOString().slice(0, 10);
             const st = document.getElementById('admDailyStatus');
             st.innerHTML = `Reading ${files.length} file(s)...`;
-
             try {
                 const sources = await readSpreadsheetSources(files);
                 if (!sources.length) { st.innerText = "Valid Excel/CSV sheets kanipinchaledu."; return; }
-
                 const newItems = [];
                 for (const src of sources) {
                     const subMap = parseSourceIntoDateBuckets(src, defaultDate, true);
-                    subMap.forEach((bucket, dateKey) => {
-                        newItems.push({
-                            label: sources.length > 1 ? `${src.name}` : `${src.name} (${src.sheet})`,
-                            date: dateKey,
-                            bucket
-                        });
-                    });
+                    subMap.forEach((bucket, dateKey) => newItems.push({ label: sources.length > 1 ? `${src.name}` : `${src.name} (${src.sheet})`, date: dateKey, bucket }));
                 }
-
                 if (!newItems.length) { st.innerText = "Valid transaction rows kanipinchaledu."; return; }
-                stagedDailyItems = newItems;
-                st.innerHTML = "";
-                renderStagedDailyList();
-            } catch (err) {
-                st.innerText = "Error reading files: " + err.message;
-            }
+                stagedDailyItems = newItems; st.innerHTML = ""; renderStagedDailyList();
+            } catch (err) { st.innerText = "Error reading files: " + err.message; }
         }
 
         function renderStagedDailyList() {
-            const box = document.getElementById('admDailyStagingBox');
-            const list = document.getElementById('admDailyStagedList');
-            if (!stagedDailyItems.length) {
-                box.classList.add('hidden');
-                list.innerHTML = "";
-                return;
-            }
+            const box = document.getElementById('admDailyStagingBox'), list = document.getElementById('admDailyStagedList');
+            if (!stagedDailyItems.length) { box.classList.add('hidden'); list.innerHTML = ""; return; }
             box.classList.remove('hidden');
-            list.innerHTML = stagedDailyItems.map((it, idx) => `
-                <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50">
-                    <div class="min-w-0 flex-1">
-                        <div class="font-bold text-slate-900 truncate" title="${it.label}">${it.label}</div>
-                        <div class="text-[10px] text-slate-500">Txns: ${it.bucket.totTxns.toLocaleString('en-IN')} • CSCs: ${it.bucket.overallCscs.size.toLocaleString('en-IN')} • Rev: ${formatINR(it.bucket.totRevP / 100)}</div>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <input type="date" value="${it.date}" onchange="updateStagedDailyDate(${idx}, this.value)" class="border border-blue-300 rounded-lg px-2 py-1 text-xs font-extrabold text-blue-950 bg-blue-50/60">
-                        <button onclick="removeStagedDailyItem(${idx})" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-bold text-xs" title="Remove">✕</button>
-                    </div>
-                </div>
-            `).join('');
+            list.innerHTML = stagedDailyItems.map((it, idx) => `<div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50"><div class="min-w-0 flex-1"><div class="font-bold text-slate-900 truncate" title="${it.label}">${it.label}</div><div class="text-[10px] text-slate-500">Txns: ${it.bucket.totTxns.toLocaleString('en-IN')} • CSCs: ${it.bucket.overallCscs.size.toLocaleString('en-IN')} • Rev: ${formatINR(it.bucket.totRevP / 100)}</div></div><div class="flex items-center gap-1.5"><input type="date" value="${it.date}" onchange="updateStagedDailyDate(${idx}, this.value)" class="border border-blue-300 rounded-lg px-2 py-1 text-xs font-extrabold text-blue-950 bg-blue-50/60"><button onclick="removeStagedDailyItem(${idx})" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-bold text-xs">✕</button></div></div>`).join('');
         }
 
-        function updateStagedDailyDate(idx, newDate) {
-            if (stagedDailyItems[idx] && newDate) {
-                stagedDailyItems[idx].date = newDate;
-            }
-        }
+        function updateStagedDailyDate(idx, newDate) { if (stagedDailyItems[idx] && newDate) stagedDailyItems[idx].date = newDate; }
+        function removeStagedDailyItem(idx) { stagedDailyItems.splice(idx, 1); renderStagedDailyList(); }
+        function clearDailyStaging() { stagedDailyItems = []; renderStagedDailyList(); }
 
-        function removeStagedDailyItem(idx) {
-            stagedDailyItems.splice(idx, 1);
-            renderStagedDailyList();
-        }
-
-        function clearDailyStaging() {
-            stagedDailyItems = [];
-            renderStagedDailyList();
-        }
-
-        // Step 2 of Daily Upload: Group by confirmed dates and publish to Cloud
         async function commitStagedDailyToCloud() {
             if (!stagedDailyItems.length) return;
-            const btn = document.getElementById('admDailyPublishBtn');
-            const st = document.getElementById('admDailyStatus');
-            btn.disabled = true;
-            btn.innerText = "Publishing to Google Cloud...";
-
+            const btn = document.getElementById('admDailyPublishBtn'), st = document.getElementById('admDailyStatus');
+            btn.disabled = true; btn.innerText = "Publishing to Google Cloud...";
             try {
                 const mergedByDate = new Map();
                 for (const it of stagedDailyItems) {
-                    const dk = it.date;
-                    if (!dk) continue;
+                    const dk = it.date; if (!dk) continue;
                     if (!mergedByDate.has(dk)) mergedByDate.set(dk, createEmptyBucket(dk, true));
                     mergeBucketIntoTarget(mergedByDate.get(dk), it.bucket);
                 }
-
                 const sortedDates = Array.from(mergedByDate.keys()).sort();
                 let grandTxns = 0;
                 for (let i = 0; i < sortedDates.length; i++) {
-                    const dk = sortedDates[i];
-                    const b = mergedByDate.get(dk);
+                    const dk = sortedDates[i], b = mergedByDate.get(dk);
                     grandTxns += b.totTxns;
                     st.innerHTML = `<span class="text-blue-800">Publishing ${i + 1}/${sortedDates.length}: ${formatYmLabel(dk)} (${b.totTxns.toLocaleString('en-IN')} Txns)...</span>`;
                     await callBackend({ action: 'publishMonthly', snapshot: finalizeBucketToSnapshot(b) });
                 }
-
                 clearDailyStaging();
                 await loadCloudData(false);
 
                 const firstK = sortedDates[0], lastK = sortedDates[sortedDates.length - 1];
                 const savedCount = cloudDaily.filter(d => d.ym >= firstK && d.ym <= lastK).length;
                 if (savedCount === 0) {
-                    st.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs">
-                        ⚠ Upload pampina tarvata Cloud lo 0 days kanipisthunnayi. Mee Google Apps Script lo <b>Deploy → Manage deployments → Pencil (Edit) → Version: New version → Deploy</b> chesaro ledo okasari check cheyandi.
-                    </div>`;
+                    st.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs">⚠ Cloud lo 0 days kanipisthunnayi. Apps Script lo <b>Code.gs</b> save chesi <b>Deploy → Manage deployments → Edit → New version → Deploy</b> chesaro ledo check cheyandi.</div>`;
                 } else {
-                    const summaryTxt = sortedDates.length === 1
-                        ? `Published ${formatYmLabel(firstK)} (${grandTxns.toLocaleString('en-IN')} Txns)`
-                        : `Published ${sortedDates.length} Day(s): ${formatYmLabel(firstK)} to ${formatYmLabel(lastK)} (${grandTxns.toLocaleString('en-IN')} Txns)`;
-                    st.innerHTML = `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-2">
-                        <span>✓ ${summaryTxt}</span>
-                        <button onclick="applyUploadedDateRange('${firstK}', '${lastK}')" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold shadow-xs">View in Dashboard →</button>
-                    </div>`;
+                    const summaryTxt = sortedDates.length === 1 ? `Published ${formatYmLabel(firstK)} (${grandTxns.toLocaleString('en-IN')} Txns)` : `Published ${sortedDates.length} Day(s): ${formatYmLabel(firstK)} to ${formatYmLabel(lastK)} (${grandTxns.toLocaleString('en-IN')} Txns)`;
+                    st.innerHTML = `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-2"><span>✓ ${summaryTxt}</span><button onclick="applyUploadedDateRange('${firstK}', '${lastK}')" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold shadow-xs">View in Dashboard →</button></div>`;
                 }
-            } catch (err) {
-                st.innerHTML = `<span class="text-rose-700">Error: ${err.message}</span>`;
-                alert("Publish error: " + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "Publish Selected Days to Google Cloud →";
-            }
+            } catch (err) { st.innerHTML = `<span class="text-rose-700">Error: ${err.message}</span>`; alert("Publish error: " + err.message); }
+            finally { btn.disabled = false; btn.innerText = "Publish Selected Days to Google Cloud →"; }
         }
 
         async function adminPublishMonthly(e) {
             const files = Array.from(e.target.files || []); if (!files.length) return;
-            const ym = document.getElementById('admMonthInput').value;
-            e.target.value = '';
+            const ym = document.getElementById('admMonthInput').value; e.target.value = '';
             if (!ym) { alert("Exact Month & Year select cheyandi."); return; }
-
             const st = document.getElementById('admMonthlyStatus');
             st.innerText = `Reading ${files.length} file(s) for ${formatYmLabel(ym)}...`;
-
             try {
                 const sources = await readSpreadsheetSources(files);
                 if (!sources.length) { st.innerText = "Valid Excel/CSV sheets kanipinchaledu."; return; }
-
                 const target = createEmptyBucket(ym, false);
-                for (const src of sources) {
-                    const subMap = parseSourceIntoDateBuckets(src, ym, false);
-                    subMap.forEach(b => mergeBucketIntoTarget(target, b));
-                }
+                for (const src of sources) parseSourceIntoDateBuckets(src, ym, false).forEach(b => mergeBucketIntoTarget(target, b));
                 if (target.totTxns <= 0 && target.totAmtP <= 0) { st.innerText = "Valid transaction rows kanipinchaledu."; return; }
-
                 st.innerText = `Publishing ${formatYmLabel(ym)} summary to Google Sheets Cloud...`;
                 await callBackend({ action: 'publishMonthly', snapshot: finalizeBucketToSnapshot(target) });
                 await loadCloudData(false);
                 st.innerText = `Published ${formatYmLabel(ym)}! (${target.totTxns.toLocaleString('en-IN')} Txns, ${target.overallCscs.size.toLocaleString('en-IN')} CSCs)`;
-            } catch (err) {
-                st.innerText = "Error: " + err.message;
-                alert("Publish error: " + err.message);
-            }
+            } catch (err) { st.innerText = "Error: " + err.message; alert("Publish error: " + err.message); }
         }
 
         async function adminDeleteSnapshot(key) {
             if (!confirm(`Delete published ${formatYmLabel(key)} from Cloud?`)) return;
-            try {
-                await callBackend({ action: 'deleteMonthly', ym: key });
-                await loadCloudData(false);
-            } catch (err) { alert("Delete error: " + err.message); }
+            try { await callBackend({ action: 'deleteMonthly', ym: key }); await loadCloudData(false); }
+            catch (err) { alert("Delete error: " + err.message); }
         }
 
         async function adminPublishYtd() {
-            const ytdFiles = Array.from(document.getElementById('admYtdFile').files || []);
-            const curFiles = Array.from(document.getElementById('admCurMonthFiles').files || []);
-            const selYm = document.getElementById('admYtdMonth').value;
-            const yDate = document.getElementById('admYtdYestDate').value;
-            const st = document.getElementById('admYtdStatus');
-
+            const ytdFiles = Array.from(document.getElementById('admYtdFile').files || []), curFiles = Array.from(document.getElementById('admCurMonthFiles').files || []);
+            const selYm = document.getElementById('admYtdMonth').value, yDate = document.getElementById('admYtdYestDate').value, st = document.getElementById('admYtdStatus');
             if (!ytdFiles.length || !curFiles.length) { alert("YTD file mariyu Current Month day files rendu select cheyandi."); return; }
             st.innerText = "Calculating YTD vs Current Month Active CSCs...";
-
             try {
                 const hasMaster = Object.keys(districtMasterMap).length > 0;
                 const ytdByDist = new Map(), curByDist = new Map(), yestByDist = new Map(), canonicalDist = new Map();
-
                 const collectFromRows = (rows, targetMap) => {
                     const hi = getHeaderRowFromSheet(rows); if (hi.idx < 0) return;
                     const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
@@ -2174,53 +1687,30 @@
                         targetMap.get(uk).add(cid);
                     }
                 };
-
                 for (let f of ytdFiles) collectFromRows(await readAllSheetsFromFile(f), ytdByDist);
                 for (let f of curFiles) {
                     const rows = await readAllSheetsFromFile(f);
                     collectFromRows(rows, curByDist);
-                    if (yDate && (f.name.includes(yDate) || f.name.includes(yDate.split('-').reverse().join('-')) || curFiles.length === 1)) {
-                        collectFromRows(rows, yestByDist);
-                    }
+                    if (yDate && (f.name.includes(yDate) || f.name.includes(yDate.split('-').reverse().join('-')) || curFiles.length === 1)) collectFromRows(rows, yestByDist);
                 }
-
-                const allYtdSet = new Set();
-                ytdByDist.forEach(s => s.forEach(id => allYtdSet.add(id)));
+                const allYtdSet = new Set(); ytdByDist.forEach(s => s.forEach(id => allYtdSet.add(id)));
                 const distKeys = Array.from(new Set([...ytdByDist.keys(), ...curByDist.keys(), ...yestByDist.keys()]));
-
                 let gYtd = new Set(), gCur = new Set(), gYestNew = new Set();
                 const outRows = distKeys.map(uk => {
-                    const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set(), ydRaw = yestByDist.get(uk) || new Set();
-                    const ydNew = new Set();
+                    const ySet = ytdByDist.get(uk) || new Set(), cSet = curByDist.get(uk) || new Set(), ydRaw = yestByDist.get(uk) || new Set(), ydNew = new Set();
                     ydRaw.forEach(id => { if (!allYtdSet.has(id)) { ydNew.add(id); gYestNew.add(id); } });
                     ySet.forEach(id => gYtd.add(id)); cSet.forEach(id => gCur.add(id));
-                    const yCnt = ySet.size, cCnt = cSet.size, ydCnt = ydNew.size;
-                    const pend = Math.max(0, yCnt - cCnt - ydCnt);
-                    const pct = yCnt > 0 ? ((pend / yCnt) * 100).toFixed(1) : "0.0";
-                    return { distName: canonicalDist.get(uk) || uk, yCnt, cCnt, ydCnt, pend, pct };
+                    const yCnt = ySet.size, cCnt = cSet.size, ydCnt = ydNew.size, pend = Math.max(0, yCnt - cCnt - ydCnt);
+                    return { distName: canonicalDist.get(uk) || uk, yCnt, cCnt, ydCnt, pend, pct: yCnt > 0 ? ((pend / yCnt) * 100).toFixed(1) : "0.0" };
                 }).sort((a, b) => (b.ydCnt - a.ydCnt) || a.distName.localeCompare(b.distName));
 
-                const totYtd = gYtd.size, totCur = gCur.size, totYest = gYestNew.size;
-                const totPend = Math.max(0, totYtd - totCur - totYest);
-                const totPct = totYtd > 0 ? ((totPend / totYtd) * 100).toFixed(1) : "0.0";
-
-                const ytdPayload = {
-                    title: 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT',
-                    subtitle: `Month: ${formatYmLabel(selYm)} • As on ${yDate || ''}`,
-                    month_ym: selYm,
-                    yesterday_date: yDate,
-                    totals: { ytd: totYtd, cur: totCur, yest: totYest, pend: totPend, pct: totPct },
-                    rows: outRows
-                };
-
+                const totYtd = gYtd.size, totCur = gCur.size, totYest = gYestNew.size, totPend = Math.max(0, totYtd - totCur - totYest);
+                const ytdPayload = { title: 'DISTRICT-WISE YTD VS CURRENT MONTH ACTIVE CSC REPORT', subtitle: `Month: ${formatYmLabel(selYm)} • As on ${yDate || ''}`, month_ym: selYm, yesterday_date: yDate, totals: { ytd: totYtd, cur: totCur, yest: totYest, pend: totPend, pct: totYtd > 0 ? ((totPend / totYtd) * 100).toFixed(1) : "0.0" }, rows: outRows };
                 st.innerText = "Publishing YTD Report to Cloud...";
                 await callBackend({ action: 'publishYtd', ytd: ytdPayload });
                 st.innerText = `Published! (${outRows.length} Districts • YTD: ${totYtd.toLocaleString('en-IN')} • Active: ${totCur.toLocaleString('en-IN')})`;
                 await loadCloudData(false);
-            } catch (err) {
-                st.innerText = "Error: " + err.message;
-                alert("YTD Publish Error: " + err.message);
-            }
+            } catch (err) { st.innerText = "Error: " + err.message; alert("YTD Publish Error: " + err.message); }
         }
 
         async function adminReadMasterFile(e) {
@@ -2245,15 +1735,11 @@
             const cIdx = parseInt(document.getElementById('admMasterCscCol').value), dIdx = parseInt(document.getElementById('admMasterDistCol').value);
             if (isNaN(cIdx) || isNaN(dIdx) || !pendingMasterRows.length) return;
             const newMap = {}, canonical = {};
-            pendingMasterRows.forEach(r => {
-                const id = cleanCscId(r[cIdx]), d = cleanDistText(r[dIdx]); if (!id || !d) return;
-                const uk = d.toUpperCase(); if (!canonical[uk]) canonical[uk] = d; newMap[id] = canonical[uk];
-            });
+            pendingMasterRows.forEach(r => { const id = cleanCscId(r[cIdx]), d = cleanDistText(r[dIdx]); if (!id || !d) return; const uk = d.toUpperCase(); if (!canonical[uk]) canonical[uk] = d; newMap[id] = canonical[uk]; });
             if (!Object.keys(newMap).length) { alert("Valid pairs levu."); return; }
             try {
                 await callBackend({ action: 'saveConfig', key: 'DISTRICT_MASTER', data: newMap });
-                pendingMasterRows = [];
-                document.getElementById('admMasterColBox').classList.add('hidden');
+                pendingMasterRows = []; document.getElementById('admMasterColBox').classList.add('hidden');
                 alert(`Saved ${Object.keys(newMap).length.toLocaleString('en-IN')} CSC IDs across ${Object.keys(canonical).length} Districts to Cloud!`);
                 await loadCloudData(false);
             } catch (err) { alert("Master save error: " + err.message); }
@@ -2264,41 +1750,26 @@
             if (f.size > 300000) { alert("Logo image 300 KB kante takkuva undali (PNG/JPG)."); e.target.value = ''; return; }
             const r = new FileReader();
             r.onload = async (ev) => {
-                try {
-                    await callBackend({ action: 'saveConfig', key, data: { base64: ev.target.result } });
-                    alert("Logo saved to Cloud!");
-                    await loadCloudData(false);
-                } catch (err) { alert("Logo save error: " + err.message); }
+                try { await callBackend({ action: 'saveConfig', key, data: { base64: ev.target.result } }); alert("Logo saved to Cloud!"); await loadCloudData(false); }
+                catch (err) { alert("Logo save error: " + err.message); }
             };
-            r.readAsDataURL(f);
-            e.target.value = '';
+            r.readAsDataURL(f); e.target.value = '';
         }
 
         // ================= EXPORTS (PNG, PDF, EXCEL) =================
         function exportCardPng(elementId, filename, btnId) {
-            const el = document.getElementById(elementId);
-            const btn = document.getElementById(btnId), orig = btn ? btn.innerHTML : '';
+            const el = document.getElementById(elementId), btn = document.getElementById(btnId), orig = btn ? btn.innerHTML : '';
             if (btn) btn.innerText = "Generating...";
-            const tbl = el.querySelector('table');
-            const fullW = Math.max(el.scrollWidth, tbl ? tbl.scrollWidth + 56 : 0);
-            html2canvas(el, {
-                scale: 2, backgroundColor: "#ffffff", useCORS: true, width: fullW, windowWidth: fullW + 40,
-                onclone: (doc) => {
-                    const c = doc.getElementById(elementId);
-                    if (c) { c.style.width = fullW + "px"; c.querySelectorAll('.table-shell').forEach(b => b.style.overflow = "visible"); }
-                }
-            }).then(canvas => {
-                const a = document.createElement('a'); a.download = filename; a.href = canvas.toDataURL('image/png'); a.click();
-                if (btn) btn.innerHTML = orig;
-            }).catch(() => { alert("Error generating PNG."); if (btn) btn.innerHTML = orig; });
+            const tbl = el.querySelector('table'), fullW = Math.max(el.scrollWidth, tbl ? tbl.scrollWidth + 56 : 0);
+            html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true, width: fullW, windowWidth: fullW + 40, onclone: (doc) => { const c = doc.getElementById(elementId); if (c) { c.style.width = fullW + "px"; c.querySelectorAll('.table-shell').forEach(b => b.style.overflow = "visible"); } } })
+                .then(canvas => { const a = document.createElement('a'); a.download = filename; a.href = canvas.toDataURL('image/png'); a.click(); if (btn) btn.innerHTML = orig; })
+                .catch(() => { alert("Error generating PNG."); if (btn) btn.innerHTML = orig; });
         }
 
         function exportTablePdf(cardId, filename) {
             try {
-                const card = document.getElementById(cardId);
-                const { jsPDF } = window.jspdf, pdf = new jsPDF('l', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
-                const title = card.querySelector('h2')?.innerText.trim() || 'AP CSC STATE MIS REPORT';
-                const sub = card.querySelector('p')?.innerText.trim() || '';
+                const card = document.getElementById(cardId), { jsPDF } = window.jspdf, pdf = new jsPDF('l', 'mm', 'a4'), pw = pdf.internal.pageSize.getWidth(), mx = 9;
+                const title = card.querySelector('h2')?.innerText.trim() || 'AP CSC STATE MIS REPORT', sub = card.querySelector('p')?.innerText.trim() || '';
                 const cln = (s) => (s || '').toString().replace(/₹/g, 'Rs. ').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
                 const head = [Array.from(card.querySelectorAll('thead th')).map(th => cln(th.innerText))];
                 const body = Array.from(card.querySelectorAll('tbody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => cln(td.innerText)));
@@ -2313,9 +1784,8 @@
         function saveWorkbookBlob(wb, filename) {
             const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
             const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = filename;
-            document.body.appendChild(a); a.click();
+            const url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = filename; document.body.appendChild(a); a.click();
             setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
         }
 
@@ -2323,7 +1793,6 @@
             const snaps = getFilteredSnapshots();
             if (!snaps.length) { alert("Export cheyadaniki data ledu."); return; }
             const wb = XLSX.utils.book_new();
-
             const mRows = [['S.No.', 'Period', 'FY', 'Active CSCs', 'Transactions', 'Amount (Rs)', 'Revenue (Rs)']];
             snaps.forEach((s, i) => mRows.push([i + 1, formatYmLabel(s.ym), s.fy || getFyFromYm(s.ym), s.total_cscs, s.total_txns, s.total_amount, s.total_revenue]));
             XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mRows), 'Period-Wise State');
@@ -2342,8 +1811,7 @@
         function exportElectricityExcel() {
             const { months, monthSummary, dists, vles } = elecExportCache;
             if (!months || !months.length) { alert("Electricity data ledu."); return; }
-            const wb = XLSX.utils.book_new();
-            const mHdr = months.map(formatYmLabel);
+            const wb = XLSX.utils.book_new(), mHdr = months.map(formatYmLabel);
 
             const dRows = [['S.No.', 'District', 'Active CSCs', ...mHdr, 'Total']];
             dists.sort((a, b) => b.total - a.total).forEach((d, i) => dRows.push([i + 1, d.name, d.maxCscs, ...months.map(ym => d.months[ym] || 0), d.total]));

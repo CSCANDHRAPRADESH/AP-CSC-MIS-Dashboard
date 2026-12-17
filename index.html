@@ -637,13 +637,13 @@
         </div>
     </div>
 
-    <!-- 🎯 FY TARGET VS ACHIEVEMENT OVERLAY -->
+    <!-- 🎯 FY TARGET VS ACHIEVEMENT OVERLAY (AUTO-CALCULATES FROM UPLOADED DATA) -->
     <div id="fyTargetOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 overflow-y-auto p-3 sm:p-6">
         <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
                 <div>
                     <h2 class="text-lg font-extrabold text-indigo-950">🎯 FY Target vs Achievement (District-Wise)</h2>
-                    <p class="text-xs text-slate-500">District-wise Target &amp; Achievement Excel upload chesi direct ga Excel download chesukondi.</p>
+                    <p class="text-xs text-slate-500">Target Excel upload cheyagane mee uploaded transaction data nundi automatic ga FY Achievement (VLEs, Txns, Revenue) calculate avthundi.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <select id="fyTgtSelect" onchange="renderFyTargetOverlayTable()" class="border border-indigo-300 rounded-xl px-3 py-1.5 text-xs font-extrabold text-indigo-950 bg-indigo-50">
@@ -662,12 +662,15 @@
                     <input type="file" accept=".xlsx,.xls,.csv" onchange="uploadFyTargetOverlay(event, 'target')" class="hidden">
                 </label>
                 <label class="p-4 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 cursor-pointer hover:bg-emerald-50 flex items-center justify-between gap-2">
-                    <div><div class="font-extrabold text-emerald-950">2. Upload Achievement Excel/CSV</div><div class="text-[11px] text-slate-500">Columns: District, CSC ID/VLEs, Txns, Revenue</div></div>
+                    <div><div class="font-extrabold text-emerald-950">2. Upload Achievement Excel/CSV (Optional)</div><div class="text-[11px] text-slate-500">Upload cheyakapothe uploaded data nundi auto-pull avthundi</div></div>
                     <span class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold shrink-0">Upload Ach</span>
                     <input type="file" accept=".xlsx,.xls,.csv" onchange="uploadFyTargetOverlay(event, 'ach')" class="hidden">
                 </label>
             </div>
-            <div id="fyTgtOverlayStatus" class="text-xs font-bold text-indigo-800"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="fyTgtOverlayStatus" class="text-xs font-bold text-indigo-800"></div>
+                <button type="button" id="clearManualAchBtn" onclick="clearManualFyAch()" class="hidden px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Use Auto-Calculated Data Instead</button>
+            </div>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
                 <table id="fyTgtOverlayTable" class="w-full text-xs text-left border-collapse">
                     <thead class="bg-slate-900 text-white uppercase text-[11px]">
@@ -1305,7 +1308,7 @@ function generateFilteredReport() {
 function downloadImage() { captureFullElementAsPng('downloadArea', 'AP_CSC_MIS_Report.png', 'downloadBtn'); }
 function downloadPDF() { const { jsPDF } = window.jspdf, pdf = new jsPDF('p', 'mm', 'a4'); pdf.autoTable({ html: '#tableContainer table', startY: 20 }); pdf.save('AP_CSC_MIS_Report.pdf'); }
 
-// ================= 🎯 FY TARGET VS ACHIEVEMENT OVERLAY =================
+// ================= 🎯 FY TARGET VS ACHIEVEMENT OVERLAY (AUTO-PULL FROM INDEXEDDB) =================
 const FY_TGT_OV_KEY = 'AP_CSC_FY_TARGET_DATA_V1', FY_ACH_OV_KEY = 'AP_CSC_FY_ACH_DATA_V1';
 let fyTgtOv = JSON.parse(localStorage.getItem(FY_TGT_OV_KEY) || '{}');
 let fyAchOv = JSON.parse(localStorage.getItem(FY_ACH_OV_KEY) || '{}');
@@ -1316,6 +1319,12 @@ function openFyTargetOverlay() {
 }
 function closeFyTargetOverlay() {
     document.getElementById('fyTargetOverlay').classList.add('hidden');
+}
+function clearManualFyAch() {
+    const fy = document.getElementById('fyTgtSelect').value;
+    delete fyAchOv[fy];
+    localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify(fyAchOv));
+    renderFyTargetOverlayTable();
 }
 const _cn = (v) => Number(String(v ?? 0).replace(/[₹,\s]/g, '')) || 0;
 
@@ -1354,28 +1363,114 @@ async function uploadFyTargetOverlay(e, type) {
     } catch (err) { st.innerText = 'Error: ' + err.message; }
 }
 
+function computeFyAchievementFromUploaded(fy) {
+    const fyMonths = getFyMonths(fy) || [];
+    const fyMonthSet = new Set(fyMonths);
+    const achMap = {};
+
+    const sourceKeys = [...getElecKeys(), ...getMonthlyKeys(), ...getFyKeys(), ...getDailyKeys()];
+    const elecYmSet = new Set(getElecKeys().map(k => (k.match(/(\d{4}-\d{2})/) || [])[1]).filter(Boolean));
+    const mYmSet = new Set(getMonthlyKeys().map(k => k.replace('MONTH_', '').slice(0, 7)));
+
+    sourceKeys.forEach(dk => {
+        const isDedElec = dk.startsWith('ELEC_');
+        const keyFyMatch = dk.match(/^FY_(\d{4}-\d{4})_/);
+        if (keyFyMatch && keyFyMatch[1] !== fy) return;
+
+        const keyYmMatch = dk.match(/(\d{4}-\d{2})/);
+        const keyYm = keyYmMatch ? keyYmMatch[1] : '';
+        if (fyMonthSet.size && keyYm && !fyMonthSet.has(keyYm)) return;
+
+        // Avoid double counting monthly vs daily for same month
+        if (!isDedElec && dk.startsWith('MONTH_') && elecYmSet.has(keyYm)) return;
+        if (!isDedElec && !dk.startsWith('MONTH_') && !dk.startsWith('FY_') && (elecYmSet.has(keyYm) || mYmSet.has(keyYm))) return;
+
+        const rows = savedDatasets[dk] || [];
+        const hi = getHeaderRowFromSheet(rows);
+        if (hi.idx < 0) return;
+
+        const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'vle id', 'user id'], ['name']);
+        const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+        const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
+        const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
+        const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+        const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['revenue', 'rev', 'commission'], ['reversal', 'reverse']);
+
+        for (let i = hi.idx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!isDedElec && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+
+            const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
+            let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
+            if (cid && districtMasterMap[cid]) dist = districtMasterMap[cid];
+            if (!dist || dist.toLowerCase().includes('total')) continue;
+
+            const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+            const rev = revIdx >= 0 ? parseNumber(r[revIdx]) : 0;
+            if (txns <= 0 && rev <= 0) continue;
+
+            const k = dist.toUpperCase();
+            if (!achMap[k]) achMap[k] = { name: dist, cscSet: new Set(), txns: 0, rev: 0 };
+            if (cid) achMap[k].cscSet.add(cid);
+            achMap[k].txns += txns;
+            achMap[k].rev += rev;
+        }
+    });
+
+    const out = {};
+    Object.keys(achMap).forEach(k => {
+        out[k] = { name: achMap[k].name, vles: achMap[k].cscSet.size, txns: achMap[k].txns, rev: achMap[k].rev };
+    });
+    return out;
+}
+
 function renderFyTargetOverlayTable() {
     const fy = document.getElementById('fyTgtSelect').value;
-    const tM = fyTgtOv[fy] || {}, aM = fyAchOv[fy] || {};
+    const tM = fyTgtOv[fy] || {};
+    const hasManualAch = !!(fyAchOv[fy] && Object.keys(fyAchOv[fy]).length);
+    const aM = hasManualAch ? fyAchOv[fy] : computeFyAchievementFromUploaded(fy);
     const keys = Array.from(new Set([...Object.keys(tM), ...Object.keys(aM)]));
     const body = document.getElementById('fyTgtOverlayBody'), foot = document.getElementById('fyTgtOverlayFoot');
+    const st = document.getElementById('fyTgtOverlayStatus');
+    const clrBtn = document.getElementById('clearManualAchBtn');
+    if (clrBtn) clrBtn.classList.toggle('hidden', !hasManualAch);
+
     if (!keys.length) {
-        body.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-slate-400 font-semibold">FY ${fy} Target &amp; Achievement Excel files upload cheyandi.</td></tr>`;
+        body.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-slate-400 font-semibold">FY ${fy} Target Excel upload cheyandi.</td></tr>`;
         foot.innerHTML = ''; return;
     }
+
+    if (st) st.innerText = `FY ${fy} • Achievement Source: ${hasManualAch ? 'Uploaded Ach File' : 'Auto-Calculated from Your Uploaded Transaction Data'}`;
+
     let sTV = 0, sAV = 0, sTT = 0, sAT = 0, sTR = 0, sAR = 0;
     const rows = keys.map(k => {
         const t = tM[k] || { name: aM[k]?.name || k, vles: 0, txns: 0, rev: 0 };
         const a = aM[k] || { name: t.name, vles: 0, txns: 0, rev: 0 };
-        return { name: a.name || t.name, tv: t.vles, av: a.vles, tt: t.txns, at: a.txns, pend: Math.max(0, t.txns - a.txns), pct: t.txns > 0 ? (a.txns / t.txns) * 100 : 0, tr: t.rev, ar: a.rev };
+        return {
+            name: a.name || t.name, tv: t.vles, av: a.vles, tt: t.txns, at: a.txns,
+            pend: Math.max(0, t.txns - a.txns), pct: t.txns > 0 ? (a.txns / t.txns) * 100 : 0, tr: t.rev, ar: a.rev
+        };
     }).sort((a, b) => b.pct - a.pct);
+
     body.innerHTML = rows.map((r, i) => {
         sTV += r.tv; sAV += r.av; sTT += r.tt; sAT += r.at; sTR += r.tr; sAR += r.ar;
         const c = r.pct >= 100 ? 'bg-emerald-100 text-emerald-800' : (r.pct >= 75 ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-700');
-        return `<tr class="border-b border-slate-100 hover:bg-blue-50/40"><td class="p-2.5 text-center font-bold">${i + 1}</td><td class="p-2.5 font-bold whitespace-nowrap">${r.name}</td><td class="p-2.5 text-center">${r.tv.toLocaleString('en-IN')}</td><td class="p-2.5 text-center font-bold text-emerald-700">${r.av.toLocaleString('en-IN')}</td><td class="p-2.5 text-center font-semibold text-indigo-800">${r.tt.toLocaleString('en-IN')}</td><td class="p-2.5 text-center font-extrabold text-blue-900">${r.at.toLocaleString('en-IN')}</td><td class="p-2.5 text-center font-bold text-rose-600">${r.pend.toLocaleString('en-IN')}</td><td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full font-extrabold ${c}">${r.pct.toFixed(1)}%</span></td><td class="p-2.5 text-right">${r.tr.toLocaleString('en-IN')}</td><td class="p-2.5 text-right font-bold text-emerald-700">${r.ar.toLocaleString('en-IN')}</td></tr>`;
+        return `<tr class="border-b border-slate-100 hover:bg-blue-50/40">
+            <td class="p-2.5 text-center font-bold">${i + 1}</td>
+            <td class="p-2.5 font-bold whitespace-nowrap">${r.name}</td>
+            <td class="p-2.5 text-center">${r.tv.toLocaleString('en-IN')}</td>
+            <td class="p-2.5 text-center font-bold text-emerald-700">${r.av.toLocaleString('en-IN')}</td>
+            <td class="p-2.5 text-center font-semibold text-indigo-800">${r.tt.toLocaleString('en-IN')}</td>
+            <td class="p-2.5 text-center font-extrabold text-blue-900">${r.at.toLocaleString('en-IN')}</td>
+            <td class="p-2.5 text-center font-bold text-rose-600">${r.pend.toLocaleString('en-IN')}</td>
+            <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full font-extrabold ${c}">${r.pct.toFixed(1)}%</span></td>
+            <td class="p-2.5 text-right">${r.tr.toLocaleString('en-IN')}</td>
+            <td class="p-2.5 text-right font-bold text-emerald-700">${r.ar.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+        </tr>`;
     }).join('');
+
     const gp = sTT > 0 ? ((sAT / sTT) * 100).toFixed(1) : '0.0';
-    foot.innerHTML = `<tr><td></td><td class="p-3">TOTAL (${rows.length})</td><td class="p-3 text-center">${sTV.toLocaleString('en-IN')}</td><td class="p-3 text-center text-emerald-300">${sAV.toLocaleString('en-IN')}</td><td class="p-3 text-center">${sTT.toLocaleString('en-IN')}</td><td class="p-3 text-center text-cyan-300">${sAT.toLocaleString('en-IN')}</td><td class="p-3 text-center text-rose-300">${Math.max(0, sTT - sAT).toLocaleString('en-IN')}</td><td class="p-3 text-center text-amber-300">${gp}%</td><td class="p-3 text-right">${sTR.toLocaleString('en-IN')}</td><td class="p-3 text-right text-emerald-300">${sAR.toLocaleString('en-IN')}</td></tr>`;
+    foot.innerHTML = `<tr><td></td><td class="p-3">TOTAL (${rows.length})</td><td class="p-3 text-center">${sTV.toLocaleString('en-IN')}</td><td class="p-3 text-center text-emerald-300">${sAV.toLocaleString('en-IN')}</td><td class="p-3 text-center">${sTT.toLocaleString('en-IN')}</td><td class="p-3 text-center text-cyan-300">${sAT.toLocaleString('en-IN')}</td><td class="p-3 text-center text-rose-300">${Math.max(0, sTT - sAT).toLocaleString('en-IN')}</td><td class="p-3 text-center text-amber-300">${gp}%</td><td class="p-3 text-right">${sTR.toLocaleString('en-IN')}</td><td class="p-3 text-right text-emerald-300">${sAR.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td></tr>`;
 }
 
 function downloadFyTargetOverlayExcel() {

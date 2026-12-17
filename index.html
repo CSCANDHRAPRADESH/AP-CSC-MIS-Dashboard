@@ -1337,32 +1337,40 @@ async function uploadFyTargetOverlay(e, type) {
         const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
         if (!rows || rows.length < 2) { st.innerText = 'File lo valid rows levu.'; return; }
+
         let hi = 0;
-        for (let i = 0; i < Math.min(20, rows.length); i++) if (rows[i].filter(c => c !== '').length >= 2) { hi = i; break; }
-        const h = rows[hi].map(x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ' ').trim());
-        const dI = h.findIndex(x => x.includes('district'));
-        const vI = h.findIndex(x => x.includes('vle') || x.includes('csc'));
-        const tI = h.findIndex(x => x.includes('txn') || x.includes('transaction') || x.includes('count'));
-        const rI = h.findIndex(x => x.includes('rev') || x.includes('amount'));
-        const fb = h.findIndex(x => x.includes('target'));
-        if (dI < 0) { st.innerText = 'Excel lo "District" column ledu.'; return; }
+        for (let i = 0; i < Math.min(20, rows.length); i++) {
+            if (rows[i].filter(c => c !== '' && c != null).length >= 2) { hi = i; break; }
+        }
+        const rawHdr = rows[hi];
+        const h = rawHdr.map(x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim());
+
+        const dI = h.findIndex(x => x.includes('district') || x.includes('dist'));
+        if (dI < 0) { st.innerText = `Excel lo "District" column ledu. Found: ${rawHdr.join(', ')}`; return; }
+
+        const vI = h.findIndex(x => x.includes('vle') || x.includes('csc') || x.includes('active') || x.includes('id'));
+        const tI = h.findIndex(x => x.includes('txn') || x.includes('transaction') || x.includes('count') || (x.includes('target') && !x.includes('vle') && !x.includes('csc') && !x.includes('rev') && !x.includes('amt') && !x.includes('amount')));
+        const rI = h.findIndex(x => x.includes('rev') || x.includes('amount') || x.includes('amt') || x.includes('value') || x.includes('rs') || x.includes('comm'));
+
         const map = {};
         for (let i = hi + 1; i < rows.length; i++) {
             const dist = String(rows[i][dI] || '').replace(/\s+/g, ' ').trim();
-            if (!dist || dist.toLowerCase().includes('total')) continue;
+            if (!dist || dist.toLowerCase().includes('total') || dist.toLowerCase() === 'district') continue;
             const k = dist.toUpperCase();
             if (!map[k]) map[k] = { name: dist, vles: 0, txns: 0, rev: 0 };
-            if (vI >= 0) map[k].vles += _cn(rows[i][vI]) || (type === 'ach' && rows[i][vI] ? 1 : 0);
-            map[k].txns += tI >= 0 ? _cn(rows[i][tI]) : (type === 'target' && fb >= 0 ? _cn(rows[i][fb]) : 1);
+            if (vI >= 0) map[k].vles += _cn(rows[i][vI]);
+            if (tI >= 0) map[k].txns += _cn(rows[i][tI]);
             if (rI >= 0) map[k].rev += _cn(rows[i][rI]);
         }
+
         if (type === 'target') { fyTgtOv[fy] = map; localStorage.setItem(FY_TGT_OV_KEY, JSON.stringify(fyTgtOv)); }
         else { fyAchOv[fy] = map; localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify(fyAchOv)); }
-        st.innerText = `✓ FY ${fy} ${type === 'target' ? 'Target' : 'Achievement'} saved (${Object.keys(map).length} Districts)!`;
+
+        const matchedInfo = `Dist: "${rawHdr[dI]}" | Txns: ${tI >= 0 ? '"' + rawHdr[tI] + '"' : 'Not found'} | VLEs: ${vI >= 0 ? '"' + rawHdr[vI] + '"' : 'Not found'} | Rev: ${rI >= 0 ? '"' + rawHdr[rI] + '"' : 'Not found'}`;
+        st.innerText = `✓ FY ${fy} ${type === 'target' ? 'Target' : 'Ach'} saved (${Object.keys(map).length} Districts) • ${matchedInfo}`;
         renderFyTargetOverlayTable();
     } catch (err) { st.innerText = 'Error: ' + err.message; }
 }
-
 function computeFyAchievementFromUploaded(fy) {
     const fyMonths = getFyMonths(fy) || [];
     const fyMonthSet = new Set(fyMonths);

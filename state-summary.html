@@ -489,7 +489,7 @@
                     <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
                         <div>
                             <h3 class="text-base font-extrabold text-blue-950">1. Upload &amp; Publish Daily / Monthly MIS</h3>
-                            <p class="text-xs text-slate-500">Daily files select chesi prathi file ki exact date confirm chesi Cloud lo publish cheyandi.</p>
+                            <p class="text-xs text-slate-500">Auto-Date Upload leda Bulk Folder Upload use chesi fast ga Cloud lo publish cheyandi.</p>
                         </div>
                         <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
                             <button id="admModeBtn_daily" onclick="switchAdminUploadMode('daily')" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-700 text-white shadow-xs transition">📅 Daily MIS</button>
@@ -497,16 +497,24 @@
                         </div>
                     </div>
 
-                    <!-- DAILY MIS UPLOAD SECTION -->
+                    <!-- DAILY MIS UPLOAD SECTION (AUTO-DATE & BULK FOLDER) -->
                     <div id="admDailyBox" class="space-y-3">
-                        <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex flex-wrap items-center gap-2.5">
                             <div class="flex items-center gap-2 bg-cyan-50 px-3 py-2 rounded-xl border border-cyan-200">
                                 <label class="text-[11px] font-extrabold text-cyan-950 uppercase">Default Date</label>
                                 <input type="date" id="admDailyDateInput" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none">
                             </div>
-                            <label for="admDailyFile" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-xs transition">+ Select Daily MIS File(s)</label>
-                            <input type="file" id="admDailyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="stageDailyFiles(event)" class="hidden">
+                            <label for="admDailyFile" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-xs transition">⚡ Auto-Date Upload</label>
+                            <input type="file" id="admDailyFile" accept=".xlsx,.xls,.csv,.zip" multiple onchange="stageDailyFiles(event, true)" class="hidden">
+
+                            <label for="admDailyBulkFolder" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs transition">📁 Bulk Folder Upload</label>
+                            <input type="file" id="admDailyBulkFolder" webkitdirectory directory multiple onchange="stageDailyFiles(event, true)" class="hidden">
                         </div>
+
+                        <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                            <input type="checkbox" id="admAutoPublishChk" checked class="rounded text-emerald-600">
+                            <span>Auto-Publish immediately (file lo/filename lo date detect ayyagane automatic ga Cloud lo save avthundi)</span>
+                        </label>
 
                         <div id="admDailyStagingBox" class="hidden p-3.5 rounded-xl bg-amber-50/80 border border-amber-300 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1573,24 +1581,45 @@
             return out;
         }
 
-        async function stageDailyFiles(e) {
-            const files = Array.from(e.target.files || []);
+        async function stageDailyFiles(e, isBulk = false) {
+            const rawFiles = Array.from(e.target.files || []);
             e.target.value = '';
+            const files = rawFiles.filter(f => /\.(xlsx|xls|csv|zip)$/i.test(f.name));
             if (!files.length) return;
+
             const defaultDate = document.getElementById('admDailyDateInput').value || new Date().toISOString().slice(0, 10);
+            const autoPublish = Boolean(document.getElementById('admAutoPublishChk')?.checked);
             const st = document.getElementById('admDailyStatus');
-            st.innerHTML = `Reading ${files.length} file(s)...`;
+            st.innerHTML = `<span class="text-blue-700">⏳ Reading ${files.length} file(s) &amp; auto-detecting dates...</span>`;
+
             try {
                 const sources = await readSpreadsheetSources(files);
                 if (!sources.length) { st.innerText = "Valid Excel/CSV sheets kanipinchaledu."; return; }
+
                 const newItems = [];
                 for (const src of sources) {
                     const subMap = parseSourceIntoDateBuckets(src, defaultDate, true);
-                    subMap.forEach((bucket, dateKey) => newItems.push({ label: sources.length > 1 ? `${src.name}` : `${src.name} (${src.sheet})`, date: dateKey, bucket }));
+                    subMap.forEach((bucket, dateKey) => {
+                        newItems.push({
+                            label: sources.length > 1 ? `${src.name}` : `${src.name} (${src.sheet})`,
+                            date: dateKey,
+                            bucket
+                        });
+                    });
                 }
+
                 if (!newItems.length) { st.innerText = "Valid transaction rows kanipinchaledu."; return; }
-                stagedDailyItems = newItems; st.innerHTML = ""; renderStagedDailyList();
-            } catch (err) { st.innerText = "Error reading files: " + err.message; }
+                stagedDailyItems = newItems;
+
+                if (autoPublish) {
+                    await commitStagedDailyToCloud();
+                } else {
+                    st.innerHTML = "";
+                    renderStagedDailyList();
+                }
+            } catch (err) {
+                st.innerHTML = `<span class="text-rose-700">Error reading files: ${err.message}</span>`;
+            }
         }
 
         function renderStagedDailyList() {

@@ -50,8 +50,6 @@
             transform: translateY(-2px);
             box-shadow: 0 12px 24px -10px rgba(29, 78, 216, 0.18);
         }
-
-        /* ===== RICH EXECUTIVE CORPORATE TABLE ===== */
         .table-shell {
             border: 1px solid #dbe3ee;
             border-radius: 14px;
@@ -1414,12 +1412,12 @@
                 const zip = await JSZip.loadAsync(file);
                 for (let p in zip.files) {
                     if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
-                        const wb = XLSX.read(await zip.files[p].async("arraybuffer"), { type: 'array' });
+                        const wb = XLSX.read(await zip.files[p].async("arraybuffer"), { type: 'array', cellDates: true });
                         wb.SheetNames.forEach(sn => appendSheet(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" })));
                     }
                 }
             } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
-                const wb = XLSX.read(await readFileAsArrayBuffer(file), { type: 'array' });
+                const wb = XLSX.read(await readFileAsArrayBuffer(file), { type: 'array', cellDates: true });
                 wb.SheetNames.forEach(sn => appendSheet(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" })));
             }
             return combined;
@@ -1433,12 +1431,12 @@
                     const zip = await JSZip.loadAsync(f);
                     for (const p in zip.files) {
                         if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
-                            const wb = XLSX.read(await zip.files[p].async("arraybuffer"), { type: 'array' });
+                            const wb = XLSX.read(await zip.files[p].async("arraybuffer"), { type: 'array', cellDates: true });
                             wb.SheetNames.forEach(sn => { const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" }); if (rows && rows.length >= 2) sources.push({ name: p, sheet: sn, rows }); });
                         }
                     }
                 } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
-                    const wb = XLSX.read(await readFileAsArrayBuffer(f), { type: 'array' });
+                    const wb = XLSX.read(await readFileAsArrayBuffer(f), { type: 'array', cellDates: true });
                     wb.SheetNames.forEach(sn => { const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" }); if (rows && rows.length >= 2) sources.push({ name: f.name, sheet: sn, rows }); });
                 }
             }
@@ -1513,7 +1511,25 @@
             const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
             const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
             const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
-            const dateIdx = findHeaderIndexByKeywords(hi.row, ['date', 'txn date', 'transaction date', 'report date', 'activity date', 'created date', 'entry date', 'settlement date', 'dt'], ['date', 'created'], ['update', 'birth', 'dob']);
+
+            let dateIdx = findHeaderIndexByKeywords(
+                hi.row,
+                ['txn_date', 'txn date', 'transaction_date', 'transaction date', 'tran_date', 'tran date', 'report date', 'report_date', 'date', 'dt', 'activity date', 'created_date', 'created date', 'entry date', 'settlement date', 'posting date', 'value date'],
+                ['date', 'txn_dt', 'tran_dt', 'created'],
+                ['update', 'birth', 'dob', 'expiry', 'exp']
+            );
+            // Smart auto-scan fallback: if header name is unusual, detect the column containing valid dates
+            if (dateIdx < 0) {
+                const maxCols = Math.min(25, (hi.row || []).length);
+                for (let c = 0; c < maxCols; c++) {
+                    let hits = 0;
+                    for (let r = hi.idx + 1; r < Math.min(hi.idx + 6, rows.length); r++) {
+                        if (rows[r] && parseAnyDateToYmd(rows[r][c])) hits++;
+                    }
+                    if (hits >= 2) { dateIdx = c; break; }
+                }
+            }
+
             const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
             const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
             const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);

@@ -2825,3 +2825,421 @@ function renderYtdActiveReport() {
     </script>
 </body>
 </html>
+<script>
+const STORAGE_KEYS = {
+    DATA: 'AP_CSC_PORTAL_DATA_V1',
+    MAPPING: 'AP_CSC_DISTRICT_MAPPING_V1',
+    YTD: 'AP_CSC_YTD_DATA_V1',
+    FY_TGT: 'AP_CSC_FY_TARGET_DATA_V1',
+    FY_ACH: 'AP_CSC_FY_ACH_DATA_V1'
+};
+
+let uploadedDatasets = JSON.parse(localStorage.getItem(STORAGE_KEYS.DATA) || '[]');
+let districtMapping = JSON.parse(localStorage.getItem(STORAGE_KEYS.MAPPING) || '{}');
+let ytdStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.YTD) || '{"ytd":{},"cur":{}}');
+let fyTgtStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.FY_TGT) || '{}');
+let fyAchStore = JSON.parse(localStorage.getItem(STORAGE_KEYS.FY_ACH) || '{}');
+
+const cleanId = (v) => v == null ? '' : String(typeof v === 'number' ? Math.round(v) : v).replace(/['"\s]/g, '').replace(/\.0+$/, '');
+const cleanText = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+const cleanNum = (v) => {
+    if (v == null || v === '') return 0;
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    const n = parseFloat(String(v).replace(/rs\.?/gi, '').replace(/inr/gi, '').replace(/[₹,\s]/g, ''));
+    return isFinite(n) ? n : 0;
+};
+const normHdr = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+const fmt = (n) => Number(n || 0).toLocaleString('en-IN');
+const fmtINR = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+function findHeaderRow(rows) {
+    for (let i = 0; i < Math.min(25, rows.length); i++) {
+        if (Array.isArray(rows[i]) && rows[i].filter(c => c !== '' && c != null).length >= 2) return i;
+    }
+    return 0;
+}
+
+function saveAll() {
+    localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(uploadedDatasets));
+    localStorage.setItem(STORAGE_KEYS.MAPPING, JSON.stringify(districtMapping));
+    localStorage.setItem(STORAGE_KEYS.YTD, JSON.stringify(ytdStore));
+    localStorage.setItem(STORAGE_KEYS.FY_TGT, JSON.stringify(fyTgtStore));
+    localStorage.setItem(STORAGE_KEYS.FY_ACH, JSON.stringify(fyAchStore));
+    updateBadges();
+}
+
+function updateBadges() {
+    document.getElementById('cntUploaded').innerText = uploadedDatasets.length;
+    document.getElementById('cntMapping').innerText = Object.keys(districtMapping).length;
+}
+
+function switchPortalTab(tab) {
+    document.querySelectorAll('.portal-panel').forEach(p => p.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    const panel = document.getElementById('tab_' + tab);
+    const btn = document.getElementById('tbtn_' + tab);
+    if (panel) panel.classList.remove('hidden');
+    if (btn) btn.classList.add('active');
+
+    if (tab === 'monthly') renderMonthlyTab();
+    if (tab === 'uploaded') renderUploadedTab();
+    if (tab === 'ytd') renderYtdTab();
+    if (tab === 'elec') renderElecTab();
+    if (tab === 'fyTarget') renderFyTargetTable();
+}
+
+async function readRowsFromFiles(files) {
+    const out = [];
+    for (const f of files) {
+        const fn = f.name.toLowerCase();
+        if (fn.endsWith('.zip')) {
+            const zip = await JSZip.loadAsync(f);
+            for (const p in zip.files) {
+                if (!zip.files[p].dir && /\.(xlsx|xls|csv)$/i.test(p)) {
+                    const wb = XLSX.read(await zip.files[p].async('arraybuffer'), { type: 'array', cellDates: true });
+                    wb.SheetNames.forEach(sn => out.push({ name: p, rows: XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }) }));
+                }
+            }
+        } else if (/\.(xlsx|xls|csv)$/i.test(fn)) {
+            const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+            wb.SheetNames.forEach(sn => out.push({ name: f.name, rows: XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }) }));
+        }
+    }
+    return out;
+}
+
+function summarizeRows(rows) {
+    const hi = findHeaderRow(rows);
+    const h = (rows[hi] || []).map(normHdr);
+    const cscI = h.findIndex(x => x.includes('csc id') || x.includes('cscid') || x.includes('vle id'));
+    const distI = h.findIndex(x => x.includes('district'));
+    const srvI = h.findIndex(x => x.includes('service') || x.includes('product'));
+    const txnI = h.findIndex(x => (x.includes('txn') || x.includes('transaction') || x.includes('count')) && !x.includes('amount') && !x.includes('rev'));
+    const revI = h.findIndex(x => x.includes('revenue') || x.includes('rev') || x.includes('commission'));
+
+    const hasMap = Object.keys(districtMapping).length > 0;
+    const distMap = {}, elecMap = {};
+    let totalTxns = 0, totalRev = 0;
+
+    for (let i = hi + 1; i < rows.length; i++) {
+        const r = rows[i];
+        const cid = cscI >= 0 ? cleanId(r[cscI]) : '';
+        let dist = distI >= 0 ? cleanText(r[distI]) : '';
+        if (hasMap && cid && districtMapping[cid]) dist = districtMapping[cid];
+        if (!dist || dist.toLowerCase().includes('total')) continue;
+
+        const srv = srvI >= 0 ? cleanText(r[srvI]).toUpperCase() : '';
+        const txns = txnI >= 0 ? cleanNum(r[txnI]) : 1;
+        const rev = revI >= 0 ? cleanNum(r[revI]) : 0;
+        if (txns <= 0 && rev <= 0) continue;
+
+        const dk = dist.toUpperCase();
+        if (!distMap[dk]) distMap[dk] = { name: dist, cscs: [], txns: 0, rev: 0 };
+        if (cid && !distMap[dk].cscs.includes(cid)) distMap[dk].cscs.push(cid);
+        distMap[dk].txns += txns;
+        distMap[dk].rev += rev;
+        totalTxns += txns;
+        totalRev += rev;
+
+        if (srv.includes('ELECTRICITY')) {
+            if (!elecMap[dk]) elecMap[dk] = { name: dist, cscs: [], txns: 0, rev: 0 };
+            if (cid && !elecMap[dk].cscs.includes(cid)) elecMap[dk].cscs.push(cid);
+            elecMap[dk].txns += txns;
+            elecMap[dk].rev += rev;
+        }
+    }
+
+    return {
+        totalTxns,
+        totalRev,
+        districts: Object.values(distMap).map(d => ({ name: d.name, cscs: d.cscs.length, txns: d.txns, rev: d.rev })),
+        electricity: Object.values(elecMap).map(d => ({ name: d.name, cscs: d.cscs.length, txns: d.txns, rev: d.rev }))
+    };
+}
+
+// TAB 1: Date-Wise Upload
+async function handleDailyUpload(e) {
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    if (!files.length) return;
+    const defDate = document.getElementById('dailyDefaultDate').value || new Date().toISOString().slice(0, 10);
+    const st = document.getElementById('dailyStatus');
+    st.innerText = `Reading ${files.length} file(s)...`;
+    try {
+        const sheets = await readRowsFromFiles(files);
+        let added = 0;
+        sheets.forEach(s => {
+            if (s.rows.length < 2) return;
+            const summary = summarizeRows(s.rows);
+            if (summary.totalTxns <= 0 && summary.totalRev <= 0) return;
+            uploadedDatasets.push({ id: Date.now() + Math.random(), label: s.name, period: defDate, type: 'daily', ...summary });
+            added++;
+        });
+        saveAll();
+        st.innerText = `✓ Saved ${added} daily dataset(s)! Overall Monthly, Electricity & Uploaded Data tabs updated.`;
+    } catch (err) {
+        st.innerText = 'Error: ' + err.message;
+    }
+}
+
+// TAB 3: FY / Monthly Upload
+async function handleMonthlyUpload(e) {
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    if (!files.length) return;
+    const ym = document.getElementById('fyMonthInput').value || '2026-12';
+    const st = document.getElementById('fyUploadStatus');
+    st.innerText = `Reading ${files.length} file(s) for ${ym}...`;
+    try {
+        const sheets = await readRowsFromFiles(files);
+        let added = 0;
+        sheets.forEach(s => {
+            if (s.rows.length < 2) return;
+            const summary = summarizeRows(s.rows);
+            if (summary.totalTxns <= 0 && summary.totalRev <= 0) return;
+            uploadedDatasets.push({ id: Date.now() + Math.random(), label: s.name, period: ym, type: 'monthly', ...summary });
+            added++;
+        });
+        saveAll();
+        st.innerText = `✓ Saved ${added} monthly dataset(s) for ${ym}!`;
+    } catch (err) {
+        st.innerText = 'Error: ' + err.message;
+    }
+}
+
+// TAB 2: Overall Monthly Report
+function renderMonthlyTab() {
+    const map = {};
+    uploadedDatasets.forEach(ds => (ds.districts || []).forEach(d => {
+        const k = d.name.toUpperCase();
+        if (!map[k]) map[k] = { name: d.name, cscs: 0, txns: 0, rev: 0 };
+        map[k].cscs = Math.max(map[k].cscs, d.cscs || 0);
+        map[k].txns += d.txns || 0;
+        map[k].rev += d.rev || 0;
+    }));
+    const rows = Object.values(map).sort((a, b) => b.txns - a.txns);
+    const body = document.getElementById('monthlyBody'), foot = document.getElementById('monthlyFoot');
+    if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-400 font-semibold">No data uploaded yet. Date-Wise or FY-Wise Upload tab lo files upload cheyandi.</td></tr>';
+        foot.innerHTML = ''; return;
+    }
+    let sC = 0, sT = 0, sR = 0;
+    body.innerHTML = rows.map((d, i) => {
+        sC += d.cscs; sT += d.txns; sR += d.rev;
+        return `<tr><td class="text-center font-bold">${i + 1}</td><td class="font-bold">${d.name}</td><td class="text-center font-bold text-emerald-700">${fmt(d.cscs)}</td><td class="text-center font-extrabold text-blue-900">${fmt(d.txns)}</td><td class="text-right font-bold text-emerald-700">${fmtINR(d.rev)}</td></tr>`;
+    }).join('');
+    foot.innerHTML = `<tr><td></td><td>TOTAL (${rows.length})</td><td class="text-center text-emerald-300">${fmt(sC)}</td><td class="text-center text-cyan-300">${fmt(sT)}</td><td class="text-right text-emerald-300">${fmtINR(sR)}</td></tr>`;
+}
+
+// TAB 4: Uploaded Data
+function renderUploadedTab() {
+    const el = document.getElementById('uploadedList');
+    if (!uploadedDatasets.length) {
+        el.innerHTML = '<div class="p-6 text-center text-slate-400 font-semibold">No datasets uploaded yet.</div>';
+        return;
+    }
+    el.innerHTML = uploadedDatasets.map((ds, i) => `
+        <div class="p-3.5 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50">
+            <div>
+                <div class="font-bold text-slate-900">${ds.label} <span class="ml-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px]">${ds.period}</span></div>
+                <div class="text-[11px] text-slate-500">Txns: ${fmt(ds.totalTxns)} • Rev: ${fmtINR(ds.totalRev)} • Districts: ${(ds.districts || []).length}</div>
+            </div>
+            <button onclick="deleteDataset(${i})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold">Delete</button>
+        </div>
+    `).join('');
+}
+
+function deleteDataset(idx) {
+    uploadedDatasets.splice(idx, 1);
+    saveAll();
+    renderUploadedTab();
+}
+
+function clearAllUploadedData() {
+    if (!confirm('Clear all uploaded datasets?')) return;
+    uploadedDatasets = [];
+    saveAll();
+    renderUploadedTab();
+}
+
+// TAB 5: District Mapping
+async function handleMappingUpload(e) {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    if (rows.length < 2) return;
+    const hi = findHeaderRow(rows), h = rows[hi].map(normHdr);
+    const cscI = h.findIndex(x => x.includes('csc') || x.includes('vle id'));
+    const distI = h.findIndex(x => x.includes('district'));
+    if (cscI < 0 || distI < 0) { alert('CSC ID & District columns levu.'); return; }
+    let count = 0;
+    for (let i = hi + 1; i < rows.length; i++) {
+        const id = cleanId(rows[i][cscI]), dist = cleanText(rows[i][distI]);
+        if (id && dist) { districtMapping[id] = dist; count++; }
+    }
+    saveAll();
+    document.getElementById('mappingStatus').innerText = `✓ Mapped ${fmt(count)} CSC IDs!`;
+}
+
+// TAB 6: YTD vs Month Active
+async function handleYtdFile(e, type) {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    if (rows.length < 2) return;
+    const hi = findHeaderRow(rows), h = rows[hi].map(normHdr);
+    const cscI = h.findIndex(x => x.includes('csc') || x.includes('vle id'));
+    const distI = h.findIndex(x => x.includes('district'));
+    if (cscI < 0) { alert('CSC ID column ledu.'); return; }
+
+    const map = {};
+    for (let i = hi + 1; i < rows.length; i++) {
+        const cid = cleanId(rows[i][cscI]); if (!cid) continue;
+        const dist = (districtMapping[cid] || (distI >= 0 ? cleanText(rows[i][distI]) : '') || 'Unmapped').toUpperCase();
+        if (!map[dist]) map[dist] = [];
+        if (!map[dist].includes(cid)) map[dist].push(cid);
+    }
+    ytdStore[type] = map;
+    saveAll();
+    renderYtdTab();
+}
+
+function renderYtdTab() {
+    const yMap = ytdStore.ytd || {}, cMap = ytdStore.cur || {};
+    const keys = Array.from(new Set([...Object.keys(yMap), ...Object.keys(cMap)])).sort();
+    const body = document.getElementById('ytdBody'), foot = document.getElementById('ytdFoot');
+    if (!keys.length) {
+        body.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400 font-semibold">YTD &amp; Month files upload cheyandi.</td></tr>';
+        foot.innerHTML = ''; return;
+    }
+    let sY = 0, sC = 0, sP = 0;
+    body.innerHTML = keys.map((k, i) => {
+        const y = (yMap[k] || []).length, c = (cMap[k] || []).length, p = Math.max(0, y - c), pct = y > 0 ? ((p / y) * 100).toFixed(1) : '0.0';
+        sY += y; sC += c; sP += p;
+        return `<tr><td class="text-center font-bold">${i + 1}</td><td class="font-bold">${k}</td><td class="text-center font-bold">${fmt(y)}</td><td class="text-center font-bold text-emerald-700">${fmt(c)}</td><td class="text-center font-bold text-rose-600">${fmt(p)}</td><td class="text-center font-bold">${pct}%</td></tr>`;
+    }).join('');
+    const gp = sY > 0 ? ((sP / sY) * 100).toFixed(1) : '0.0';
+    foot.innerHTML = `<tr><td></td><td>TOTAL</td><td class="text-center">${fmt(sY)}</td><td class="text-center text-emerald-300">${fmt(sC)}</td><td class="text-center text-rose-300">${fmt(sP)}</td><td class="text-center">${gp}%</td></tr>`;
+}
+
+// TAB 7: Electricity Bill Payment
+function renderElecTab() {
+    const map = {};
+    uploadedDatasets.forEach(ds => (ds.electricity || []).forEach(d => {
+        const k = d.name.toUpperCase();
+        if (!map[k]) map[k] = { name: d.name, cscs: 0, txns: 0, rev: 0 };
+        map[k].cscs = Math.max(map[k].cscs, d.cscs || 0);
+        map[k].txns += d.txns || 0;
+        map[k].rev += d.rev || 0;
+    }));
+    const rows = Object.values(map).sort((a, b) => b.txns - a.txns);
+    const body = document.getElementById('elecBody'), foot = document.getElementById('elecFoot');
+    if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-400 font-semibold">No Electricity Bill Payment data yet.</td></tr>';
+        foot.innerHTML = ''; return;
+    }
+    let sC = 0, sT = 0, sR = 0;
+    body.innerHTML = rows.map((d, i) => {
+        sC += d.cscs; sT += d.txns; sR += d.rev;
+        return `<tr><td class="text-center font-bold">${i + 1}</td><td class="font-bold">${d.name}</td><td class="text-center font-bold text-emerald-700">${fmt(d.cscs)}</td><td class="text-center font-extrabold text-blue-900">${fmt(d.txns)}</td><td class="text-right font-bold text-emerald-700">${fmtINR(d.rev)}</td></tr>`;
+    }).join('');
+    foot.innerHTML = `<tr><td></td><td>TOTAL (${rows.length})</td><td class="text-center text-emerald-300">${fmt(sC)}</td><td class="text-center text-cyan-300">${fmt(sT)}</td><td class="text-right text-emerald-300">${fmtINR(sR)}</td></tr>`;
+}
+
+// TAB 8: 🎯 FY TARGET VS ACHIEVEMENT
+async function uploadFyTargetFile(e, type) {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    const fy = document.getElementById('fyTgtSelect').value;
+    const st = document.getElementById('fyTgtStatus');
+    st.innerText = `Reading ${type === 'target' ? 'Target' : 'Achievement'} Excel for FY ${fy}...`;
+
+    try {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+        if (!rows || rows.length < 2) { st.innerText = 'File lo valid rows levu.'; return; }
+
+        const hi = findHeaderRow(rows), h = (rows[hi] || []).map(normHdr);
+        const distI = h.findIndex(x => x.includes('district'));
+        const vleI  = h.findIndex(x => x.includes('vle') || x.includes('csc'));
+        const txnI  = h.findIndex(x => x.includes('txn') || x.includes('transaction') || x.includes('count'));
+        const revI  = h.findIndex(x => x.includes('rev') || x.includes('amount'));
+        const tgtFallback = h.findIndex(x => x.includes('target'));
+
+        if (distI < 0) { st.innerText = 'Excel lo "District" column ledu.'; return; }
+
+        const map = {};
+        for (let i = hi + 1; i < rows.length; i++) {
+            const dist = cleanText(rows[i][distI]);
+            if (!dist || dist.toLowerCase().includes('total')) continue;
+            const k = dist.toUpperCase();
+            if (!map[k]) map[k] = { name: dist, vles: 0, txns: 0, rev: 0 };
+            if (vleI >= 0) map[k].vles += cleanNum(rows[i][vleI]) || (type === 'ach' && rows[i][vleI] ? 1 : 0);
+            map[k].txns += txnI >= 0 ? cleanNum(rows[i][txnI]) : (type === 'target' && tgtFallback >= 0 ? cleanNum(rows[i][tgtFallback]) : 1);
+            if (revI >= 0) map[k].rev += cleanNum(rows[i][revI]);
+        }
+
+        if (type === 'target') fyTgtStore[fy] = map;
+        else fyAchStore[fy] = map;
+
+        saveAll();
+        st.innerText = `✓ FY ${fy} ${type === 'target' ? 'Target' : 'Achievement'} saved (${Object.keys(map).length} Districts)!`;
+        renderFyTargetTable();
+    } catch (err) {
+        st.innerText = 'Error: ' + err.message;
+    }
+}
+
+function renderFyTargetTable() {
+    const fy = document.getElementById('fyTgtSelect').value;
+    const tMap = fyTgtStore[fy] || {}, aMap = fyAchStore[fy] || {};
+    const keys = Array.from(new Set([...Object.keys(tMap), ...Object.keys(aMap)]));
+    const body = document.getElementById('fyTgtBody'), foot = document.getElementById('fyTgtFoot');
+
+    if (!keys.length) {
+        body.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-slate-400 font-semibold">FY ${fy} Target &amp; Achievement Excel files upload cheyandi.</td></tr>`;
+        foot.innerHTML = ''; return;
+    }
+
+    let sTV = 0, sAV = 0, sTT = 0, sAT = 0, sTR = 0, sAR = 0;
+    const rows = keys.map(k => {
+        const t = tMap[k] || { name: aMap[k]?.name || k, vles: 0, txns: 0, rev: 0 };
+        const a = aMap[k] || { name: t.name, vles: 0, txns: 0, rev: 0 };
+        const pct = t.txns > 0 ? (a.txns / t.txns) * 100 : 0;
+        return { name: a.name || t.name, tv: t.vles, av: a.vles, tt: t.txns, at: a.txns, pend: Math.max(0, t.txns - a.txns), pct, tr: t.rev, ar: a.rev };
+    }).sort((a, b) => b.pct - a.pct);
+
+    body.innerHTML = rows.map((r, i) => {
+        sTV += r.tv; sAV += r.av; sTT += r.tt; sAT += r.at; sTR += r.tr; sAR += r.ar;
+        const cls = r.pct >= 100 ? 'bg-emerald-100 text-emerald-800' : (r.pct >= 75 ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-700');
+        return `<tr>
+            <td class="text-center font-bold text-slate-500">${i + 1}</td>
+            <td class="font-bold text-slate-900 whitespace-nowrap">${r.name}</td>
+            <td class="text-center">${fmt(r.tv)}</td>
+            <td class="text-center font-bold text-emerald-700">${fmt(r.av)}</td>
+            <td class="text-center font-semibold text-indigo-800">${fmt(r.tt)}</td>
+            <td class="text-center font-extrabold text-blue-900">${fmt(r.at)}</td>
+            <td class="text-center font-bold text-rose-600">${fmt(r.pend)}</td>
+            <td class="text-center"><span class="pill ${cls}">${r.pct.toFixed(1)}%</span></td>
+            <td class="text-right">${fmtINR(r.tr)}</td>
+            <td class="text-right font-bold text-emerald-700">${fmtINR(r.ar)}</td>
+        </tr>`;
+    }).join('');
+
+    const gPct = sTT > 0 ? ((sAT / sTT) * 100).toFixed(1) : '0.0';
+    foot.innerHTML = `<tr><td></td><td>TOTAL (${rows.length})</td><td class="text-center">${fmt(sTV)}</td><td class="text-center text-emerald-300">${fmt(sAV)}</td><td class="text-center text-indigo-200">${fmt(sTT)}</td><td class="text-center text-cyan-300">${fmt(sAT)}</td><td class="text-center text-rose-300">${fmt(Math.max(0, sTT - sAT))}</td><td class="text-center text-amber-300">${gPct}%</td><td class="text-right">${fmtINR(sTR)}</td><td class="text-right text-emerald-300">${fmtINR(sAR)}</td></tr>`;
+}
+
+function exportTableToExcel(tableId, filename) {
+    const tbl = document.getElementById(tableId);
+    if (!tbl) return;
+    const wb = XLSX.utils.table_to_book(tbl, { sheet: 'Report' });
+    XLSX.writeFile(wb, filename);
+}
+
+// Init
+document.getElementById('dailyDefaultDate').value = new Date().toISOString().slice(0, 10);
+updateBadges();
+</script>
+</body>
+</html>

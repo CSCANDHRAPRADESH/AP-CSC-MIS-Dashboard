@@ -2706,8 +2706,8 @@ function renderYtdActiveReport() {
                 document.getElementById('vleProfileGrid').innerHTML = flds.map(f => `<div class="bg-white border border-amber-200 rounded-xl px-3 py-2"><span class="text-[10px] font-bold uppercase text-amber-800 block">${f.label}</span><span class="font-bold text-slate-900 text-xs">${f.value}</span></div>`).join('');
             } else {
                 vpc.classList.add('hidden'); currentVleProfileData = null;
-                mh.innerText = `${periodLabel} CSCs`;
-                c2.innerText = `${periodLabel} CSCs`;
+               mh.innerText = 'Unique CSCs';
+               c2.innerText = 'Unique CSCs';
                 gh.innerText = isDistD ? 'Service Name' : (isVle ? 'VLE Name' : (rT === 'District' ? 'District Name' : 'Service Name'));
                 ph.classList.toggle('hidden', !isDual);
             }

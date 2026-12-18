@@ -797,7 +797,7 @@ function lookupQuickCscId(targetCid = null, autoShowProfile = true) {
                 matchedRows++;
                 if (!vleName && sN >= 0 && rows[i][sN]) vleName = rows[i][sN].toString().trim();
                 if (!curDist && sD >= 0 && rows[i][sD]) curDist = cleanDistText(rows[i][sD]);
-                if (sT >= 0) txns += parseNumber(rows[i][sT]);
+                txns += (sT >= 0) ? parseNumber(rows[i][sT]) : 1;
                 if (sR >= 0) revP += Math.round(parseNumber(rows[i][sR]) * 100);
             }
         }
@@ -1165,7 +1165,7 @@ function renderElectricityReport() {
         const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
         const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
         const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
-        const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+        const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'count'], ['txn count', 'transaction count', 'transactions', 'txns', 'count'], ['id', 'csc', 'vle', 'ref', 'amount', 'amt', 'revenue', 'rev', 'date', 'mobile', 'phone']);
         for (let i = hi.idx + 1; i < rows.length; i++) {
             const r = rows[i]; if (!isDed && !isElectricityRow(r, srvIdx, prodIdx)) continue;
             const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '', vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
@@ -1307,21 +1307,40 @@ function saveManualMapping() {}
 function restoreManualPref() { return false; }
 function updateGroupLabel() { let t = document.querySelector('input[name="reportType"]:checked').value; document.getElementById('productColDiv').classList.toggle('hidden', t !== 'Service & Product'); autoSelectPriority('mapGroup', t === 'District' ? ['district', 'district name'] : ['service', 'service group'], t === 'District' ? ['district'] : ['service']); }
 
-// FIXED: Strict exclusion of CSC ID / VLE ID / Date / Revenue from Amount auto-detection
+// STRICT FIXED: Excludes ID/CSC/VLE/Ref/Amount/Revenue from Transactions & Amount auto-detection
 function setupMappingUI() {
     const sh = getSampleHeaderRow(); if (!sh.length) return false;
     ['mapGroup','mapProduct','mapCscId','mapVleName','mapTxn','mapAmt','mapRev'].forEach(id => {
         const s = document.getElementById(id); s.innerHTML = '';
+        if (id === 'mapTxn') s.add(new Option('-- Row Count (1 per row) --', -1));
         if (id === 'mapAmt') s.add(new Option('-- None (No Amount Column) --', -1));
         sh.forEach((h, i) => s.add(new Option(`[Col ${i+1}] ${h || i+1}`, i)));
     });
     updateGroupLabel();
     autoSelectPriority('mapCscId', ['csc id', 'vle id', 'cscid'], ['csc id', 'vle id'], ['name']);
     autoSelectPriority('mapVleName', ['vle name', 'vlename', 'operator name'], ['vle name', 'operator']);
-    autoSelectPriority('mapTxn', ['transactions', 'txn count', 'txns', 'total transactions'], ['txn count', 'transactions', 'txns'], ['amount', 'amt', 'rev', 'id']);
-    const amtFound = autoSelectPriority('mapAmt', ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'txn amount', 'amount', 'amt'], ['csc', 'vle', 'id', 'rev', 'revenue', 'comm', 'date', 'txn count', 'count']);
+    const txnFound = autoSelectPriority(
+        'mapTxn',
+        ['transactions', 'txn count', 'transaction count', 'total transactions', 'no of txns', 'no of transactions', 'txns', 'count'],
+        ['txn count', 'transaction count', 'transactions', 'txns', 'count'],
+        ['id', 'csc', 'vle', 'ref', 'num', 'no', 'code', 'amount', 'amt', 'rev', 'revenue', 'comm', 'date', 'mobile', 'phone', 'name']
+    );
+    if (!txnFound) document.getElementById('mapTxn').value = "-1";
+
+    const amtFound = autoSelectPriority(
+        'mapAmt',
+        ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'],
+        ['total amount', 'txn amount', 'amount', 'amt'],
+        ['csc', 'vle', 'id', 'rev', 'revenue', 'comm', 'date', 'txn count', 'count']
+    );
     if (!amtFound) document.getElementById('mapAmt').value = "-1";
-    autoSelectPriority('mapRev', ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['revenue', 'rev', 'commission'], ['reversal', 'reverse', 'id']);
+
+    autoSelectPriority(
+        'mapRev',
+        ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'],
+        ['revenue', 'rev', 'commission'],
+        ['reversal', 'reverse', 'id']
+    );
     return true;
 }
 
@@ -1344,9 +1363,8 @@ function toggleSelectAll() {}
 function updateSelectAllState() {}
 function updateDropdownBtnText() {}
 
-// FIXED: Report Title, Period Date, Unique CSCs label, and safe Amount summation (aI >= 0)
+// FIXED: Report Title, Period Date, Unique CSCs label, safe Txns (tI >= 0 ? val : 1) & safe Amount (aI >= 0)
 function generateFilteredReport() {
-    const sh = getSampleHeaderRow();
     const gI = parseInt(document.getElementById('mapGroup').value);
     const cI = parseInt(document.getElementById('mapCscId').value);
     const tI = parseInt(document.getElementById('mapTxn').value);
@@ -1364,7 +1382,7 @@ function generateFilteredReport() {
             if (!g || g.toLowerCase().includes('total')) continue;
             if (!map[g]) map[g] = { name: g, cscs: new Set(), txns: 0, amt: 0, rev: 0 };
             if (cI >= 0 && r[cI]) map[g].cscs.add(cleanCscId(r[cI]));
-            map[g].txns += parseNumber(r[tI]);
+            map[g].txns += (tI >= 0) ? parseNumber(r[tI]) : 1;
             if (aI >= 0) map[g].amt += parseNumber(r[aI]);
             map[g].rev += parseNumber(r[rI]);
         }
@@ -1519,8 +1537,8 @@ function computeFyAchievementFromUploaded(fy) {
         const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
         const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
         const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
-        const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
-        const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['revenue', 'rev', 'commission'], ['reversal', 'reverse']);
+        const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'count'], ['txn count', 'transaction count', 'transactions', 'txns', 'count'], ['id', 'csc', 'vle', 'ref', 'amount', 'amt', 'revenue', 'rev', 'date', 'mobile', 'phone']);
+        const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['revenue', 'rev', 'commission'], ['reversal', 'reverse', 'id']);
 
         for (let i = hi.idx + 1; i < rows.length; i++) {
             const r = rows[i];

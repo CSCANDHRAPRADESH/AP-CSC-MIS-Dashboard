@@ -233,6 +233,7 @@
                     </button>
                     <button id="tabYtdActiveBtn" onclick="setUploadMode('ytdActive')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">YTD vs Month Active</button>
                     <button id="tabElectricityBtn" onclick="setUploadMode('electricity')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">Electricity Bill Payment</button>
+                    <button type="button" id="tbtn_fyTarget" onclick="openFyTargetOverlay()" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">🎯 FY Target vs Achievement</button>
                 </div>
 
                 <!-- Daily Upload Panel -->
@@ -265,7 +266,7 @@
                     </div>
                 </div>
 
-                <!-- FY-Wise Strict Manual Upload Panel (FY 2024-25, FY 2025-26, FY 2026-27) -->
+                <!-- FY-Wise Strict Manual Upload Panel -->
                 <div id="fyUploadPanel" class="hidden text-left mt-2 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                         <div>
@@ -276,7 +277,6 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <!-- FY 2024-2025 -->
                         <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
                             <div class="px-4 py-3 bg-gradient-to-r from-slate-800 to-slate-700 text-white flex justify-between items-center">
                                 <div>
@@ -302,7 +302,6 @@
                             <div id="fyFilesList_2024-2025" class="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs flex-1"></div>
                         </div>
 
-                        <!-- FY 2025-2026 -->
                         <div class="bg-white rounded-2xl border border-blue-200 shadow-xs overflow-hidden flex flex-col">
                             <div class="px-4 py-3 bg-gradient-to-r from-blue-900 to-blue-700 text-white flex justify-between items-center">
                                 <div>
@@ -328,7 +327,6 @@
                             <div id="fyFilesList_2025-2026" class="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs flex-1"></div>
                         </div>
 
-                        <!-- FY 2026-2027 -->
                         <div class="bg-white rounded-2xl border border-emerald-200 shadow-xs overflow-hidden flex flex-col">
                             <div class="px-4 py-3 bg-gradient-to-r from-emerald-800 to-emerald-600 text-white flex justify-between items-center">
                                 <div>
@@ -464,7 +462,6 @@
                                 </div>
                             </div>
 
-                            <!-- YTD KPI Strip -->
                             <div id="ytdKpiGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
 
                             <div data-html2canvas-ignore="true" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
@@ -607,7 +604,6 @@
                                 </div>
                             </div>
 
-                            <!-- Electricity KPI Summary Cards -->
                             <div id="elecKpiGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
 
                             <div data-html2canvas-ignore="true" id="elecFilesListWrap" class="hidden bg-white rounded-xl border border-amber-200 overflow-hidden">
@@ -618,7 +614,6 @@
                                 <div id="elecDedicatedFilesList" class="max-h-40 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
                             </div>
 
-                            <!-- Electricity VLE Profile Card -->
                             <div id="elecVleProfileCard" class="hidden p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/50 border border-amber-200 shadow-2xs space-y-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-amber-200/80">
                                     <div class="flex items-center gap-3">
@@ -692,7 +687,7 @@
                     <span class="font-bold text-slate-700 text-xs uppercase tracking-wider">Sort By</span>
                     <select id="sortBy" class="w-full border-slate-300 border p-2.5 rounded-xl bg-white text-sm mt-2">
                         <option value="txns" selected>Transactions (Highest to Lowest)</option>
-                        <option value="monthCscs">Active CSCs (Highest to Lowest)</option>
+                        <option value="monthCscs">Unique CSCs (Highest to Lowest)</option>
                         <option value="degrowth">Degrowth (Highest Drop First)</option>
                         <option value="amt">Total Amount (Highest to Lowest)</option>
                         <option value="rev">Total Revenue (Highest to Lowest)</option>
@@ -755,7 +750,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-6">
                     <div class="kpi-card border-l-4 border-l-emerald-500">
-                        <span id="card2Label" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Month CSCs</span>
+                        <span id="card2Label" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Unique CSCs</span>
                         <p id="totMonthCscs" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
                     </div>
                     <div class="kpi-card border-l-4 border-l-blue-600">
@@ -780,7 +775,7 @@
                                 <th class="py-3 px-2.5 text-center w-12">S.No.</th>
                                 <th id="tableGroupHeader" class="py-3 px-3.5">Group Name</th>
                                 <th id="tableProductHeader" class="py-3 px-3 hidden">Product Name</th>
-                                <th id="tableMonthCscHeader" class="py-3 px-3 text-center">Month CSCs</th>
+                                <th id="tableMonthCscHeader" class="py-3 px-3 text-center">Unique CSCs</th>
                                 <th class="py-3 px-3 text-center">Transactions</th>
                                 <th id="tableDegrowthHeader" class="py-3 px-3 text-center hidden">Growth / Degrowth</th>
                                 <th class="py-3 px-3 text-right">Total Amount (₹)</th>
@@ -884,6 +879,87 @@
                     <span id="rawPageNumBadge" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-900 font-bold border border-blue-200">Page 1 / 1</span>
                     <button id="rawNextBtn" onclick="changeRawPreviewPage(1)" class="px-3 py-1.5 rounded-xl border bg-white font-bold disabled:opacity-40">Next →</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🎯 FY TARGET VS ACHIEVEMENT OVERLAY -->
+    <div id="fyTargetOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 overflow-y-auto p-3 sm:p-6">
+        <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                <div>
+                    <h2 class="text-lg font-extrabold text-indigo-950">🎯 FY Target vs Achievement (District-Wise)</h2>
+                    <p class="text-xs text-slate-500">Target Excel upload cheyandi — Achievement mee uploaded 2026-2027 MIS data nundi automatic ga pakkane vastundi.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="fyTgtSelect" onchange="renderFyTargetOverlayTable()" class="border border-indigo-300 rounded-xl px-3 py-1.5 text-xs font-extrabold text-indigo-950 bg-indigo-50">
+                        <option value="2024-2025">FY 2024-2025</option>
+                        <option value="2025-2026">FY 2025-2026</option>
+                        <option value="2026-2027" selected>FY 2026-2027</option>
+                    </select>
+                    <select id="fyTgtServiceFilter" onchange="renderFyTargetOverlayTable()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 bg-white">
+                        <option value="ALL">All Services</option>
+                        <option value="ELECTRICITY" selected>Electricity Bill Payment Only</option>
+                    </select>
+                    <button type="button" onclick="downloadFyTargetOverlayExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Download Excel</button>
+                    <button type="button" onclick="closeFyTargetOverlay()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold">✕ Close</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <label class="p-4 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/50 cursor-pointer hover:bg-indigo-50 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-extrabold text-indigo-950">1. Upload FY Target Excel / CSV</div>
+                        <div class="text-[11px] text-slate-500">Upload chesaka District, Target VLEs, Txns, Rev columns verify cheyochu</div>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold shrink-0">Upload Target</span>
+                    <input type="file" accept=".xlsx,.xls,.csv" onchange="uploadFyTargetOverlay(event, 'target')" class="hidden">
+                </label>
+                <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/60 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-extrabold text-emerald-950">2. Achievement (Auto-Calculated)</div>
+                        <div class="text-[11px] text-emerald-800">Mee uploaded MIS data nundi direct ga calculate avthundi</div>
+                    </div>
+                    <label class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0 cursor-pointer">
+                        Manual Ach
+                        <input type="file" accept=".xlsx,.xls,.csv" onchange="uploadFyTargetOverlay(event, 'ach')" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <div id="fyTgtColMapper" class="hidden p-3.5 bg-amber-50 border border-amber-300 rounded-xl flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-extrabold text-amber-950">Verify Columns:</span>
+                <select id="mapTgtDist" class="border border-amber-300 rounded-lg px-2 py-1 bg-white font-bold"></select>
+                <select id="mapTgtVle" class="border border-amber-300 rounded-lg px-2 py-1 bg-white font-bold"></select>
+                <select id="mapTgtTxn" class="border border-amber-300 rounded-lg px-2 py-1 bg-white font-bold"></select>
+                <select id="mapTgtRev" class="border border-amber-300 rounded-lg px-2 py-1 bg-white font-bold"></select>
+                <button type="button" onclick="applyFyTargetMapping()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-extrabold">Apply Target →</button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="fyTgtOverlayStatus" class="text-xs font-bold text-indigo-800"></div>
+                <button type="button" id="clearManualAchBtn" onclick="clearManualFyAch()" class="hidden px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Use Auto-Calculated MIS Data Instead</button>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table id="fyTgtOverlayTable" class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-900 text-white uppercase text-[11px]">
+                        <tr>
+                            <th class="p-3 text-center">S.No</th>
+                            <th class="p-3">District</th>
+                            <th class="p-3 text-center">Target VLEs</th>
+                            <th class="p-3 text-center">Ach VLEs</th>
+                            <th class="p-3 text-center">Target Txns</th>
+                            <th class="p-3 text-center">Ach Txns</th>
+                            <th class="p-3 text-center">Pending Txns</th>
+                            <th class="p-3 text-center">Txns Ach %</th>
+                            <th class="p-3 text-right">Target Rev (₹)</th>
+                            <th class="p-3 text-right">Ach Rev (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fyTgtOverlayBody"></tbody>
+                    <tfoot id="fyTgtOverlayFoot" class="bg-slate-900 text-white font-extrabold"></tfoot>
+                </table>
             </div>
         </div>
     </div>
@@ -1707,7 +1783,6 @@
                 footEl.innerHTML = ""; return;
             }
 
-            // VIEW 3: MONTH-WISE SUMMARY (Txns & CSCs per Month)
             if (mode === 'monthSummary') {
                 let mRows = elecMonthSummaryStore.filter(m => selMonth === 'ALL' || m.ym === selMonth);
                 if (q) mRows = mRows.filter(m => m.label.toLowerCase().includes(q) || m.topDist.toLowerCase().includes(q));
@@ -1749,7 +1824,6 @@
 
             const monthColsHtml = months.map(ym => `<th class="py-3 px-2.5 text-center whitespace-nowrap">${formatElecPeriodLabel(ym)}</th>`).join('');
 
-            // VIEW 1: DISTRICT ABSTRACT
             if (mode === 'abstract') {
                 headEl.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-2.5 text-center w-12">Sno</th><th class="py-3 px-3.5">District</th><th class="py-3 px-3 text-center whitespace-nowrap">Active CSCs</th>${monthColsHtml}<th class="py-3 px-3.5 text-center whitespace-nowrap">Total Txns</th></tr>`;
 
@@ -1803,7 +1877,6 @@
                 }).join('');
                 footEl.innerHTML = `<tr><td class="py-3 px-2.5"></td><td class="py-3 px-3.5 font-extrabold tracking-wide">TOTAL (${rowsArr.length})</td><td class="py-3 px-3 text-center font-extrabold text-emerald-300">${totCscs.toLocaleString('en-IN')}</td>${footMonthCells}<td class="py-3 px-3.5 text-center font-extrabold text-cyan-300">${grandTotal.toLocaleString('en-IN')}</td></tr>`;
             } else {
-                // VIEW 2: VLE-WISE TRANSACTIONS
                 headEl.innerHTML = `<tr class="table-header font-semibold"><th class="py-3 px-2.5 text-center w-12">Sno</th><th class="py-3 px-3 text-center">CSC ID</th><th class="py-3 px-3.5">VLE Name</th><th class="py-3 px-3">District</th>${monthColsHtml}<th class="py-3 px-3.5 text-center whitespace-nowrap">Total Txns</th></tr>`;
 
                 let rowsArr = Array.from(vleMap.values()).map(v => ({
@@ -1964,8 +2037,7 @@
                 }
             }, 50);
         }
-
-        function getOrdinalSuffix(dayNum) {
+function getOrdinalSuffix(dayNum) {
             const n = Number(dayNum);
             if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
             if (n % 10 === 1) return `${n}st`; if (n % 10 === 2) return `${n}nd`; if (n % 10 === 3) return `${n}rd`;
@@ -1986,7 +2058,7 @@
             const calc = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             return calc.startsWith(selYm + '-') ? calc : `${selYm}-01`;
         }
-function renderYtdActiveReport() {
+        function renderYtdActiveReport() {
             syncDedicatedReportKeys();
             const mInp = document.getElementById('ytdActiveMonthInput');
             const yDateInp = document.getElementById('yesterdayActiveDateInput');
@@ -2480,8 +2552,8 @@ function renderYtdActiveReport() {
             updateGroupLabel();
             if (!pres || !restoreManualPref('mapCscId', sh)) autoSelectPriority('mapCscId', ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
             if (!pres || !restoreManualPref('mapVleName', sh)) autoSelectPriority('mapVleName', ['vle name', 'vlename', 'operator name', 'name'], ['vle name', 'vlename', 'operator name'], ['district', 'service', 'product', 'group', 'state', 'id']);
-            if (!pres || !restoreManualPref('mapTxn', sh)) autoSelectPriority('mapTxn', ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
-            if (!pres || !restoreManualPref('mapAmt', sh)) autoSelectPriority('mapAmt', ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
+            if (!pres || !restoreManualPref('mapTxn', sh)) autoSelectPriority('mapTxn', ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev', 'id', 'csc', 'vle']);
+            if (!pres || !restoreManualPref('mapAmt', sh)) autoSelectPriority('mapAmt', ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission', 'id', 'csc', 'vle']);
             if (!pres || !restoreManualPref('mapRev', sh)) autoSelectPriority('mapRev', ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
             if (pres) { restoreManualPref('mapGroup', sh); restoreManualPref('mapProduct', sh); }
             return true;
@@ -2686,7 +2758,6 @@ function renderYtdActiveReport() {
             const tb = document.getElementById('tableBody'), tf = document.getElementById('tableFoot'), ph = document.getElementById('tableProductHeader'), gh = document.getElementById('tableGroupHeader'), mh = document.getElementById('tableMonthCscHeader'), dh = document.getElementById('tableDegrowthHeader'), db = document.getElementById('degrowthSummaryBanner'), vpc = document.getElementById('vleProfileCard'), c2 = document.getElementById('card2Label');
             tb.innerHTML = '';
 
-            const periodLabel = formatDisplayDate(lk);
             if (isVleD) {
                 gh.innerText = 'Service Name'; ph.classList.toggle('hidden', !isDual);
                 mh.innerText = 'Status'; c2.innerText = 'Total Txns';
@@ -2706,8 +2777,8 @@ function renderYtdActiveReport() {
                 document.getElementById('vleProfileGrid').innerHTML = flds.map(f => `<div class="bg-white border border-amber-200 rounded-xl px-3 py-2"><span class="text-[10px] font-bold uppercase text-amber-800 block">${f.label}</span><span class="font-bold text-slate-900 text-xs">${f.value}</span></div>`).join('');
             } else {
                 vpc.classList.add('hidden'); currentVleProfileData = null;
-               mh.innerText = 'Unique CSCs';
-               c2.innerText = 'Unique CSCs';
+                mh.innerText = 'Unique CSCs';
+                c2.innerText = 'Unique CSCs';
                 gh.innerText = isDistD ? 'Service Name' : (isVle ? 'VLE Name' : (rT === 'District' ? 'District Name' : 'Service Name'));
                 ph.classList.toggle('hidden', !isDual);
             }
@@ -2821,6 +2892,205 @@ function renderYtdActiveReport() {
                 });
                 pdf.save(`${getExportFilenameBase()}.pdf`); b.innerHTML = o;
             } catch (err) { alert("Error generating PDF: " + err.message); b.innerHTML = o; }
+        }
+
+        // ================= 🎯 FY TARGET VS ACHIEVEMENT OVERLAY =================
+        const FY_TGT_OV_KEY = 'AP_CSC_FY_TARGET_DATA_V1', FY_ACH_OV_KEY = 'AP_CSC_FY_ACH_DATA_V1';
+        let fyTgtOv = JSON.parse(localStorage.getItem(FY_TGT_OV_KEY) || '{}');
+        let fyAchOv = JSON.parse(localStorage.getItem(FY_ACH_OV_KEY) || '{}');
+        let rawFyTargetRows = [], rawFyTargetHi = 0, rawFyTargetType = 'target';
+
+        function openFyTargetOverlay() {
+            document.getElementById('fyTargetOverlay').classList.remove('hidden');
+            renderFyTargetOverlayTable();
+        }
+        function closeFyTargetOverlay() {
+            document.getElementById('fyTargetOverlay').classList.add('hidden');
+        }
+        function clearManualFyAch() {
+            const fy = document.getElementById('fyTgtSelect').value;
+            delete fyAchOv[fy];
+            localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify(fyAchOv));
+            renderFyTargetOverlayTable();
+        }
+        const _cn = (v) => Number(String(v ?? 0).replace(/[₹,\s]/g, '')) || 0;
+
+        async function uploadFyTargetOverlay(e, type) {
+            const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+            const fy = document.getElementById('fyTgtSelect').value;
+            const st = document.getElementById('fyTgtOverlayStatus');
+            st.innerText = `Reading ${type === 'target' ? 'Target' : 'Achievement'} Excel...`;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+                if (!rows || rows.length < 2) { st.innerText = 'File lo valid rows levu.'; return; }
+
+                let hi = 0;
+                for (let i = 0; i < Math.min(20, rows.length); i++) {
+                    if (rows[i].filter(c => c !== '' && c != null).length >= 2) { hi = i; break; }
+                }
+                rawFyTargetRows = rows; rawFyTargetHi = hi; rawFyTargetType = type;
+
+                const hdr = rows[hi];
+                const fillSel = (id, label, kw) => {
+                    const s = document.getElementById(id);
+                    s.innerHTML = `<option value="-1">-- ${label} (None) --</option>`;
+                    hdr.forEach((h, i) => s.add(new Option(`${label}: ${h || 'Col ' + (i + 1)}`, i)));
+                    const auto = hdr.findIndex(h => kw.some(k => String(h || '').toLowerCase().includes(k)));
+                    if (auto >= 0) s.value = auto;
+                };
+
+                fillSel('mapTgtDist', 'District', ['district', 'dist']);
+                fillSel('mapTgtVle',  'Target VLEs', ['vle', 'csc', 'active']);
+                fillSel('mapTgtTxn',  'Target Txns', ['txn', 'transaction', 'count', 'target']);
+                fillSel('mapTgtRev',  'Target Rev',  ['rev', 'amount', 'amt', 'value', 'comm']);
+
+                document.getElementById('fyTgtColMapper').classList.remove('hidden');
+                st.innerText = `Columns verify chesi "Apply Target →" click cheyandi (FY ${fy}).`;
+            } catch (err) { st.innerText = 'Error: ' + err.message; }
+        }
+
+        function applyFyTargetMapping() {
+            const fy = document.getElementById('fyTgtSelect').value;
+            const dI = parseInt(document.getElementById('mapTgtDist').value);
+            const vI = parseInt(document.getElementById('mapTgtVle').value);
+            const tI = parseInt(document.getElementById('mapTgtTxn').value);
+            const rI = parseInt(document.getElementById('mapTgtRev').value);
+            if (dI < 0) { alert('District column select cheyandi.'); return; }
+
+            const map = {};
+            for (let i = rawFyTargetHi + 1; i < rawFyTargetRows.length; i++) {
+                const row = rawFyTargetRows[i];
+                const dist = String(row[dI] || '').replace(/\s+/g, ' ').trim();
+                if (!dist || dist.toLowerCase().includes('total') || dist.toLowerCase() === 'district') continue;
+                const k = dist.toUpperCase();
+                if (!map[k]) map[k] = { name: dist, vles: 0, txns: 0, rev: 0 };
+                if (vI >= 0) map[k].vles += _cn(row[vI]);
+                if (tI >= 0) map[k].txns += _cn(row[tI]);
+                if (rI >= 0) map[k].rev += _cn(row[rI]);
+            }
+
+            if (rawFyTargetType === 'target') { fyTgtOv[fy] = map; localStorage.setItem(FY_TGT_OV_KEY, JSON.stringify(fyTgtOv)); }
+            else { fyAchOv[fy] = map; localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify(fyAchOv)); }
+
+            document.getElementById('fyTgtColMapper').classList.add('hidden');
+            document.getElementById('fyTgtOverlayStatus').innerText = `✓ FY ${fy} ${rawFyTargetType === 'target' ? 'Target' : 'Achievement'} saved (${Object.keys(map).length} Districts)!`;
+            renderFyTargetOverlayTable();
+        }
+
+        function computeFyAchievementFromUploaded(fy, serviceFilter) {
+            const fyMonths = getFyMonths(fy) || [];
+            const fyMonthSet = new Set(fyMonths);
+            const achMap = {};
+
+            const sourceKeys = [...getElecKeys(), ...getMonthlyKeys(), ...getFyKeys(), ...getDailyKeys()];
+            const elecYmSet = new Set(getElecKeys().map(k => (k.match(/(\d{4}-\d{2})/) || [])[1]).filter(Boolean));
+            const mYmSet = new Set(getMonthlyKeys().map(k => k.replace('MONTH_', '').slice(0, 7)));
+
+            sourceKeys.forEach(dk => {
+                const isDedElec = dk.startsWith('ELEC_');
+                const keyFyMatch = dk.match(/^FY_(\d{4}-\d{4})_/);
+                if (keyFyMatch && keyFyMatch[1] !== fy) return;
+
+                const keyYmMatch = dk.match(/(\d{4}-\d{2})/);
+                const keyYm = keyYmMatch ? keyYmMatch[1] : '';
+                if (fyMonthSet.size && keyYm && !fyMonthSet.has(keyYm)) return;
+
+                if (!isDedElec && dk.startsWith('MONTH_') && elecYmSet.has(keyYm)) return;
+                if (!isDedElec && !dk.startsWith('MONTH_') && !dk.startsWith('FY_') && (elecYmSet.has(keyYm) || mYmSet.has(keyYm))) return;
+
+                const rows = savedDatasets[dk] || [];
+                const hi = getHeaderRowFromSheet(rows);
+                if (hi.idx < 0) return;
+
+                const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'vle id', 'user id'], ['name']);
+                const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+                const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
+                const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
+                const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'count'], ['txn count', 'transaction count', 'transactions', 'txns', 'count'], ['id', 'csc', 'vle', 'ref', 'amount', 'amt', 'revenue', 'rev', 'date', 'mobile', 'phone']);
+                const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['revenue', 'rev', 'commission'], ['reversal', 'reverse', 'id']);
+
+                for (let i = hi.idx + 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    if (serviceFilter === 'ELECTRICITY' && !isDedElec && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+
+                    const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
+                    let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
+                    if (cid && districtMasterMap[cid]) dist = districtMasterMap[cid];
+                    if (!dist || dist.toLowerCase().includes('total')) continue;
+
+                    const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+                    const rev = revIdx >= 0 ? parseNumber(r[revIdx]) : 0;
+                    if (txns <= 0 && rev <= 0) continue;
+
+                    const k = dist.toUpperCase();
+                    if (!achMap[k]) achMap[k] = { name: dist, cscSet: new Set(), txns: 0, rev: 0 };
+                    if (cid) achMap[k].cscSet.add(cid);
+                    achMap[k].txns += txns;
+                    achMap[k].rev += rev;
+                }
+            });
+
+            const out = {};
+            Object.keys(achMap).forEach(k => {
+                out[k] = { name: achMap[k].name, vles: achMap[k].cscSet.size, txns: achMap[k].txns, rev: achMap[k].rev };
+            });
+            return out;
+        }
+
+        function renderFyTargetOverlayTable() {
+            const fy = document.getElementById('fyTgtSelect').value;
+            const srvFilter = document.getElementById('fyTgtServiceFilter')?.value || 'ELECTRICITY';
+            const tM = fyTgtOv[fy] || {};
+            const hasManualAch = !!(fyAchOv[fy] && Object.keys(fyAchOv[fy]).length);
+            const aM = hasManualAch ? fyAchOv[fy] : computeFyAchievementFromUploaded(fy, srvFilter);
+            const keys = Array.from(new Set([...Object.keys(tM), ...Object.keys(aM)]));
+            const body = document.getElementById('fyTgtOverlayBody'), foot = document.getElementById('fyTgtOverlayFoot');
+            const st = document.getElementById('fyTgtOverlayStatus');
+            const clrBtn = document.getElementById('clearManualAchBtn');
+            if (clrBtn) clrBtn.classList.toggle('hidden', !hasManualAch);
+
+            if (!keys.length) {
+                body.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-slate-400 font-semibold">FY ${fy} Target Excel upload cheyandi.</td></tr>`;
+                foot.innerHTML = ''; return;
+            }
+
+            if (st) st.innerText = `FY ${fy} (${srvFilter === 'ELECTRICITY' ? 'Electricity' : 'All Services'}) • Achievement: ${hasManualAch ? 'Uploaded File' : 'Auto-Calculated from Uploaded MIS Data'}`;
+
+            let sTV = 0, sAV = 0, sTT = 0, sAT = 0, sTR = 0, sAR = 0;
+            const rows = keys.map(k => {
+                const t = tM[k] || { name: aM[k]?.name || k, vles: 0, txns: 0, rev: 0 };
+                const a = aM[k] || { name: t.name, vles: 0, txns: 0, rev: 0 };
+                return {
+                    name: a.name || t.name, tv: t.vles, av: a.vles, tt: t.txns, at: a.txns,
+                    pend: Math.max(0, t.txns - a.txns), pct: t.txns > 0 ? (a.txns / t.txns) * 100 : 0, tr: t.rev, ar: a.rev
+                };
+            }).sort((a, b) => b.pct - a.pct);
+
+            body.innerHTML = rows.map((r, i) => {
+                sTV += r.tv; sAV += r.av; sTT += r.tt; sAT += r.at; sTR += r.tr; sAR += r.ar;
+                const c = r.pct >= 100 ? 'bg-emerald-100 text-emerald-800' : (r.pct >= 75 ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-700');
+                return `<tr class="border-b border-slate-100 hover:bg-blue-50/40">
+                    <td class="p-2.5 text-center font-bold">${i + 1}</td>
+                    <td class="p-2.5 font-bold whitespace-nowrap">${r.name}</td>
+                    <td class="p-2.5 text-center">${r.tv.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 text-center font-bold text-emerald-700">${r.av.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 text-center font-semibold text-indigo-800">${r.tt.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 text-center font-extrabold text-blue-900">${r.at.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 text-center font-bold text-rose-600">${r.pend.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full font-extrabold ${c}">${r.pct.toFixed(1)}%</span></td>
+                    <td class="p-2.5 text-right">${r.tr.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 text-right font-bold text-emerald-700">${r.ar.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+                </tr>`;
+            }).join('');
+
+            const gp = sTT > 0 ? ((sAT / sTT) * 100).toFixed(1) : '0.0';
+            foot.innerHTML = `<tr><td></td><td class="p-3">TOTAL (${rows.length})</td><td class="p-3 text-center">${sTV.toLocaleString('en-IN')}</td><td class="p-3 text-center text-emerald-300">${sAV.toLocaleString('en-IN')}</td><td class="p-3 text-center">${sTT.toLocaleString('en-IN')}</td><td class="p-3 text-center text-cyan-300">${sAT.toLocaleString('en-IN')}</td><td class="p-3 text-center text-rose-300">${Math.max(0, sTT - sAT).toLocaleString('en-IN')}</td><td class="p-3 text-center text-amber-300">${gp}%</td><td class="p-3 text-right">${sTR.toLocaleString('en-IN')}</td><td class="p-3 text-right text-emerald-300">${sAR.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td></tr>`;
+        }
+
+        function downloadFyTargetOverlayExcel() {
+            const fy = document.getElementById('fyTgtSelect').value;
+            XLSX.writeFile(XLSX.utils.table_to_book(document.getElementById('fyTgtOverlayTable'), { sheet: 'Target vs Achievement' }), `AP_CSC_FY_${fy}_Target_vs_Achievement.xlsx`);
         }
     </script>
 </body>

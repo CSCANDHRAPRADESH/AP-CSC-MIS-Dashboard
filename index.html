@@ -234,6 +234,7 @@
                     <button id="tabYtdActiveBtn" onclick="setUploadMode('ytdActive')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">YTD vs Month Active</button>
                     <button id="tabElectricityBtn" onclick="setUploadMode('electricity')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">Electricity Bill Payment</button>
                     <button type="button" id="tbtn_fyTarget" onclick="openFyTargetOverlay()" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">🎯 FY Target vs Achievement</button>
+                    <button type="button" id="tbtn_estampCheck" onclick="openEstampServiceOverlay()" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition">🧾 e-Stamp VLE Service Check</button>
                 </div>
 
                 <!-- Daily Upload Panel -->
@@ -959,6 +960,67 @@
                     </thead>
                     <tbody id="fyTgtOverlayBody"></tbody>
                     <tfoot id="fyTgtOverlayFoot" class="bg-slate-900 text-white font-extrabold"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🧾 e-STAMP VLEs ALL SERVICES & ELECTRICITY CHECK OVERLAY -->
+    <div id="estampServiceOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 overflow-y-auto p-3 sm:p-6">
+        <div class="max-w-7xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                <div>
+                    <h2 class="text-lg font-extrabold text-amber-950">🧾 e-Stamp VLEs — Other CSC Services Checker</h2>
+                    <p class="text-xs text-slate-500">Mee e-Stamp VLEs Excel upload cheyandi — uploaded MIS data base cheskoni vallu Electricity Bill &amp; migatha services chestunnaro ledo automatic ga chupisthundi.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="estFilterSelect" onchange="renderEstampServiceTable()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 bg-white">
+                        <option value="ALL">Show: All e-Stamp VLEs</option>
+                        <option value="ELEC_YES">Doing Electricity Bill (Yes)</option>
+                        <option value="ELEC_NO">NOT Doing Electricity Bill (No)</option>
+                        <option value="ZERO_ALL">Inactive (0 Other Services)</option>
+                    </select>
+                    <button type="button" onclick="downloadEstampCheckExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Download Excel</button>
+                    <button type="button" onclick="closeEstampServiceOverlay()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold">✕ Close</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <label class="p-4 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 cursor-pointer hover:bg-amber-50 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-extrabold text-amber-950">1. Upload e-Stamp VLEs Excel / CSV</div>
+                        <div class="text-[11px] text-slate-500">CSC ID column unna e-Stamp list upload cheyandi</div>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold shrink-0">Upload e-Stamp List</span>
+                    <input type="file" accept=".xlsx,.xls,.csv" onchange="uploadEstampVleList(event)" class="hidden">
+                </label>
+                <div id="estSummaryCards" class="grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <div id="estColMapper" class="hidden p-3.5 bg-blue-50 border border-blue-200 rounded-xl flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-extrabold text-blue-950">Verify Columns:</span>
+                <select id="estCscCol" class="border border-blue-300 rounded-lg px-2 py-1 bg-white font-bold"></select>
+                <select id="estNameCol" class="border border-blue-300 rounded-lg px-2 py-1 bg-white font-bold"></select>
+                <select id="estDistCol" class="border border-blue-300 rounded-lg px-2 py-1 bg-white font-bold"></select>
+                <button type="button" onclick="applyEstampMapping()" class="px-4 py-1.5 rounded-lg bg-blue-700 text-white font-extrabold">Check Services →</button>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table id="estampCheckTable" class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-900 text-white uppercase text-[11px]">
+                        <tr>
+                            <th class="p-3 text-center">S.No</th>
+                            <th class="p-3 text-center">CSC ID</th>
+                            <th class="p-3">VLE Name</th>
+                            <th class="p-3">District</th>
+                            <th class="p-3 text-center">Electricity Bill?</th>
+                            <th class="p-3 text-center">Elec Txns</th>
+                            <th class="p-3 text-center">Total Services Done</th>
+                            <th class="p-3 text-center">Total Txns (All)</th>
+                            <th class="p-3">Services List</th>
+                        </tr>
+                    </thead>
+                    <tbody id="estampCheckBody"></tbody>
                 </table>
             </div>
         </div>
@@ -1692,7 +1754,7 @@
                 const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
                 const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
                 const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
-                const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+                const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev', 'id', 'csc', 'vle']);
                 const dateIdx = findHeaderIndexByKeywords(hi.row, ['month', 'txn date', 'transaction date', 'date', 'period'], ['month', 'txn date', 'date'], ['update', 'birth', 'dob']);
                 const blkIdx = findHeaderIndexByKeywords(hi.row, ['block', 'mandal'], ['block', 'mandal']);
                 const vilIdx = findHeaderIndexByKeywords(hi.row, ['village', 'gram panchayat', 'gp'], ['village', 'gp']);
@@ -3091,6 +3153,174 @@ function getOrdinalSuffix(dayNum) {
         function downloadFyTargetOverlayExcel() {
             const fy = document.getElementById('fyTgtSelect').value;
             XLSX.writeFile(XLSX.utils.table_to_book(document.getElementById('fyTgtOverlayTable'), { sheet: 'Target vs Achievement' }), `AP_CSC_FY_${fy}_Target_vs_Achievement.xlsx`);
+        }
+
+        // ================= 🧾 e-STAMP VLEs ALL SERVICES & ELECTRICITY CHECK =================
+        const ESTAMP_STORE_KEY = 'AP_CSC_ESTAMP_VLES_V1';
+        let estampVleList = JSON.parse(localStorage.getItem(ESTAMP_STORE_KEY) || '[]');
+        let rawEstampRows = [], rawEstampHi = 0;
+
+        function openEstampServiceOverlay() {
+            document.getElementById('estampServiceOverlay').classList.remove('hidden');
+            renderEstampServiceTable();
+        }
+        function closeEstampServiceOverlay() {
+            document.getElementById('estampServiceOverlay').classList.add('hidden');
+        }
+
+        async function uploadEstampVleList(e) {
+            const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+                if (!rows || rows.length < 2) { alert('File lo valid rows levu.'); return; }
+
+                let hi = 0;
+                for (let i = 0; i < Math.min(20, rows.length); i++) {
+                    if (rows[i].filter(c => c !== '' && c != null).length >= 2) { hi = i; break; }
+                }
+                rawEstampRows = rows; rawEstampHi = hi;
+
+                const hdr = rows[hi];
+                const fillSel = (id, label, kw, excl = []) => {
+                    const s = document.getElementById(id);
+                    s.innerHTML = `<option value="-1">-- ${label} (None) --</option>`;
+                    hdr.forEach((h, i) => s.add(new Option(`${label}: ${h || 'Col ' + (i + 1)}`, i)));
+                    const auto = hdr.findIndex(h => {
+                        const nh = String(h || '').toLowerCase();
+                        return !excl.some(x => nh.includes(x)) && kw.some(k => nh.includes(k));
+                    });
+                    if (auto >= 0) s.value = auto;
+                };
+
+                fillSel('estCscCol',  'CSC ID',   ['csc id', 'cscid', 'vle id', 'user id'], ['name']);
+                fillSel('estNameCol', 'VLE Name', ['vle name', 'name', 'operator'], ['district', 'id']);
+                fillSel('estDistCol', 'District', ['district', 'dist']);
+
+                document.getElementById('estColMapper').classList.remove('hidden');
+            } catch (err) { alert('Error reading file: ' + err.message); }
+        }
+
+        function applyEstampMapping() {
+            const cI = parseInt(document.getElementById('estCscCol').value);
+            const nI = parseInt(document.getElementById('estNameCol').value);
+            const dI = parseInt(document.getElementById('estDistCol').value);
+            if (cI < 0) { alert('CSC ID column select cheyandi.'); return; }
+
+            const map = new Map();
+            for (let i = rawEstampHi + 1; i < rawEstampRows.length; i++) {
+                const r = rawEstampRows[i];
+                const cid = cleanCscId(r[cI]);
+                if (!cid) continue;
+                if (!map.has(cid)) {
+                    map.set(cid, {
+                        cscId: cid,
+                        name: nI >= 0 ? cleanDistText(r[nI]) : '',
+                        dist: dI >= 0 ? cleanDistText(r[dI]) : ''
+                    });
+                }
+            }
+            estampVleList = Array.from(map.values());
+            localStorage.setItem(ESTAMP_STORE_KEY, JSON.stringify(estampVleList));
+            document.getElementById('estColMapper').classList.add('hidden');
+            renderEstampServiceTable();
+        }
+
+        function renderEstampServiceTable() {
+            const body = document.getElementById('estampCheckBody');
+            const sumEl = document.getElementById('estSummaryCards');
+            const filter = document.getElementById('estFilterSelect')?.value || 'ALL';
+
+            if (!estampVleList.length) {
+                body.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400 font-semibold">e-Stamp VLEs Excel upload cheyandi.</td></tr>`;
+                sumEl.innerHTML = '';
+                return;
+            }
+
+            const stats = new Map();
+            const allKeys = [...getElecKeys(), ...getMonthlyKeys(), ...getFyKeys(), ...getDailyKeys()];
+            allKeys.forEach(dk => {
+                const isDedElec = dk.startsWith('ELEC_');
+                const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
+                if (hi.idx < 0) return;
+                const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'vle id', 'user id'], ['name']);
+                const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'operator']);
+                const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+                const srvIdx = findHeaderIndexByKeywords(hi.row, ['service group', 'service name', 'service'], ['service'], ['product']);
+                const prodIdx = findHeaderIndexByKeywords(hi.row, ['product name', 'product'], ['product']);
+                const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'txn count', 'transaction count', 'total transactions', 'txns', 'count'], ['txn count', 'transactions', 'txns', 'count'], ['id', 'csc', 'vle', 'ref', 'amount', 'amt', 'rev', 'revenue', 'date']);
+                if (cscIdx < 0) return;
+
+                for (let i = hi.idx + 1; i < rows.length; i++) {
+                    const r = rows[i], cid = cleanCscId(r[cscIdx]);
+                    if (!cid) continue;
+                    if (!stats.has(cid)) stats.set(cid, { name: '', dist: '', elecTxns: 0, totalTxns: 0, services: new Set() });
+                    const s = stats.get(cid);
+                    if (!s.name && vleIdx >= 0 && r[vleIdx]) s.name = cleanDistText(r[vleIdx]);
+                    if (!s.dist && distIdx >= 0 && r[distIdx]) s.dist = cleanDistText(r[distIdx]);
+
+                    const tv = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+                    const srvName = isDedElec ? 'ELECTRICITY BILL PAYMENT' : (srvIdx >= 0 ? cleanDistText(r[srvIdx]).toUpperCase() : (prodIdx >= 0 ? cleanDistText(r[prodIdx]).toUpperCase() : ''));
+
+                    if (tv > 0) {
+                        s.totalTxns += tv;
+                        if (srvName) s.services.add(srvName);
+                        if (isDedElec || srvName.includes('ELECTRICITY')) s.elecTxns += tv;
+                    }
+                }
+            });
+
+            let elecYesCnt = 0;
+            const rowsData = estampVleList.map(v => {
+                const s = stats.get(v.cscId) || { name: '', dist: '', elecTxns: 0, totalTxns: 0, services: new Set() };
+                const dist = (districtMasterMap && districtMasterMap[v.cscId]) || v.dist || s.dist || 'Unmapped';
+                const name = v.name || s.name || '—';
+                const doesElec = s.elecTxns > 0;
+                if (doesElec) elecYesCnt++;
+                return {
+                    cscId: v.cscId, name, dist, doesElec,
+                    elecTxns: s.elecTxns, totalTxns: s.totalTxns,
+                    srvCount: s.services.size, srvList: Array.from(s.services).sort().join(', ') || 'No Services'
+                };
+            });
+
+            sumEl.innerHTML = `
+                <div class="bg-slate-50 border rounded-xl p-2.5 text-center"><div class="text-[10px] font-bold text-slate-500 uppercase">Total e-Stamp</div><div class="text-lg font-extrabold text-slate-900">${rowsData.length.toLocaleString('en-IN')}</div></div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center"><div class="text-[10px] font-bold text-emerald-700 uppercase">Elec Bill Yes</div><div class="text-lg font-extrabold text-emerald-700">${elecYesCnt.toLocaleString('en-IN')}</div></div>
+                <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center"><div class="text-[10px] font-bold text-rose-700 uppercase">Elec Bill No</div><div class="text-lg font-extrabold text-rose-600">${(rowsData.length - elecYesCnt).toLocaleString('en-IN')}</div></div>
+            `;
+
+            let filtered = rowsData;
+            if (filter === 'ELEC_YES') filtered = rowsData.filter(r => r.doesElec);
+            else if (filter === 'ELEC_NO') filtered = rowsData.filter(r => !r.doesElec);
+            else if (filter === 'ZERO_ALL') filtered = rowsData.filter(r => r.totalTxns === 0);
+
+            filtered.sort((a, b) => (b.elecTxns - a.elecTxns) || (b.totalTxns - a.totalTxns));
+
+            body.innerHTML = filtered.map((r, i) => `
+                <tr class="border-b border-slate-100 hover:bg-blue-50/40">
+                    <td class="p-2.5 text-center font-bold">${i + 1}</td>
+                    <td class="p-2.5 text-center font-mono font-bold text-blue-800">${r.cscId}</td>
+                    <td class="p-2.5 font-bold whitespace-nowrap">${r.name}</td>
+                    <td class="p-2.5 whitespace-nowrap">${r.dist}</td>
+                    <td class="p-2.5 text-center">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${r.doesElec ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+                            ${r.doesElec ? 'YES' : 'NO'}
+                        </span>
+                    </td>
+                    <td class="p-2.5 text-center font-bold ${r.elecTxns > 0 ? 'text-blue-900' : 'text-slate-300'}">${r.elecTxns.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 text-center font-bold">${r.srvCount}</td>
+                    <td class="p-2.5 text-center font-bold text-indigo-800">${r.totalTxns.toLocaleString('en-IN')}</td>
+                    <td class="p-2.5 text-[11px] text-slate-600 max-w-xs truncate" title="${r.srvList}">${r.srvList}</td>
+                </tr>
+            `).join('');
+        }
+
+        function downloadEstampCheckExcel() {
+            XLSX.writeFile(
+                XLSX.utils.table_to_book(document.getElementById('estampCheckTable'), { sheet: 'eStamp Service Check' }),
+                'AP_CSC_eStamp_VLE_Services_Check.xlsx'
+            );
         }
     </script>
 </body>

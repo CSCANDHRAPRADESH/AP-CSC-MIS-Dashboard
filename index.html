@@ -1932,7 +1932,7 @@ bodyEl.innerHTML = rowsArr.map((d, idx) => {
     </tr>`;
 }).join('');
 
-const effGrandTarget = totTarget > 0 ? totTarget : 7305164;
+const effGrandTarget = 7305164; totTarget > 0 ? totTarget : 7305164;
 const grandShort = Math.max(0, effGrandTarget - grandTotal);
 const grandPct = effGrandTarget > 0 ? ((grandTotal / effGrandTarget) * 100).toFixed(1) : '0.0';
 

@@ -602,6 +602,8 @@
                                     <button id="elecDownloadImgBtn" onclick="downloadElectricityImage()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition">Download PNG</button>
                                     <button onclick="downloadElectricityPdf()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition">Download PDF</button>
                                     <button id="elecDownloadExcelBtn" onclick="downloadElectricityExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">Download Excel</button>
+<label for="elecDistTargetFile" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-2xs transition">+ Upload District Target</label>
+<input type="file" id="elecDistTargetFile" accept=".xlsx,.xls,.csv" onchange="handleElecDistrictTargetUpload(event)" class="hidden"/>
                                 </div>
                             </div>
 
@@ -1713,6 +1715,54 @@
             if (sortMode === 'name_asc') return list.sort((a, b) => getName(a).localeCompare(getName(b)));
             return list.sort((a, b) => getTxns(b) - getTxns(a));
         }
+async function handleElecDistrictTargetUpload(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+        if (!rows || rows.length < 2) { alert('File lo valid rows levu.'); return; }
+
+        let hi = 0;
+        for (let i = 0; i < Math.min(20, rows.length); i++) {
+            if (rows[i].filter(c => c !== '' && c != null).length >= 2) { hi = i; break; }
+        }
+        const hdr = rows[hi].map(h => String(h || '').toLowerCase());
+        const dIdx = hdr.findIndex(h => h.includes('district') || h.includes('dist'));
+        const tIdx = hdr.findIndex(h => h.includes('target') || h.includes('txn') || h.includes('transaction'));
+
+        if (dIdx === -1 || tIdx === -1) {
+            alert('Excel lo "District" mariyu "Target" (or "Txns") columns undali.');
+            return;
+        }
+
+        const fyKey = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
+        const map = {};
+        let totalTgt = 0;
+
+        for (let i = hi + 1; i < rows.length; i++) {
+            const r = rows[i];
+            const dist = cleanDistText(r[dIdx]);
+            if (!dist || dist.toLowerCase().includes('total') || dist.toLowerCase() === 'district') continue;
+            const val = parseNumber(r[tIdx]);
+            if (val > 0) {
+                map[dist.toUpperCase()] = { name: dist, vles: 0, txns: val, rev: 0 };
+                totalTgt += val;
+            }
+        }
+
+        if (typeof fyTgtOv !== 'undefined') {
+            fyTgtOv[fyKey] = map;
+            localStorage.setItem(FY_TGT_OV_KEY, JSON.stringify(fyTgtOv));
+        }
+
+        alert(`Success! ${Object.keys(map).length} Districts Target saved.\nTotal Target: ${totalTgt.toLocaleString('en-IN')}`);
+        renderElectricityReport();
+    } catch (err) {
+        alert('Error reading Target file: ' + err.message);
+    }
+}
 
         function renderElectricityReport() {
             syncDedicatedReportKeys();

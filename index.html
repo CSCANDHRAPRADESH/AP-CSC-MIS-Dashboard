@@ -970,15 +970,19 @@
         <div class="max-w-7xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
                 <div>
-                    <h2 class="text-lg font-extrabold text-amber-950">🧾 e-Stamp VLEs — Other CSC Services Checker</h2>
-                    <p class="text-xs text-slate-500">Mee e-Stamp VLEs Excel upload cheyandi — uploaded MIS data base cheskoni vallu Electricity Bill &amp; migatha services chestunnaro ledo automatic ga chupisthundi.</p>
+                    <h2 class="text-lg font-extrabold text-amber-950">🧾 e-Stamp VLEs — Month-Wise &amp; Service-Wise Checker</h2>
+                    <p class="text-xs text-slate-500">Service dropdown select chesi prathi e-Stamp VLE month-wise enni transactions chesaro direct ga chudandi.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <select id="estServiceFilter" onchange="renderEstampServiceTable()" class="border border-blue-300 rounded-xl px-3 py-1.5 text-xs font-extrabold text-blue-950 bg-blue-50">
+                        <option value="ELECTRICITY">Service: Electricity Bill Payment</option>
+                        <option value="ALL">Service: All Services Combined</option>
+                    </select>
                     <select id="estFilterSelect" onchange="renderEstampServiceTable()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 bg-white">
                         <option value="ALL">Show: All e-Stamp VLEs</option>
-                        <option value="ELEC_YES">Doing Electricity Bill (Yes)</option>
-                        <option value="ELEC_NO">NOT Doing Electricity Bill (No)</option>
-                        <option value="ZERO_ALL">Inactive (0 Other Services)</option>
+                        <option value="ACTIVE_YES">Doing Selected Service (Yes)</option>
+                        <option value="ACTIVE_NO">NOT Doing Selected Service (No)</option>
+                        <option value="ZERO_ALL">Inactive (0 All Services)</option>
                     </select>
                     <button type="button" onclick="downloadEstampCheckExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Download Excel</button>
                     <button type="button" onclick="closeEstampServiceOverlay()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold">✕ Close</button>
@@ -1007,20 +1011,9 @@
 
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
                 <table id="estampCheckTable" class="w-full text-xs text-left border-collapse">
-                    <thead class="bg-slate-900 text-white uppercase text-[11px]">
-                        <tr>
-                            <th class="p-3 text-center">S.No</th>
-                            <th class="p-3 text-center">CSC ID</th>
-                            <th class="p-3">VLE Name</th>
-                            <th class="p-3">District</th>
-                            <th class="p-3 text-center">Electricity Bill?</th>
-                            <th class="p-3 text-center">Elec Txns</th>
-                            <th class="p-3 text-center">Total Services Done</th>
-                            <th class="p-3 text-center">Total Txns (All)</th>
-                            <th class="p-3">Services List</th>
-                        </tr>
-                    </thead>
+                    <thead id="estampCheckHead" class="bg-slate-900 text-white uppercase text-[11px]"></thead>
                     <tbody id="estampCheckBody"></tbody>
+                    <tfoot id="estampCheckFoot" class="bg-slate-900 text-white font-extrabold"></tfoot>
                 </table>
             </div>
         </div>
@@ -3227,22 +3220,34 @@ function getOrdinalSuffix(dayNum) {
         }
 
         function renderEstampServiceTable() {
+            const head = document.getElementById('estampCheckHead');
             const body = document.getElementById('estampCheckBody');
+            const foot = document.getElementById('estampCheckFoot');
             const sumEl = document.getElementById('estSummaryCards');
+            const srvSel = document.getElementById('estServiceFilter');
+            const prevSrv = srvSel?.value || 'ELECTRICITY';
             const filter = document.getElementById('estFilterSelect')?.value || 'ALL';
 
             if (!estampVleList.length) {
+                if (head) head.innerHTML = '';
                 body.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400 font-semibold">e-Stamp VLEs Excel upload cheyandi.</td></tr>`;
+                if (foot) foot.innerHTML = '';
                 sumEl.innerHTML = '';
                 return;
             }
 
-            const stats = new Map();
+            const monthSet = new Set();
+            const serviceSet = new Set();
+            const vleStats = new Map();
+
             const allKeys = [...getElecKeys(), ...getMonthlyKeys(), ...getFyKeys(), ...getDailyKeys()];
             allKeys.forEach(dk => {
                 const isDedElec = dk.startsWith('ELEC_');
+                const ymMatch = dk.match(/(\d{4}-\d{2})/);
+                const rowYm = ymMatch ? ymMatch[1] : 'Other';
                 const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
                 if (hi.idx < 0) return;
+
                 const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'vle id', 'user id'], ['name']);
                 const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'operator']);
                 const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
@@ -3251,71 +3256,153 @@ function getOrdinalSuffix(dayNum) {
                 const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'txn count', 'transaction count', 'total transactions', 'txns', 'count'], ['txn count', 'transactions', 'txns', 'count'], ['id', 'csc', 'vle', 'ref', 'amount', 'amt', 'rev', 'revenue', 'date']);
                 if (cscIdx < 0) return;
 
+                monthSet.add(rowYm);
+
                 for (let i = hi.idx + 1; i < rows.length; i++) {
                     const r = rows[i], cid = cleanCscId(r[cscIdx]);
                     if (!cid) continue;
-                    if (!stats.has(cid)) stats.set(cid, { name: '', dist: '', elecTxns: 0, totalTxns: 0, services: new Set() });
-                    const s = stats.get(cid);
+
+                    const tv = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+                    const srvName = isDedElec
+                        ? 'ELECTRICITY BILL PAYMENT'
+                        : (srvIdx >= 0 ? cleanDistText(r[srvIdx]).toUpperCase() : (prodIdx >= 0 ? cleanDistText(r[prodIdx]).toUpperCase() : 'OTHER'));
+
+                    if (tv > 0 && srvName) serviceSet.add(srvName);
+
+                    if (!vleStats.has(cid)) {
+                        vleStats.set(cid, {
+                            name: '', dist: '',
+                            allTxns: 0, allMonths: {},
+                            srvMonths: {}, srvTotals: {},
+                            services: new Set()
+                        });
+                    }
+                    const s = vleStats.get(cid);
                     if (!s.name && vleIdx >= 0 && r[vleIdx]) s.name = cleanDistText(r[vleIdx]);
                     if (!s.dist && distIdx >= 0 && r[distIdx]) s.dist = cleanDistText(r[distIdx]);
 
-                    const tv = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
-                    const srvName = isDedElec ? 'ELECTRICITY BILL PAYMENT' : (srvIdx >= 0 ? cleanDistText(r[srvIdx]).toUpperCase() : (prodIdx >= 0 ? cleanDistText(r[prodIdx]).toUpperCase() : ''));
-
                     if (tv > 0) {
-                        s.totalTxns += tv;
-                        if (srvName) s.services.add(srvName);
-                        if (isDedElec || srvName.includes('ELECTRICITY')) s.elecTxns += tv;
+                        s.allTxns += tv;
+                        s.allMonths[rowYm] = (s.allMonths[rowYm] || 0) + tv;
+                        if (srvName) {
+                            s.services.add(srvName);
+                            s.srvTotals[srvName] = (s.srvTotals[srvName] || 0) + tv;
+                            if (!s.srvMonths[srvName]) s.srvMonths[srvName] = {};
+                            s.srvMonths[srvName][rowYm] = (s.srvMonths[srvName][rowYm] || 0) + tv;
+                        }
                     }
                 }
             });
 
-            let elecYesCnt = 0;
+            // Populate Service Dropdown dynamically
+            const sortedServices = Array.from(serviceSet).sort();
+            if (srvSel) {
+                srvSel.innerHTML = `<option value="ELECTRICITY">Service: Electricity Bill Payment</option><option value="ALL">Service: All Services Combined</option>`;
+                sortedServices.forEach(sv => {
+                    if (!sv.includes('ELECTRICITY')) srvSel.add(new Option(`Service: ${sv}`, sv));
+                });
+                srvSel.value = Array.from(srvSel.options).some(o => o.value === prevSrv) ? prevSrv : 'ELECTRICITY';
+            }
+            const activeSrv = srvSel?.value || 'ELECTRICITY';
+            const months = Array.from(monthSet).filter(m => m !== 'Other').sort();
+
+            // Build table header with dynamic Month columns
+            if (head) {
+                const mHead = months.map(ym => `<th class="p-3 text-center whitespace-nowrap">${formatDisplayDate('MONTH_' + ym)}</th>`).join('');
+                head.innerHTML = `<tr>
+                    <th class="p-3 text-center">S.No</th>
+                    <th class="p-3 text-center">CSC ID</th>
+                    <th class="p-3">VLE Name</th>
+                    <th class="p-3">District</th>
+                    <th class="p-3 text-center">Status</th>
+                    ${mHead}
+                    <th class="p-3 text-center">Total Txns</th>
+                    <th class="p-3 text-center">Services Count</th>
+                </tr>`;
+            }
+
+            let yesCnt = 0;
             const rowsData = estampVleList.map(v => {
-                const s = stats.get(v.cscId) || { name: '', dist: '', elecTxns: 0, totalTxns: 0, services: new Set() };
+                const s = vleStats.get(v.cscId) || { name: '', dist: '', allTxns: 0, allMonths: {}, srvMonths: {}, srvTotals: {}, services: new Set() };
                 const dist = (districtMasterMap && districtMasterMap[v.cscId]) || v.dist || s.dist || 'Unmapped';
                 const name = v.name || s.name || '—';
-                const doesElec = s.elecTxns > 0;
-                if (doesElec) elecYesCnt++;
+
+                const mVals = {};
+                let srvTotal = 0;
+                months.forEach(ym => {
+                    let val = 0;
+                    if (activeSrv === 'ALL') val = s.allMonths[ym] || 0;
+                    else if (activeSrv === 'ELECTRICITY') {
+                        Object.keys(s.srvMonths).forEach(sv => {
+                            if (sv.includes('ELECTRICITY')) val += (s.srvMonths[sv][ym] || 0);
+                        });
+                    } else {
+                        val = (s.srvMonths[activeSrv] && s.srvMonths[activeSrv][ym]) || 0;
+                    }
+                    mVals[ym] = val;
+                    srvTotal += val;
+                });
+
+                const isActive = srvTotal > 0;
+                if (isActive) yesCnt++;
+
                 return {
-                    cscId: v.cscId, name, dist, doesElec,
-                    elecTxns: s.elecTxns, totalTxns: s.totalTxns,
-                    srvCount: s.services.size, srvList: Array.from(s.services).sort().join(', ') || 'No Services'
+                    cscId: v.cscId, name, dist, isActive, mVals,
+                    srvTotal, allTxns: s.allTxns, srvCount: s.services.size
                 };
             });
 
             sumEl.innerHTML = `
                 <div class="bg-slate-50 border rounded-xl p-2.5 text-center"><div class="text-[10px] font-bold text-slate-500 uppercase">Total e-Stamp</div><div class="text-lg font-extrabold text-slate-900">${rowsData.length.toLocaleString('en-IN')}</div></div>
-                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center"><div class="text-[10px] font-bold text-emerald-700 uppercase">Elec Bill Yes</div><div class="text-lg font-extrabold text-emerald-700">${elecYesCnt.toLocaleString('en-IN')}</div></div>
-                <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center"><div class="text-[10px] font-bold text-rose-700 uppercase">Elec Bill No</div><div class="text-lg font-extrabold text-rose-600">${(rowsData.length - elecYesCnt).toLocaleString('en-IN')}</div></div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center"><div class="text-[10px] font-bold text-emerald-700 uppercase">Active (Yes)</div><div class="text-lg font-extrabold text-emerald-700">${yesCnt.toLocaleString('en-IN')}</div></div>
+                <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center"><div class="text-[10px] font-bold text-rose-700 uppercase">Inactive (No)</div><div class="text-lg font-extrabold text-rose-600">${(rowsData.length - yesCnt).toLocaleString('en-IN')}</div></div>
             `;
 
             let filtered = rowsData;
-            if (filter === 'ELEC_YES') filtered = rowsData.filter(r => r.doesElec);
-            else if (filter === 'ELEC_NO') filtered = rowsData.filter(r => !r.doesElec);
-            else if (filter === 'ZERO_ALL') filtered = rowsData.filter(r => r.totalTxns === 0);
+            if (filter === 'ACTIVE_YES') filtered = rowsData.filter(r => r.isActive);
+            else if (filter === 'ACTIVE_NO') filtered = rowsData.filter(r => !r.isActive);
+            else if (filter === 'ZERO_ALL') filtered = rowsData.filter(r => r.allTxns === 0);
 
-            filtered.sort((a, b) => (b.elecTxns - a.elecTxns) || (b.totalTxns - a.totalTxns));
+            filtered.sort((a, b) => (b.srvTotal - a.srvTotal) || (b.allTxns - a.allTxns));
 
-            body.innerHTML = filtered.map((r, i) => `
-                <tr class="border-b border-slate-100 hover:bg-blue-50/40">
+            const colTot = {};
+            months.forEach(ym => colTot[ym] = 0);
+            let grandSrvTot = 0;
+
+            body.innerHTML = filtered.map((r, i) => {
+                grandSrvTot += r.srvTotal;
+                const mCells = months.map(ym => {
+                    const val = r.mVals[ym] || 0;
+                    colTot[ym] += val;
+                    return `<td class="p-2.5 text-center ${val > 0 ? 'font-bold text-slate-900' : 'text-slate-300'}">${val.toLocaleString('en-IN')}</td>`;
+                }).join('');
+
+                return `<tr class="border-b border-slate-100 hover:bg-blue-50/40">
                     <td class="p-2.5 text-center font-bold">${i + 1}</td>
                     <td class="p-2.5 text-center font-mono font-bold text-blue-800">${r.cscId}</td>
                     <td class="p-2.5 font-bold whitespace-nowrap">${r.name}</td>
                     <td class="p-2.5 whitespace-nowrap">${r.dist}</td>
                     <td class="p-2.5 text-center">
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${r.doesElec ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
-                            ${r.doesElec ? 'YES' : 'NO'}
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${r.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+                            ${r.isActive ? 'YES' : 'NO'}
                         </span>
                     </td>
-                    <td class="p-2.5 text-center font-bold ${r.elecTxns > 0 ? 'text-blue-900' : 'text-slate-300'}">${r.elecTxns.toLocaleString('en-IN')}</td>
+                    ${mCells}
+                    <td class="p-2.5 text-center font-extrabold text-blue-900 bg-blue-50/40">${r.srvTotal.toLocaleString('en-IN')}</td>
                     <td class="p-2.5 text-center font-bold">${r.srvCount}</td>
-                    <td class="p-2.5 text-center font-bold text-indigo-800">${r.totalTxns.toLocaleString('en-IN')}</td>
-                    <td class="p-2.5 text-[11px] text-slate-600 max-w-xs truncate" title="${r.srvList}">${r.srvList}</td>
-                </tr>
-            `).join('');
-        }
+                </tr>`;
+            }).join('');
 
+            if (foot) {
+                foot.innerHTML = `<tr>
+                    <td></td>
+                    <td colspan="4" class="p-3">TOTAL (${filtered.length.toLocaleString('en-IN')} VLEs)</td>
+                    ${months.map(ym => `<td class="p-3 text-center">${colTot[ym].toLocaleString('en-IN')}</td>`).join('')}
+                    <td class="p-3 text-center text-cyan-300">${grandSrvTot.toLocaleString('en-IN')}</td>
+                    <td></td>
+                </tr>`;
+            }
+        }
         function downloadEstampCheckExcel() {
             XLSX.writeFile(
                 XLSX.utils.table_to_book(document.getElementById('estampCheckTable'), { sheet: 'eStamp Service Check' }),

@@ -1945,7 +1945,8 @@ async function handleElecDistrictTargetUpload(e) {
                 const totByMonthTxns = {}, totByMonthCscs = {};
                 months.forEach(ym => { totByMonthTxns[ym] = 0; totByMonthCscs[ym] = 0; });
                 const _fyKey = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
-const _distTgtMap = (typeof fyTgtOv !== 'undefined' && fyTgtOv[_fyKey]) ? fyTgtOv[_fyKey] : {};
+const _savedTgt = JSON.parse(localStorage.getItem('AP_CSC_FY_TARGET_DATA_V1') || '{}');
+const _distTgtMap = _savedTgt[_fyKey] || {}; (typeof fyTgtOv !== 'undefined' && fyTgtOv[_fyKey]) ? fyTgtOv[_fyKey] : {};
 let totCscs = 0, grandTotal = 0, totTarget = 0;
 
 bodyEl.innerHTML = rowsArr.map((d, idx) => {

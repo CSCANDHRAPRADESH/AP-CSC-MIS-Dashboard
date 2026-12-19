@@ -605,7 +605,7 @@
                                 </div>
                             </div>
 
-                            <div id="elecKpiGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+                            <div id="elecKpiGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
 
                             <div data-html2canvas-ignore="true" id="elecFilesListWrap" class="hidden bg-white rounded-xl border border-amber-200 overflow-hidden">
                                 <div class="px-3.5 py-2 bg-amber-50/80 border-b border-amber-200 flex justify-between items-center">
@@ -1918,12 +1918,17 @@
                 months.forEach(ym => { if (totByMonthTxns[ym] > peakVal) { peakVal = totByMonthTxns[ym]; peakYm = ym; } });
                 const topDist = [...rowsArr].sort((a, b) => b.activeTxns - a.activeTxns)[0];
                 if (kpiEl) {
-                    kpiEl.innerHTML = `
-                        <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${totCscs.toLocaleString('en-IN')}</div></div>
-                        <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${grandTotal.toLocaleString('en-IN')}</div></div>
-                        <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Top District</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${topDist ? topDist.name : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${topDist ? topDist.activeTxns.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
-                        <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">${selMonth === 'ALL' ? 'Peak Period' : 'Selected Month'}</span><div class="text-sm font-extrabold text-slate-900 mt-1">${formatElecPeriodLabel(peakYm)}</div><div class="text-[11px] font-semibold text-cyan-700">${Math.max(0, peakVal).toLocaleString('en-IN')} Txns</div></div>`;
-                }
+    const txnTarget = 7305164;
+    const pendingTarget = Math.max(0, txnTarget - grandTotal);
+    const achPct = txnTarget > 0 ? ((grandTotal / txnTarget) * 100).toFixed(1) : '0.0';
+    kpiEl.innerHTML = `
+        <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${totCscs.toLocaleString('en-IN')}</div></div>
+        <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Transaction Target</span><div class="text-xl font-extrabold text-indigo-900 mt-0.5">${txnTarget.toLocaleString('en-IN')}</div></div>
+        <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${grandTotal.toLocaleString('en-IN')}</div><div class="text-[11px] font-semibold text-blue-700">${achPct}% Achieved</div></div>
+        <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Pending Target</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${pendingTarget.toLocaleString('en-IN')}</div></div>
+        <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Top District</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${topDist ? topDist.name : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${topDist ? topDist.activeTxns.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
+        <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">${selMonth === 'ALL' ? 'Peak Period' : 'Selected Month'}</span><div class="text-sm font-extrabold text-slate-900 mt-1">${formatElecPeriodLabel(peakYm)}</div><div class="text-[11px] font-semibold text-cyan-700">${Math.max(0, peakVal).toLocaleString('en-IN')} Txns</div></div>`;
+}
 
                 const footMonthCells = months.map(ym => {
                     if (metricMode === 'cscs') return `<td class="py-3 px-2.5 text-center font-extrabold text-emerald-300">${totByMonthCscs[ym].toLocaleString('en-IN')}</td>`;

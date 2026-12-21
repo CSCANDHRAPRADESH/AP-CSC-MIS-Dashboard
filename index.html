@@ -3113,22 +3113,53 @@ function getOrdinalSuffix(dayNum) {
             const fyMonthSet = new Set(fyMonths);
             const achMap = {};
 
-            const sourceKeys = [...getElecKeys(), ...getMonthlyKeys(), ...getFyKeys(), ...getDailyKeys()];
-            const elecYmSet = new Set(getElecKeys().map(k => (k.match(/(\d{4}-\d{2})/) || [])[1]).filter(Boolean));
-            const mYmSet = new Set(getMonthlyKeys().map(k => k.replace('MONTH_', '').slice(0, 7)));
+            const elecKeys = getElecKeys();
+            const monthlyKeys = getMonthlyKeys();
+            const dailyKeys = getDailyKeys();
+            const fyKeys = getFyKeys();
 
-            sourceKeys.forEach(dk => {
-                const isDedElec = dk.startsWith('ELEC_');
-                const keyFyMatch = dk.match(/^FY_(\d{4}-\d{4})_/);
-                if (keyFyMatch && keyFyMatch[1] !== fy) return;
+            const elecYmSet = new Set(elecKeys.map(k => (k.match(/(\d{4}-\d{2})/) || [])[1]).filter(Boolean));
+            const monthlyYmSet = new Set(monthlyKeys.map(k => k.replace('MONTH_', '').slice(0, 7)));
 
-                const keyYmMatch = dk.match(/(\d{4}-\d{2})/);
-                const keyYm = keyYmMatch ? keyYmMatch[1] : '';
-                if (fyMonthSet.size && keyYm && !fyMonthSet.has(keyYm)) return;
+            const sourceKeys = [];
+            const usedMonths = new Set();
+            let usedDailyCount = 0;
 
-                if (!isDedElec && dk.startsWith('MONTH_') && elecYmSet.has(keyYm)) return;
-                if (!isDedElec && !dk.startsWith('MONTH_') && !dk.startsWith('FY_') && (elecYmSet.has(keyYm) || mYmSet.has(keyYm))) return;
+            // 1. Add ELEC_ files (only if matching FY)
+            elecKeys.forEach(dk => {
+                const ym = (dk.match(/(\d{4}-\d{2})/) || [])[1] || '';
+                if (fyMonthSet.size && ym && !fyMonthSet.has(ym)) return;
+                sourceKeys.push({ dk, isDedElec: true });
+                if (ym) usedMonths.add(ym);
+            });
 
+            // 2. Add Monthly reports (Apr–Nov etc.) if no ELEC_ file exists for that month
+            monthlyKeys.forEach(dk => {
+                const ym = dk.replace('MONTH_', '').slice(0, 7);
+                if (fyMonthSet.size && ym && !fyMonthSet.has(ym)) return;
+                if (elecYmSet.has(ym)) return;
+                sourceKeys.push({ dk, isDedElec: false });
+                if (ym) usedMonths.add(ym);
+            });
+
+            // 3. Add FY consolidated files (if matching FY)
+            fyKeys.forEach(dk => {
+                const m = dk.match(/^FY_(\d{4}-\d{4})_/);
+                if (m && m[1] !== fy) return;
+                sourceKeys.push({ dk, isDedElec: false });
+            });
+
+            // 4. Add Daily reports (e.g. Dec 1–21) for months WITHOUT Monthly/ELEC_ report
+            dailyKeys.forEach(dk => {
+                const ym = dk.slice(0, 7);
+                if (fyMonthSet.size && ym && !fyMonthSet.has(ym)) return;
+                if (elecYmSet.has(ym) || monthlyYmSet.has(ym)) return;
+                sourceKeys.push({ dk, isDedElec: false });
+                usedDailyCount++;
+                if (ym) usedMonths.add(ym);
+            });
+
+            sourceKeys.forEach(({ dk, isDedElec }) => {
                 const rows = savedDatasets[dk] || [];
                 const hi = getHeaderRowFromSheet(rows);
                 if (hi.idx < 0) return;
@@ -3137,7 +3168,7 @@ function getOrdinalSuffix(dayNum) {
                 const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
                 const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
                 const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
-                const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'count'], ['txn count', 'transaction count', 'transactions', 'txns', 'count'], ['id', 'csc', 'vle', 'ref', 'amount', 'amt', 'revenue', 'rev', 'date', 'mobile', 'phone']);
+                const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transaction count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev', 'id', 'csc', 'vle', 'ref', 'date', 'mobile', 'phone']);
                 const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['revenue', 'rev', 'commission'], ['reversal', 'reverse', 'id']);
 
                 for (let i = hi.idx + 1; i < rows.length; i++) {
@@ -3165,6 +3196,13 @@ function getOrdinalSuffix(dayNum) {
             Object.keys(achMap).forEach(k => {
                 out[k] = { name: achMap[k].name, vles: achMap[k].cscSet.size, txns: achMap[k].txns, rev: achMap[k].rev };
             });
+
+            // Show which months + daily files were counted
+            const stEl = document.getElementById('fyTgtOverlayStatus');
+            if (stEl) {
+                const mList = Array.from(usedMonths).sort().join(', ');
+                stEl.dataset.countedInfo = `Months: ${mList || 'None'} | Daily files added: ${usedDailyCount}`;
+            }
             return out;
         }
 

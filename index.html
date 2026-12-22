@@ -3132,11 +3132,10 @@ function getOrdinalSuffix(dayNum) {
                 if (rI >= 0) map[k].rev += _cn(row[rI]);
             }
 
-          const srvKey = fy + '__' + (document.getElementById('fyTgtServiceFilter')?.value || 'ELECTRICITY');
+    
+const srvKey = fy + '__' + (document.getElementById('fyTgtServiceFilter')?.value || 'ELECTRICITY');
 if (rawFyTargetType === 'target') { fyTgtOv[srvKey] = map; localStorage.setItem(FY_TGT_OV_KEY, JSON.stringify(fyTgtOv)); }
 else { fyAchOv[srvKey] = map; localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify(fyAchOv)); }
-            else { fyAchOv[fy] = map; localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify(fyAchOv)); }
-
             document.getElementById('fyTgtColMapper').classList.add('hidden');
             document.getElementById('fyTgtOverlayStatus').innerText = `✓ FY ${fy} ${rawFyTargetType === 'target' ? 'Target' : 'Achievement'} saved (${Object.keys(map).length} Districts)!`;
             renderFyTargetOverlayTable();

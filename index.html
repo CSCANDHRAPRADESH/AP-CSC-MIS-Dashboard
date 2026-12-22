@@ -3029,7 +3029,39 @@ function getOrdinalSuffix(dayNum) {
         let fyTgtOv = JSON.parse(localStorage.getItem(FY_TGT_OV_KEY) || '{}');
         let fyAchOv = JSON.parse(localStorage.getItem(FY_ACH_OV_KEY) || '{}');
         let rawFyTargetRows = [], rawFyTargetHi = 0, rawFyTargetType = 'target';
+       function populateFyTargetServicesDropdown() {
+            const sel = document.getElementById('fyTgtServiceFilter');
+            if (!sel) return;
+            const prev = sel.value || 'ELECTRICITY';
+            const srvSet = new Set();
+            const allKeys = [...getElecKeys(), ...getMonthlyKeys(), ...getFyKeys(), ...getDailyKeys()];
 
+            allKeys.forEach(dk => {
+                if (dk.startsWith('ELEC_')) { srvSet.add('ELECTRICITY BILL PAYMENT'); return; }
+                const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
+                if (hi.idx < 0) return;
+                const srvIdx = findHeaderIndexByKeywords(hi.row, ['service group', 'service name', 'service'], ['service'], ['product']);
+                const prodIdx = findHeaderIndexByKeywords(hi.row, ['product name', 'product'], ['product']);
+                const colIdx = srvIdx >= 0 ? srvIdx : prodIdx;
+                if (colIdx < 0) return;
+                for (let i = hi.idx + 1; i < rows.length; i++) {
+                    const sName = cleanDistText(rows[i][colIdx]).toUpperCase();
+                    if (sName && sName !== 'SERVICE' && !sName.includes('TOTAL')) srvSet.add(sName);
+                }
+            });
+
+            sel.innerHTML = `<option value="ALL">All Services</option><option value="ELECTRICITY">Electricity Bill Payment Only</option>`;
+            Array.from(srvSet).sort().forEach(sv => {
+                if (!sv.includes('ELECTRICITY')) sel.add(new Option(sv, sv));
+            });
+            sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : 'ELECTRICITY';
+        }
+
+        function openFyTargetOverlay() {
+            populateFyTargetServicesDropdown();
+            document.getElementById('fyTargetOverlay').classList.remove('hidden');
+            renderFyTargetOverlayTable();
+        }
         function openFyTargetOverlay() {
             document.getElementById('fyTargetOverlay').classList.remove('hidden');
             renderFyTargetOverlayTable();
@@ -3100,7 +3132,9 @@ function getOrdinalSuffix(dayNum) {
                 if (rI >= 0) map[k].rev += _cn(row[rI]);
             }
 
-            if (rawFyTargetType === 'target') { fyTgtOv[fy] = map; localStorage.setItem(FY_TGT_OV_KEY, JSON.stringify(fyTgtOv)); }
+          const srvKey = fy + '__' + (document.getElementById('fyTgtServiceFilter')?.value || 'ELECTRICITY');
+if (rawFyTargetType === 'target') { fyTgtOv[srvKey] = map; localStorage.setItem(FY_TGT_OV_KEY, JSON.stringify(fyTgtOv)); }
+else { fyAchOv[srvKey] = map; localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify(fyAchOv)); }
             else { fyAchOv[fy] = map; localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify(fyAchOv)); }
 
             document.getElementById('fyTgtColMapper').classList.add('hidden');
@@ -3173,7 +3207,12 @@ function getOrdinalSuffix(dayNum) {
 
                 for (let i = hi.idx + 1; i < rows.length; i++) {
                     const r = rows[i];
-                    if (serviceFilter === 'ELECTRICITY' && !isDedElec && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+if (serviceFilter === 'ELECTRICITY' && !isDedElec && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+else if (serviceFilter !== 'ALL' && serviceFilter !== 'ELECTRICITY') {
+    if (isDedElec) continue;
+    const rowSrv = (srvIdx >= 0 ? cleanDistText(r[srvIdx]).toUpperCase() : '') || (prodIdx >= 0 ? cleanDistText(r[prodIdx]).toUpperCase() : '');
+    if (rowSrv !== serviceFilter) continue;
+}
 
                     const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
                     let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
@@ -3209,9 +3248,10 @@ function getOrdinalSuffix(dayNum) {
         function renderFyTargetOverlayTable() {
             const fy = document.getElementById('fyTgtSelect').value;
             const srvFilter = document.getElementById('fyTgtServiceFilter')?.value || 'ELECTRICITY';
-            const tM = fyTgtOv[fy] || {};
-            const hasManualAch = !!(fyAchOv[fy] && Object.keys(fyAchOv[fy]).length);
-            const aM = hasManualAch ? fyAchOv[fy] : computeFyAchievementFromUploaded(fy, srvFilter);
+            const srvKey = fy + '__' + srvFilter;
+const tM = fyTgtOv[srvKey] || fyTgtOv[fy] || {};
+const hasManualAch = !!(fyAchOv[srvKey] && Object.keys(fyAchOv[srvKey]).length);
+const aM = hasManualAch ? fyAchOv[srvKey] : computeFyAchievementFromUploaded(fy, srvFilter);
             const keys = Array.from(new Set([...Object.keys(tM), ...Object.keys(aM)]));
             const body = document.getElementById('fyTgtOverlayBody'), foot = document.getElementById('fyTgtOverlayFoot');
             const st = document.getElementById('fyTgtOverlayStatus');

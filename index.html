@@ -891,7 +891,10 @@
         <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4"><button type="button" id="fyTgtDownloadImgBtn" onclick="downloadFyTargetImage()" data-html2canvas-ignore="true" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Download PNG</button>
             <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
                 <div>
-                    <h2 class="text-lg font-extrabold text-indigo-950">🎯 FY Target vs Achievement (District-Wise)</h2>
+                    <div class="flex flex-wrap items-center gap-2">
+    <h2 id="fyTgtHeadingText" contenteditable="true" onblur="saveFyTgtHeading()" class="text-lg font-extrabold text-indigo-950 outline-none border-b border-dashed border-transparent hover:border-indigo-400 focus:border-indigo-600 focus:bg-indigo-50/50 rounded px-1 cursor-text" title="Click chesi heading edit cheyochu">District Wise Utility Bill Payment FY 2026-2027 Target Vs Achievement Till 20-12-2026</h2>
+    <span data-html2canvas-ignore="true" class="text-[10px] font-bold text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-full">✎ Click to edit</span>
+</div>
                     <p class="text-xs text-slate-500">Target Excel upload cheyandi — Achievement mee uploaded 2026-2027 MIS data nundi automatic ga pakkane vastundi.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -3057,11 +3060,21 @@ function getOrdinalSuffix(dayNum) {
             sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : 'ELECTRICITY';
         }
 
-        function openFyTargetOverlay() {
-            populateFyTargetServicesDropdown();
-            document.getElementById('fyTargetOverlay').classList.remove('hidden');
-            renderFyTargetOverlayTable();
-        }
+       function saveFyTgtHeading() {
+    const el = document.getElementById('fyTgtHeadingText');
+    if (el) localStorage.setItem('AP_CSC_FY_TGT_HEADING', el.innerText.trim());
+}
+function loadFyTgtHeading() {
+    const saved = localStorage.getItem('AP_CSC_FY_TGT_HEADING');
+    const el = document.getElementById('fyTgtHeadingText');
+    if (saved && el) el.innerText = saved;
+}
+function openFyTargetOverlay() {
+    loadFyTgtHeading();
+    populateFyTargetServicesDropdown();
+    document.getElementById('fyTargetOverlay').classList.remove('hidden');
+    renderFyTargetOverlayTable();
+}
         function populateFyTargetServicesDropdown() {
             const sel = document.getElementById('fyTgtServiceFilter');
             if (!sel) return;

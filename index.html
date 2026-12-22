@@ -128,6 +128,9 @@
                                 <option value="monthly">Monthly View</option>
                                 <option value="ytdActive">YTD vs Month Active</option>
                                 <option value="electricity">Electricity Bill Payment</option>
+<button type="button" onclick="openServiceReportOverlay('PASSPORT')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-700 hover:bg-white hover:text-indigo-700 hover:shadow-2xs transition flex items-center gap-1.5">
+    🛂 Passport
+</button>
                             </select>
                         </div>
                         <div id="dailyRangeControls" class="flex flex-wrap items-center gap-2">
@@ -1740,7 +1743,8 @@ async function handleElecDistrictTargetUpload(e) {
             return;
         }
 
-        const fyKey = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
+        const baseFy = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
+const fyKey = currentActiveService === 'PASSPORT' ? (baseFy + '__PASSPORT') : baseFy;
         const map = {};
         let totalTgt = 0;
 
@@ -1765,6 +1769,27 @@ async function handleElecDistrictTargetUpload(e) {
     } catch (err) {
         alert('Error reading Target file: ' + err.message);
     }
+}
+let currentActiveService = 'ELECTRICITY'; // 'ELECTRICITY' or 'PASSPORT'
+
+function isPassportRow(r, srvIdx, prodIdx) {
+    const s = (srvIdx >= 0 ? String(r[srvIdx] || '') : '').toLowerCase();
+    const p = (prodIdx >= 0 ? String(r[prodIdx] || '') : '').toLowerCase();
+    return s.includes('passport') || p.includes('passport') || s.includes('psp') || p.includes('psp');
+}
+
+function openServiceReportOverlay(svc) {
+    currentActiveService = svc || 'ELECTRICITY';
+    // Heading automatic ga marchadam
+    const titleEl = document.querySelector('#electricityOverlay h2, #elecReportTitle');
+    if (titleEl) {
+        titleEl.innerText = currentActiveService === 'PASSPORT'
+            ? 'PASSPORT – MONTH-WISE REPORT'
+            : 'ELECTRICITY BILL PAYMENT – MONTH-WISE REPORT';
+    }
+    // Same Electricity tab open chestundi kaani Passport data tho
+    if (typeof setUploadMode === 'function') setUploadMode('electricity');
+    renderElectricityReport();
 }
 
         function renderElectricityReport() {
@@ -1949,7 +1974,8 @@ async function handleElecDistrictTargetUpload(e) {
                 months.forEach(ym => { totByMonthTxns[ym] = 0; totByMonthCscs[ym] = 0; });
                 const _fyKey = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
 const _savedTgt = JSON.parse(localStorage.getItem('AP_CSC_FY_TARGET_DATA_V1') || '{}');
-const _distTgtMap = _savedTgt[_fyKey] || {}; (typeof fyTgtOv !== 'undefined' && fyTgtOv[_fyKey]) ? fyTgtOv[_fyKey] : {};
+const _tgtStorageKey = currentActiveService === 'PASSPORT' ? (_fyKey + '__PASSPORT') : _fyKey;
+const _distTgtMap = _savedTgt[_tgtStorageKey] || {}; (typeof fyTgtOv !== 'undefined' && fyTgtOv[_fyKey]) ? fyTgtOv[_fyKey] : {};
 let totCscs = 0, grandTotal = 0, totTarget = 0;
 
 bodyEl.innerHTML = rowsArr.map((d, idx) => {
@@ -3239,7 +3265,10 @@ else { fyAchOv[srvKey] = map; localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify
 
                 for (let i = hi.idx + 1; i < rows.length; i++) {
                     const r = rows[i];
-if (serviceFilter === 'ELECTRICITY' && !isDedElec && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+const isMatchSvc = currentActiveService === 'PASSPORT'
+    ? isPassportRow(r, srvIdx, prodIdx)
+    : (isDedElec || isElectricityRow(r, srvIdx, prodIdx));
+if (!isMatchSvc) continue;
 else if (serviceFilter !== 'ALL' && serviceFilter !== 'ELECTRICITY') {
     if (isDedElec) continue;
     const rowSrv = (srvIdx >= 0 ? cleanDistText(r[srvIdx]).toUpperCase() : '') || (prodIdx >= 0 ? cleanDistText(r[prodIdx]).toUpperCase() : '');

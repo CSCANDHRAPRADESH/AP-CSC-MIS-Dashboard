@@ -2015,7 +2015,7 @@ bodyEl.innerHTML = rowsArr.map((d, idx) => {
     </tr>`;
 }).join('');
 
-const effGrandTarget = 7305164; totTarget > 0 ? totTarget : 7305164;
+const effGrandTarget = currentActiveService === 'PASSPORT' ? totTarget : 7305164;
 const grandShort = Math.max(0, effGrandTarget - grandTotal);
 const grandPct = effGrandTarget > 0 ? ((grandTotal / effGrandTarget) * 100).toFixed(1) : '0.0';
 
@@ -3271,11 +3271,11 @@ else { fyAchOv[srvKey] = map; localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify
 const isMatchSvc = currentActiveService === 'PASSPORT'
     ? isPassportRow(r, srvIdx, prodIdx)
     : (isDedElec || isElectricityRow(r, srvIdx, prodIdx));
-if (!isMatchSvc) continue;
-else if (serviceFilter !== 'ALL' && serviceFilter !== 'ELECTRICITY') {
-    if (isDedElec) continue;
-    const rowSrv = (srvIdx >= 0 ? cleanDistText(r[srvIdx]).toUpperCase() : '') || (prodIdx >= 0 ? cleanDistText(r[prodIdx]).toUpperCase() : '');
-    if (rowSrv !== serviceFilter) continue;
+if (currentActiveService === 'PASSPORT') {
+    if (isDedElec) continue; // Dedicated Electricity files ni skip cheyadam
+    if (!isPassportRow(r, srvIdx, prodIdx)) continue;
+} else {
+    if (!isDedElec && !isElectricityRow(r, srvIdx, prodIdx)) continue;
 }
 
                     const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';

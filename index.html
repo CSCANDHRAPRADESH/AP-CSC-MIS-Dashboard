@@ -1725,7 +1725,7 @@
             return list.sort((a, b) => getTxns(b) - getTxns(a));
         }
 async function handleElecDistrictTargetUpload(e) {
-    const file = e.target.files?.[0];
+const fyKey = getActiveServiceTargetKey(selectedElecFy);
     e.target.value = '';
     if (!file) return;
     try {
@@ -1794,7 +1794,32 @@ function openServiceReportOverlay(svc) {
     if (typeof setUploadMode === 'function') setUploadMode('electricity');
     renderElectricityReport();
 }
+let currentActiveService = 'ELECTRICITY'; // 'ELECTRICITY' or 'PASSPORT'
 
+function isPassportRow(r, srvIdx, prodIdx) {
+    const s = (srvIdx >= 0 ? String(r[srvIdx] || '') : '').toLowerCase();
+    const p = (prodIdx >= 0 ? String(r[prodIdx] || '') : '').toLowerCase();
+    const combined = s + ' ' + p;
+    if (combined.includes('electric') || combined.includes('power') || combined.includes('bill')) return false;
+    return combined.includes('passport') || combined.includes('psp') || combined.includes('psk');
+}
+
+function getActiveServiceTargetKey(fy) {
+    const baseFy = fy === 'ALL' ? '2026-2027' : fy;
+    return currentActiveService === 'PASSPORT' ? `${baseFy}__PASSPORT` : baseFy;
+}
+
+function openServiceReportOverlay(svc) {
+    currentActiveService = svc || 'ELECTRICITY';
+    const titleEl = document.querySelector('#electricityOverlay h2, #elecReportTitle');
+    if (titleEl) {
+        titleEl.innerText = currentActiveService === 'PASSPORT'
+            ? 'PASSPORT – MONTH-WISE REPORT'
+            : 'ELECTRICITY BILL PAYMENT – MONTH-WISE REPORT';
+    }
+    if (typeof setUploadMode === 'function') setUploadMode('electricity');
+    renderElectricityReport();
+}
         function renderElectricityReport() {
             syncDedicatedReportKeys();
             const mode = document.getElementById('elecSubModeSelect')?.value || 'abstract';
@@ -1836,9 +1861,13 @@ function openServiceReportOverlay(svc) {
                 const emlIdx = findHeaderIndexByKeywords(hi.row, ['email'], ['email']);
 
                 for (let i = hi.idx + 1; i < rows.length; i++) {
-                    const r = rows[i];
-                    if (!isDedicatedFile && !isElectricityRow(r, srvIdx, prodIdx)) continue;
-                    const rowYm = keyFy ? ((dateIdx >= 0 ? extractYearMonthFromCell(r[dateIdx]) : '') || keyYm) : keyYm;
+const r = rows[i];
+if (currentActiveService === 'PASSPORT') {
+    if (isDedElec) continue;
+    if (!isPassportRow(r, srvIdx, prodIdx)) continue;
+} else {
+    if (!isDedElec && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+}
 
                     const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '', vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
                     let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
@@ -1978,7 +2007,8 @@ function openServiceReportOverlay(svc) {
                 const _fyKey = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
 const _savedTgt = JSON.parse(localStorage.getItem('AP_CSC_FY_TARGET_DATA_V1') || '{}');
 const _tgtStorageKey = currentActiveService === 'PASSPORT' ? (_fyKey + '__PASSPORT') : _fyKey;
-const _distTgtMap = _savedTgt[_tgtStorageKey] || {}; (typeof fyTgtOv !== 'undefined' && fyTgtOv[_fyKey]) ? fyTgtOv[_fyKey] : {};
+const _tgtStorageKey = getActiveServiceTargetKey(_fyKey);
+const _distTgtMap = _savedTgt[_tgtStorageKey] || {};
 let totCscs = 0, grandTotal = 0, totTarget = 0;
 
 bodyEl.innerHTML = rowsArr.map((d, idx) => {
@@ -3069,6 +3099,7 @@ function getOrdinalSuffix(dayNum) {
             const allKeys = [...getElecKeys(), ...getMonthlyKeys(), ...getFyKeys(), ...getDailyKeys()];
 
             allKeys.forEach(dk => {
+if (currentActiveService === 'PASSPORT' && dk.startsWith('ELEC_')) return;
                 if (dk.startsWith('ELEC_')) { srvSet.add('ELECTRICITY BILL PAYMENT'); return; }
                 const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
                 if (hi.idx < 0) return;
@@ -3271,11 +3302,11 @@ else { fyAchOv[srvKey] = map; localStorage.setItem(FY_ACH_OV_KEY, JSON.stringify
 const isMatchSvc = currentActiveService === 'PASSPORT'
     ? isPassportRow(r, srvIdx, prodIdx)
     : (isDedElec || isElectricityRow(r, srvIdx, prodIdx));
-if (currentActiveService === 'PASSPORT') {
-    if (isDedElec) continue; // Dedicated Electricity files ni skip cheyadam
-    if (!isPassportRow(r, srvIdx, prodIdx)) continue;
-} else {
-    if (!isDedElec && !isElectricityRow(r, srvIdx, prodIdx)) continue;
+if (!isMatchSvc) continue;
+else if (serviceFilter !== 'ALL' && serviceFilter !== 'ELECTRICITY') {
+    if (isDedElec) continue;
+    const rowSrv = (srvIdx >= 0 ? cleanDistText(r[srvIdx]).toUpperCase() : '') || (prodIdx >= 0 ? cleanDistText(r[prodIdx]).toUpperCase() : '');
+    if (rowSrv !== serviceFilter) continue;
 }
 
                     const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';

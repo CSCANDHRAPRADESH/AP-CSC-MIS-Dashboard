@@ -1754,7 +1754,7 @@ async function handleElecDistrictTargetUpload(e) {
         }
 
         const baseFy = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
-const fyKey = currentActiveService === 'PASSPORT' ? (baseFy + '__PASSPORT') : baseFy;
+const fyKey = currentActiveService === 'ELECTRICITY' ? baseFy : (baseFy + '__' + currentActiveService);
         const map = {};
         let totalTgt = 0;
 

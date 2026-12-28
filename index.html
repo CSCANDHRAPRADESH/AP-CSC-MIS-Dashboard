@@ -3675,82 +3675,46 @@ async function downloadFyTargetImage() {
         }
     </script>
     /* =====================================================================
-   CLEAN SEPARATE PASSPORT ENGINE (NO ELECTRICITY DATA MIXING)
+   EXACT PASSPORT FILTER (USING service / product / merchant COLUMNS)
    ===================================================================== */
-function isStrictPassportRow(r, srvIdx, prodIdx) {
+function isStrictPassportRow(r, srvIdx, prodIdx, merchIdx) {
     const s = (srvIdx >= 0 ? String(r[srvIdx] || '') : '').toLowerCase();
     const p = (prodIdx >= 0 ? String(r[prodIdx] || '') : '').toLowerCase();
-    const combined = (s + ' ' + p).trim();
+    const m = (merchIdx >= 0 ? String(r[merchIdx] || '') : '').toLowerCase();
+    const combined = `${s} ${p} ${m}`;
 
-    // Electricity keywords unte strict ga SKIP
-    if (combined.includes('electric') || combined.includes('power') || combined.includes('spdcl') || combined.includes('epdcl') || combined.includes('cpdcl')) {
+    // Electricity / Power Bill keywords unte strict ga block
+    if (combined.includes('electric') || combined.includes('power') || combined.includes('spdcl') || combined.includes('epdcl') || combined.includes('cpdcl') || combined.includes('pan card') || combined.includes('irctc')) {
         return false;
     }
+
     // Passport keywords check
-    if (combined.includes('passport') || combined.includes('psp') || combined.includes('psk')) {
-        return true;
-    }
-    // Fallback: motham row lo check
-    const fullRow = r.join(' ').toLowerCase();
-    if (fullRow.includes('electric') || fullRow.includes('power') || fullRow.includes('spdcl') || fullRow.includes('epdcl') || fullRow.includes('cpdcl')) {
-        return false;
-    }
-    return fullRow.includes('passport') || fullRow.includes('psp') || fullRow.includes('psk');
+    return combined.includes('passport') || combined.includes('psp') || combined.includes('psk');
 }
 
-function getActiveServiceTargetKey(fy) {
-    const baseFy = fy === 'ALL' ? '2026-2027' : fy;
-    return currentActiveService === 'PASSPORT' ? `${baseFy}__PASSPORT` : baseFy;
-}
-
-function openServiceReportOverlay(svc) {
-    currentActiveService = svc || 'ELECTRICITY';
-    const titleEl = document.querySelector('#electricityOverlay h2, #elecReportTitle');
-    if (titleEl) {
-        titleEl.innerText = currentActiveService === 'PASSPORT'
-            ? 'PASSPORT – MONTH-WISE REPORT'
-            : 'ELECTRICITY BILL PAYMENT – MONTH-WISE REPORT';
-    }
-    if (typeof setUploadMode === 'function') setUploadMode('electricity');
-    renderElectricityReport();
-}
-
-// Existing renderElectricityReport ni override cheyakunda,
-// Passport mode lo unnappudu direct ga ELEC_ files ni temporary ga hide chestundi!
 const _originalRenderElectricityReport = renderElectricityReport;
 renderElectricityReport = function() {
     if (currentActiveService !== 'PASSPORT') {
         return _originalRenderElectricityReport.apply(this, arguments);
     }
 
-    // 1. Dedicated ELEC_ keys ni temporary ga backup teesi remove cheyadam
-    const _backupElecData = {};
+    const _backupAll = {};
     Object.keys(savedDatasets || {}).forEach(k => {
-        if (k.startsWith('ELEC_')) {
-            _backupElecData[k] = savedDatasets[k];
-            delete savedDatasets[k];
-        }
-    });
-
-    // 2. Migatha files lo Passport rows matrame unchela temporary filter
-    const _backupNonElecData = {};
-    Object.keys(savedDatasets || {}).forEach(k => {
+        if (k === '__DISTRICT_MASTER__') return; // Master sheet ni touch cheyoddu
         const rows = savedDatasets[k];
         if (!Array.isArray(rows) || rows.length < 2) return;
-        const hi = typeof getHeaderRowFromSheet === 'function' ? getHeaderRowFromSheet(rows) : { idx: 0, row: rows[0] };
-        if (hi.idx < 0) return;
 
-        const srvIdx = typeof findHeaderIndexByKeywords === 'function'
-            ? findHeaderIndexByKeywords(hi.row, ['service group', 'service name', 'service'], ['service'], ['product'])
-            : -1;
-        const prodIdx = typeof findHeaderIndexByKeywords === 'function'
-            ? findHeaderIndexByKeywords(hi.row, ['product name', 'product'], ['product'])
-            : -1;
+        // Exact header row & column indices find cheyadam
+        const header = rows[0].map(c => String(c || '').trim().toLowerCase());
+        const srvIdx = header.indexOf('service');
+        const prodIdx = header.indexOf('product');
+        const merchIdx = header.indexOf('merchant');
 
-        _backupNonElecData[k] = rows;
-        const filteredRows = rows.slice(0, hi.idx + 1);
-        for (let i = hi.idx + 1; i < rows.length; i++) {
-            if (isStrictPassportRow(rows[i], srvIdx, prodIdx)) {
+        _backupAll[k] = rows;
+        const filteredRows = [rows[0]]; // Header row ni safe ga unchadam
+
+        for (let i = 1; i < rows.length; i++) {
+            if (isStrictPassportRow(rows[i], srvIdx, prodIdx, merchIdx)) {
                 filteredRows.push(rows[i]);
             }
         }
@@ -3758,12 +3722,10 @@ renderElectricityReport = function() {
     });
 
     try {
-        // 3. Ippudu original report ni Passport-only data tho run cheyadam
         _originalRenderElectricityReport.apply(this, arguments);
     } finally {
-        // 4. Ventane original data motham restore cheyadam (Electricity tab safe!)
-        Object.assign(savedDatasets, _backupElecData, _backupNonElecData);
+        Object.assign(savedDatasets, _backupAll);
     }
 };
-</body>
+   </body>
 </html>

@@ -3690,24 +3690,36 @@ window.addEventListener('DOMContentLoaded', function() {
 
     const origFn = window.renderElectricityReport;
     window.renderElectricityReport = function() {
+        // Electricity tab click chesthe direct ga original report run avthundi (no filtering!)
         if (typeof currentActiveService === 'undefined' || currentActiveService !== 'PASSPORT') {
             return origFn.apply(this, arguments);
         }
 
+        // Only Passport tab lo unnapudu mathrame filter
         const backupAll = {};
         Object.keys(savedDatasets || {}).forEach(function(k) {
             if (k === '__DISTRICT_MASTER__') return;
             const rows = savedDatasets[k];
             if (!Array.isArray(rows) || rows.length < 2) return;
 
-            const header = rows[0].map(function(c) { return String(c || '').trim().toLowerCase(); });
+            // Header row index find cheyadam (0 nundi 5 rows lopala check)
+            let hIdx = 0;
+            for (let r = 0; r < Math.min(5, rows.length); r++) {
+                const rowStr = (rows[r] || []).join(' ').toLowerCase();
+                if (rowStr.includes('service') && rowStr.includes('product')) {
+                    hIdx = r;
+                    break;
+                }
+            }
+
+            const header = rows[hIdx].map(function(c) { return String(c || '').trim().toLowerCase(); });
             const srvIdx = header.indexOf('service');
             const prodIdx = header.indexOf('product');
             const merchIdx = header.indexOf('merchant');
 
             backupAll[k] = rows;
-            const filteredRows = [rows[0]];
-            for (let i = 1; i < rows.length; i++) {
+            const filteredRows = rows.slice(0, hIdx + 1);
+            for (let i = hIdx + 1; i < rows.length; i++) {
                 if (isStrictPassportRow(rows[i], srvIdx, prodIdx, merchIdx)) {
                     filteredRows.push(rows[i]);
                 }
@@ -3722,6 +3734,3 @@ window.addEventListener('DOMContentLoaded', function() {
         }
     };
 });
-</script>
-      </body>
-</html>

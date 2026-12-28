@@ -3673,22 +3673,16 @@ async function downloadFyTargetImage() {
                 'AP_CSC_eStamp_VLE_Services_Check.xlsx'
             );
         }
-    </script>
-    /* =====================================================================
-   EXACT PASSPORT FILTER (USING service / product / merchant COLUMNS)
-   ===================================================================== */
+    <script>
 function isStrictPassportRow(r, srvIdx, prodIdx, merchIdx) {
     const s = (srvIdx >= 0 ? String(r[srvIdx] || '') : '').toLowerCase();
     const p = (prodIdx >= 0 ? String(r[prodIdx] || '') : '').toLowerCase();
     const m = (merchIdx >= 0 ? String(r[merchIdx] || '') : '').toLowerCase();
     const combined = `${s} ${p} ${m}`;
 
-    // Electricity / Power Bill keywords unte strict ga block
     if (combined.includes('electric') || combined.includes('power') || combined.includes('spdcl') || combined.includes('epdcl') || combined.includes('cpdcl') || combined.includes('pan card') || combined.includes('irctc')) {
         return false;
     }
-
-    // Passport keywords check
     return combined.includes('passport') || combined.includes('psp') || combined.includes('psk');
 }
 
@@ -3700,18 +3694,17 @@ renderElectricityReport = function() {
 
     const _backupAll = {};
     Object.keys(savedDatasets || {}).forEach(k => {
-        if (k === '__DISTRICT_MASTER__') return; // Master sheet ni touch cheyoddu
+        if (k === '__DISTRICT_MASTER__') return;
         const rows = savedDatasets[k];
         if (!Array.isArray(rows) || rows.length < 2) return;
 
-        // Exact header row & column indices find cheyadam
         const header = rows[0].map(c => String(c || '').trim().toLowerCase());
         const srvIdx = header.indexOf('service');
         const prodIdx = header.indexOf('product');
         const merchIdx = header.indexOf('merchant');
 
         _backupAll[k] = rows;
-        const filteredRows = [rows[0]]; // Header row ni safe ga unchadam
+        const filteredRows = [rows[0]];
 
         for (let i = 1; i < rows.length; i++) {
             if (isStrictPassportRow(rows[i], srvIdx, prodIdx, merchIdx)) {
@@ -3727,5 +3720,7 @@ renderElectricityReport = function() {
         Object.assign(savedDatasets, _backupAll);
     }
 };
-   </body>
+</script>
+    </script>
+      </body>
 </html>

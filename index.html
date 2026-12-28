@@ -1754,7 +1754,7 @@ async function handleElecDistrictTargetUpload(e) {
         }
 
         const baseFy = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
-const fyKey = currentActiveService === 'ELECTRICITY' ? baseFy : (baseFy + '__' + currentActiveService);
+        const fyKey = currentActiveService === 'ELECTRICITY' ? baseFy : (baseFy + '__' + currentActiveService);
         const map = {};
         let totalTgt = 0;
 
@@ -1774,13 +1774,14 @@ const fyKey = currentActiveService === 'ELECTRICITY' ? baseFy : (baseFy + '__' +
             localStorage.setItem(FY_TGT_OV_KEY, JSON.stringify(fyTgtOv));
         }
 
-        alert(`Success! ${Object.keys(map).length} Districts Target saved.\nTotal Target: ${totalTgt.toLocaleString('en-IN')}`);
+        alert(`Success! ${Object.keys(map).length} Districts ${currentActiveService} Target saved.\nTotal Target: ${totalTgt.toLocaleString('en-IN')}`);
         renderElectricityReport();
     } catch (err) {
         alert('Error reading Target file: ' + err.message);
     }
 }
-let currentActiveService = 'ELECTRICITY'; // 'ELECTRICITY' or 'PASSPORT'
+
+let currentActiveService = 'ELECTRICITY'; // 'ELECTRICITY', 'PASSPORT', or 'RECHARGE'
 
 function isPassportRow(r, srvIdx, prodIdx, merchIdx) {
     const s = (srvIdx >= 0 ? String(r[srvIdx] || '') : '').toLowerCase();
@@ -1792,15 +1793,27 @@ function isPassportRow(r, srvIdx, prodIdx, merchIdx) {
     }
     return combined.includes('passport') || combined.includes('psp') || combined.includes('psk');
 }
+
+function isRechargeRow(r, srvIdx, prodIdx, merchIdx) {
+    const s = (srvIdx >= 0 ? String(r[srvIdx] || '') : '').toLowerCase();
+    const p = (prodIdx >= 0 ? String(r[prodIdx] || '') : '').toLowerCase();
+    const m = (merchIdx >= 0 ? String(r[merchIdx] || '') : '').toLowerCase();
+    const combined = `${s} ${p} ${m}`;
+    if (combined.includes('electric') || combined.includes('power') || combined.includes('spdcl') || combined.includes('epdcl') || combined.includes('cpdcl') || combined.includes('passport')) {
+        return false;
+    }
+    return combined.includes('recharge') || combined.includes('prepaid') || combined.includes('dth') || combined.includes('fastag');
+}
+
 function openServiceReportOverlay(svc) {
     currentActiveService = svc || 'ELECTRICITY';
     const titleEl = document.querySelector('#electricityOverlay h2, #elecReportTitle');
     if (titleEl) {
-        titleEl.innerText = currentActiveService === 'PASSPORT'
-            ? 'PASSPORT – MONTH-WISE REPORT'
-            : 'ELECTRICITY BILL PAYMENT – MONTH-WISE REPORT';
+        if (currentActiveService === 'PASSPORT') titleEl.innerText = 'PASSPORT – MONTH-WISE REPORT';
+        else if (currentActiveService === 'RECHARGE') titleEl.innerText = 'RECHARGES – MONTH-WISE REPORT';
+        else titleEl.innerText = 'ELECTRICITY BILL PAYMENT – MONTH-WISE REPORT';
     }
-    window._fromPassportBtn = (currentActiveService === 'PASSPORT');
+    window._fromPassportBtn = (currentActiveService !== 'ELECTRICITY');
     if (typeof setUploadMode === 'function') setUploadMode('electricity');
     window._fromPassportBtn = false;
     renderElectricityReport();
@@ -1825,7 +1838,7 @@ function renderElectricityReport() {
 
     sourceKeys.forEach(dk => {
         const isDedicatedFile = dk.startsWith('ELEC_');
-        if (currentActiveService === 'PASSPORT' && isDedicatedFile) return;
+        if (currentActiveService !== 'ELECTRICITY' && isDedicatedFile) return;
 
         const keyFyMatch = dk.match(/^FY_(\d{4}-\d{4})_/);
         const keyFy = keyFyMatch ? keyFyMatch[1] : '';
@@ -1854,6 +1867,9 @@ function renderElectricityReport() {
             if (currentActiveService === 'PASSPORT') {
                 if (isDedicatedFile) continue;
                 if (!isPassportRow(r, srvIdx, prodIdx, merchIdx)) continue;
+            } else if (currentActiveService === 'RECHARGE') {
+                if (isDedicatedFile) continue;
+                if (!isRechargeRow(r, srvIdx, prodIdx, merchIdx)) continue;
             } else {
                 if (!isDedicatedFile && !isElectricityRow(r, srvIdx, prodIdx)) continue;
             }
@@ -1929,7 +1945,7 @@ function renderElectricityReport() {
     const headEl = document.getElementById('elecTableHead'), bodyEl = document.getElementById('elecTableBody'), footEl = document.getElementById('elecTableFoot'), kpiEl = document.getElementById('elecKpiGrid');
     if (!headEl || !bodyEl || !footEl) return;
 
-    const svcTitle = currentActiveService === 'PASSPORT' ? 'Passport' : 'Electricity Bill Payment';
+    const svcTitle = currentActiveService === 'PASSPORT' ? 'Passport' : (currentActiveService === 'RECHARGE' ? 'Recharges' : 'Electricity Bill Payment');
 
     if (!allMonths.length) {
         if (kpiEl) kpiEl.innerHTML = "";
@@ -1999,7 +2015,7 @@ function renderElectricityReport() {
         months.forEach(ym => { totByMonthTxns[ym] = 0; totByMonthCscs[ym] = 0; });
         const _fyKey = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
         const _savedTgt = JSON.parse(localStorage.getItem('AP_CSC_FY_TARGET_DATA_V1') || '{}');
-        const _tgtStorageKey = currentActiveService === 'PASSPORT' ? (_fyKey + '__PASSPORT') : _fyKey;
+        const _tgtStorageKey = currentActiveService === 'ELECTRICITY' ? _fyKey : (_fyKey + '__' + currentActiveService);
         const _distTgtMap = _savedTgt[_tgtStorageKey] || {};
         let totCscs = 0, grandTotal = 0, totTarget = 0;
 
@@ -2037,7 +2053,7 @@ function renderElectricityReport() {
             </tr>`;
         }).join('');
 
-        const effGrandTarget = currentActiveService === 'PASSPORT' ? totTarget : 7305164;
+        const effGrandTarget = currentActiveService !== 'ELECTRICITY' ? totTarget : 7305164;
         const grandShort = Math.max(0, effGrandTarget - grandTotal);
         const grandPct = effGrandTarget > 0 ? ((grandTotal / effGrandTarget) * 100).toFixed(1) : '0.0';
 
@@ -2096,7 +2112,6 @@ function renderElectricityReport() {
         footEl.innerHTML = `<tr><td class="py-3 px-2.5"></td><td colspan="3" class="py-3 px-3.5 font-extrabold tracking-wide">TOTAL (${displayRows.length.toLocaleString('en-IN')} VLEs shown)</td>${months.map(ym => `<td class="py-3 px-2.5 text-center font-extrabold">${totByMonth[ym].toLocaleString('en-IN')}</td>`).join('')}<td class="py-3 px-3.5 text-center font-extrabold text-cyan-300">${displayedTxns.toLocaleString('en-IN')}</td></tr>`;
     }
 }
-
         function downloadElectricityImage() {
             const selMonth = document.getElementById('elecMonthFilter')?.value || 'ALL';
             const fyTag = selectedElecFy === 'ALL' ? 'All' : `FY_${selectedElecFy}`;

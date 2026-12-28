@@ -128,11 +128,15 @@
                                 <option value="monthly">Monthly View</option>
                                 <option value="ytdActive">YTD vs Month Active</option>
                                 <option value="electricity">Electricity Bill Payment</option>
-<button type="button" onclick="openServiceReportOverlay('PASSPORT')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-700 hover:bg-white hover:text-indigo-700 hover:shadow-2xs transition flex items-center gap-1.5">
-    🛂 Passport
-</button>
                             </select>
                         </div>
+                        </div>
+                        <button type="button" onclick="openServiceReportOverlay('PASSPORT')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-700 bg-white border border-slate-200 hover:text-indigo-700 hover:border-indigo-300 shadow-2xs transition flex items-center gap-1.5">
+                            Passport
+                        </button>
+                        <button type="button" onclick="openServiceReportOverlay('RECHARGE')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-700 bg-white border border-slate-200 hover:text-emerald-700 hover:border-emerald-300 shadow-2xs transition flex items-center gap-1.5">
+                            Recharges
+                        </button>
                         <div id="dailyRangeControls" class="flex flex-wrap items-center gap-2">
                             <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
                                 <label for="fromDate" class="text-[11px] font-bold text-slate-500 uppercase">From</label>

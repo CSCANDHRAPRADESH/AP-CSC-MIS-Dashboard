@@ -3923,18 +3923,22 @@ _svcHoverStyle.textContent = `
     }
 `;
 document.head.appendChild(_svcHoverStyle);
-
 function getActiveMainDistrictFilter() {
-    const ids = ['districtFilter', 'mainDistrictFilter', 'elecDistrictFilter', 'distFilter'];
-    for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el && el.value && el.value !== 'ALL' && el.value.toLowerCase() !== 'all districts') {
-            return el.value.trim();
+    // 1. Page lo unna anni <select> dropdowns lo "All Districts" unna dropdown ni automatic ga kanukkovadam
+    const selects = document.querySelectorAll('select');
+    for (const sel of selects) {
+        if (sel.closest('#serviceVleModal') || sel.closest('#electricityOverlay')) continue;
+        const firstOptText = (sel.options[0]?.text || '').toLowerCase();
+        if (firstOptText.includes('all district')) {
+            const val = (sel.value || '').trim();
+            if (val && val !== 'ALL' && !val.toLowerCase().includes('all district')) {
+                return val;
+            }
+            return 'ALL';
         }
     }
     return 'ALL';
 }
-
 function openServiceVleModal(serviceName) {
     _currentSvcVleName = serviceName;
     const targetSvc = serviceName.toUpperCase().trim();

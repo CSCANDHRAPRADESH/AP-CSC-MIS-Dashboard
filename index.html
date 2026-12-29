@@ -247,6 +247,49 @@
         .rank-2 { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
         .rank-3 { background: #ffedd5; color: #9a3412; border: 1px solid #ea580c; }
         .zero-yesterday-row { background-color: #fef2f2 !important; }
+      /* ===== ALIGN KPI CARDS & TABLE TO EXACT SAME WIDTH ===== */
+        #downloadArea .grid.grid-cols-1.sm\:grid-cols-3,
+        #tableContainer {
+            max-width: 940px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
+
+        /* Crisp Equal-Width Royal KPI Cards */
+        #downloadArea .kpi-card {
+            background: #ffffff !important;
+            border: 1px solid #d6cfbd !important;
+            border-top: 4px solid #0d3326 !important;
+            border-radius: 12px !important;
+            padding: 12px 16px !important;
+            box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.08) !important;
+            text-align: center !important;
+        }
+        #downloadArea .kpi-card:nth-child(2) { border-top-color: #0b3948 !important; }
+        #downloadArea .kpi-card:nth-child(3) { border-top-color: #630f13 !important; }
+
+        #downloadArea .kpi-card span {
+            font-family: 'Inter', 'Segoe UI', sans-serif !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.06em !important;
+            color: #475569 !important;
+            text-transform: uppercase !important;
+        }
+        #downloadArea .kpi-card p {
+            font-family: 'Outfit', 'Inter', sans-serif !important;
+            font-size: 22px !important;
+            font-weight: 800 !important;
+            margin-top: 4px !important;
+            letter-spacing: -0.01em !important;
+        }
+
+        /* Fix Downloaded Image Width (Matches Table & Cards Exactly) */
+        #downloadArea {
+            max-width: 1000px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
     </style>
   </head>
 <body class="p-3 sm:p-5 md:p-6">

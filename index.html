@@ -235,6 +235,102 @@
             font-weight: 700 !important;
             color: #0f172a !important;
         }
+      /* ===== COMPACT CENTERED CORPORATE TABLE (NO COLUMN GAPS) ===== */
+        #tableContainer {
+            max-width: 920px !important;
+            margin: 0 auto !important;
+            border-radius: 12px !important;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.08) !important;
+            background: #ffffff !important;
+        }
+        #tableContainer .modern-table {
+            width: 100% !important;
+            table-layout: auto !important;
+            font-family: 'Inter', 'Segoe UI', -apple-system, sans-serif !important;
+        }
+
+        /* Crisp Corporate Header */
+        #tableContainer .modern-table thead th {
+            font-family: 'Inter', 'Segoe UI', sans-serif !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.05em !important;
+            text-transform: uppercase !important;
+            padding: 9px 10px !important;
+            white-space: nowrap !important;
+            background: #0f2942 !important;
+            color: #f8fafc !important;
+            border-bottom: 2px solid #d97706 !important;
+        }
+
+        /* Compact Neat Cells & Official Typography */
+        #tableContainer .modern-table tbody td {
+            font-family: 'Inter', 'Segoe UI', sans-serif !important;
+            font-size: 12.5px !important;
+            font-weight: 500 !important;
+            padding: 6px 10px !important;
+            line-height: 1.25 !important;
+            color: #1e293b !important;
+            font-variant-numeric: tabular-nums !important;
+            border-bottom: 1px solid #e2e8f0 !important;
+            border-right: 1px solid #f1f5f9 !important;
+            white-space: nowrap !important;
+        }
+
+        /* Service Name / Group Name column width control */
+        #tableContainer .modern-table tbody td:nth-child(2) {
+            font-weight: 600 !important;
+            color: #0f172a !important;
+            letter-spacing: -0.01em !important;
+        }
+
+        /* S.No column tight */
+        #tableContainer .modern-table th:first-child,
+        #tableContainer .modern-table td:first-child {
+            width: 48px !important;
+            padding: 6px 6px !important;
+            text-align: center !important;
+        }
+
+        /* Unique CSCs (no pill box, crisp corporate green) */
+        #tableContainer .modern-table tbody td span.rounded-full {
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            color: #047857 !important;
+        }
+
+        /* Total Amount & Revenue bold aligned */
+        #tableContainer .modern-table tbody td:nth-last-child(2) {
+            font-weight: 700 !important;
+            color: #0f172a !important;
+        }
+        #tableContainer .modern-table tbody td:last-child {
+            font-weight: 700 !important;
+            color: #047857 !important;
+        }
+
+        /* Subtle Alternating Rows (No Loud Yellow) */
+        #tableContainer .modern-table tbody tr:nth-child(even):not(.zero-yesterday-row) {
+            background-color: #f8fafc !important;
+        }
+        #tableContainer .modern-table tbody tr:hover:not(.zero-yesterday-row) {
+            background-color: #eff6ff !important;
+        }
+
+        /* Compact Corporate Footer */
+        #tableContainer .modern-table tfoot td {
+            font-family: 'Inter', 'Segoe UI', sans-serif !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
+            padding: 9px 10px !important;
+            background: #0f2942 !important;
+            color: #ffffff !important;
+            border-top: 2px solid #d97706 !important;
+        }
     </style>
 </head>
 <body class="p-3 sm:p-5 md:p-6">

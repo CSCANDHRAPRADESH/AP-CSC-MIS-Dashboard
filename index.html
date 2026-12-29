@@ -3979,12 +3979,20 @@ function openServiceVleModal(serviceName) {
     Object.keys(datasets).forEach(dk => {
         if (dk.startsWith('ELEC_')) return;
 
-        // Dataset key lo date (YYYY-MM-DD) unte, FROM/TO range bayata unna files ni skip cheyadam
+       // Dataset key lo date (YYYY-MM-DD) Leda month (YYYY-MM) unte, FROM/TO range bayata unna files ni skip cheyadam
         const keyDateMatch = dk.match(/(\d{4}-\d{2}-\d{2})/);
+        const keyYmMatch = dk.match(/(\d{4}-\d{2})/);
+        const fromYm = dateRange.from ? dateRange.from.slice(0, 7) : '';
+        const toYm = dateRange.to ? dateRange.to.slice(0, 7) : '';
+
         if (keyDateMatch && (dateRange.from || dateRange.to)) {
             const dkDate = keyDateMatch[1];
             if (dateRange.from && dkDate < dateRange.from) return;
             if (dateRange.to && dkDate > dateRange.to) return;
+        } else if (keyYmMatch && (fromYm || toYm)) {
+            const dkYm = keyYmMatch[1];
+            if (fromYm && dkYm < fromYm) return;
+            if (toYm && dkYm > toYm) return;
         }
 
         const rows = datasets[dk] || [];

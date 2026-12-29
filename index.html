@@ -3954,16 +3954,39 @@ function getActiveMainDistrictFilter() {
     }
     return 'ALL';
 }
+function getActiveMainDateRange() {
+    // Main screen lo unna date inputs (FROM / TO) ni kanukkovadam
+    const dateInputs = Array.from(document.querySelectorAll('input[type="date"]'))
+        .filter(el => !el.closest('#serviceVleModal') && !el.closest('#electricityOverlay') && el.value);
+    if (dateInputs.length >= 2) {
+        return { from: dateInputs[0].value, to: dateInputs[1].value };
+    }
+    if (dateInputs.length === 1) {
+        return { from: dateInputs[0].value, to: dateInputs[0].value };
+    }
+    return { from: '', to: '' };
+}
+
 function openServiceVleModal(serviceName) {
     _currentSvcVleName = serviceName;
     const targetSvc = serviceName.toUpperCase().trim();
     const selDist = getActiveMainDistrictFilter();
     const selDistUpper = selDist.toUpperCase();
+    const dateRange = getActiveMainDateRange();
     const vleMap = new Map();
 
     const datasets = (typeof savedDatasets === 'object' && savedDatasets) ? savedDatasets : {};
     Object.keys(datasets).forEach(dk => {
         if (dk.startsWith('ELEC_')) return;
+
+        // Dataset key lo date (YYYY-MM-DD) unte, FROM/TO range bayata unna files ni skip cheyadam
+        const keyDateMatch = dk.match(/(\d{4}-\d{2}-\d{2})/);
+        if (keyDateMatch && (dateRange.from || dateRange.to)) {
+            const dkDate = keyDateMatch[1];
+            if (dateRange.from && dkDate < dateRange.from) return;
+            if (dateRange.to && dkDate > dateRange.to) return;
+        }
+
         const rows = datasets[dk] || [];
         const hi = typeof getHeaderRowFromSheet === 'function' ? getHeaderRowFromSheet(rows) : { idx: 0, row: rows[0] || [] };
         if (hi.idx < 0) return;
@@ -3977,12 +4000,25 @@ function openServiceVleModal(serviceName) {
         const emlIdx = findHeaderIndexByKeywords(hi.row, ['email'], ['email']);
         const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
         const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
+        const dateIdx = findHeaderIndexByKeywords(hi.row, ['txn date', 'transaction date', 'date', 'month'], ['txn date', 'date', 'month'], ['update', 'birth', 'dob']);
         const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev', 'id', 'csc', 'vle']);
         const amtIdx = findHeaderIndexByKeywords(hi.row, ['amount', 'txn amount', 'total amount', 'volume'], ['amount', 'amt', 'volume'], ['rev', 'comm']);
         const revIdx = findHeaderIndexByKeywords(hi.row, ['revenue', 'vle revenue', 'commission', 'total revenue'], ['revenue', 'rev', 'comm']);
 
         for (let i = hi.idx + 1; i < rows.length; i++) {
             const r = rows[i];
+
+            // Row-level date column unte, FROM/TO range bayata unna rows ni skip cheyadam
+            if (!keyDateMatch && dateIdx >= 0 && (dateRange.from || dateRange.to) && r[dateIdx]) {
+                const rawD = String(r[dateIdx]).trim();
+                const isoMatch = rawD.match(/(\d{4}-\d{2}-\d{2})/);
+                if (isoMatch) {
+                    const rowDate = isoMatch[1];
+                    if (dateRange.from && rowDate < dateRange.from) continue;
+                    if (dateRange.to && rowDate > dateRange.to) continue;
+                }
+            }
+
             const sName = (srvIdx >= 0 ? String(r[srvIdx] || '') : '').trim().toUpperCase();
             const pName = (prodIdx >= 0 ? String(r[prodIdx] || '') : '').trim().toUpperCase();
             if (sName !== targetSvc && pName !== targetSvc && !sName.includes(targetSvc) && !pName.includes(targetSvc)) continue;
@@ -3997,7 +4033,6 @@ function openServiceVleModal(serviceName) {
             }
             if (!dist) dist = 'Unmapped';
 
-            // Main screen lo select chesina District ki matrame filter cheyadam
             if (selDist !== 'ALL') {
                 const dUp = dist.toUpperCase();
                 if (dUp !== selDistUpper && !dUp.includes(selDistUpper) && !selDistUpper.includes(dUp)) continue;
@@ -4039,13 +4074,13 @@ function openServiceVleModal(serviceName) {
 
     const totalTxns = _currentSvcVleRows.reduce((s, r) => s + r.txns, 0);
     const distLabel = selDist === 'ALL' ? 'ALL DISTRICTS' : selDist.toUpperCase();
-    document.getElementById('svcVleModalTitle').innerText = `${serviceName} – ${distLabel}`;
+    const dateLabel = (dateRange.from && dateRange.to) ? ` (${dateRange.from} to ${dateRange.to})` : '';
+    document.getElementById('svcVleModalTitle').innerText = `${serviceName} – ${distLabel}${dateLabel}`;
     document.getElementById('svcVleModalSubtitle').innerText = `${_currentSvcVleRows.length.toLocaleString('en-IN')} VLEs • ${totalTxns.toLocaleString('en-IN')} Transactions`;
     document.getElementById('svcVleSearchInput').value = '';
     renderServiceVleRows(_currentSvcVleRows);
     document.getElementById('serviceVleModal').classList.remove('hidden');
 }
-
 function openVleProfileFromServiceModal(key) {
     const v = _currentSvcVleRows.find(item => item.key === key || item.cscId === key);
     if (!v) return;

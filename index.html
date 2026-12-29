@@ -131,39 +131,70 @@
             vertical-align: middle;
         }
         .modern-table thead th:last-child { border-right: none !important; }
+  /* Crisp Compact Table Header */
+        .table-header {
+            background: linear-gradient(135deg, #0f2942 0%, #1e3a5f 100%) !important;
+            color: #fffdf9 !important;
+        }
+        .modern-table thead th {
+            font-family: 'Outfit', sans-serif !important;
+            font-size: 11.5px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.03em !important;
+            text-transform: uppercase;
+            padding: 8px 10px !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
+            border-bottom: 2.5px solid #d97706 !important;
+            vertical-align: middle;
+        }
+        .modern-table thead th:last-child { border-right: none !important; }
 
-        /* Table Body Rows */
+        /* Compact Neat Table Body Rows (No Extra Gaps) */
         .modern-table tbody td {
-            padding: 13px 14px !important;
-            font-size: 13.5px !important;
-            border-bottom: 1px solid #eee7d8 !important;
-            border-right: 1px solid #f6f1e6 !important;
+            padding: 5px 10px !important;
+            font-size: 12.5px !important;
+            line-height: 1.25 !important;
+            border-bottom: 1px solid #e7e0d2 !important;
+            border-right: 1px solid #f2ede2 !important;
             vertical-align: middle;
         }
         .modern-table tbody td:last-child { border-right: none !important; }
         .modern-table tbody tr {
-            transition: background-color 0.14s ease;
+            transition: background-color 0.12s ease;
         }
         .modern-table tbody tr:nth-child(even):not(.zero-yesterday-row) {
-            background-color: #fcfaf4 !important;
+            background-color: #faf6ee !important;
         }
         .modern-table tbody tr:hover:not(.zero-yesterday-row) {
             background-color: #fef3c7 !important;
         }
 
-        /* Table Footer / Grand Total */
+        /* Compact Table Footer / Grand Total */
         .modern-table tfoot td {
             background: linear-gradient(135deg, #0f2942 0%, #1e3a5f 100%) !important;
             color: #fffdf9 !important;
             font-family: 'Outfit', sans-serif !important;
-            font-size: 13.5px !important;
-            padding: 14px !important;
+            font-size: 12.5px !important;
+            padding: 8px 10px !important;
             border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
-            border-top: 3px solid #d97706 !important;
+            border-top: 2.5px solid #d97706 !important;
             vertical-align: middle;
         }
         .modern-table tfoot td:last-child { border-right: none !important; }
 
+        /* Compact Rank Badges */
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        
         /* Rank Badges */
         .rank-badge {
             display: inline-flex;

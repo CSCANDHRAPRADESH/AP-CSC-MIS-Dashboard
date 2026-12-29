@@ -14,10 +14,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
-        /* ===== ROYAL EXECUTIVE DASHBOARD THEME (AP TRAVEL STYLE) ===== */
+        /* ===== ORIGINAL AP CSC THEME: MIDNIGHT SAPPHIRE & PEARL SLATE ===== */
         body {
             font-family: 'Inter', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-            background-color: #f6f3e9 !important;
+            background-color: #f4f6fa !important;
             background-image: none !important;
             color: #1e293b !important;
             font-variant-numeric: tabular-nums !important;
@@ -29,57 +29,62 @@
 
         /* Main Shell */
         .app-shell {
-            background: #f6f3e9 !important;
+            background: #f4f6fa !important;
             border: none !important;
             box-shadow: none !important;
             padding: 12px !important;
         }
 
-        /* Deep Forest Green & Gold Header */
+        /* Deep Sapphire Executive Header */
         .hero-header {
-            background: linear-gradient(135deg, #0d3326 0%, #144d39 100%) !important;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #1d4ed8 100%) !important;
             border-radius: 14px !important;
-            border-bottom: 4px solid #c5a059 !important;
-            box-shadow: 0 8px 20px -6px rgba(13, 51, 38, 0.35) !important;
+            border-bottom: 4px solid #06b6d4 !important;
+            box-shadow: 0 8px 20px -6px rgba(30, 58, 138, 0.30) !important;
             padding: 16px 22px !important;
         }
         .hero-header h1 {
-            color: #f0cf7b !important;
+            color: #ffffff !important;
             font-weight: 800 !important;
-            letter-spacing: 0.04em !important;
+            letter-spacing: 0.03em !important;
             text-transform: uppercase !important;
         }
         .hero-header p {
-            color: #d1e5dc !important;
+            color: #bfdbfe !important;
         }
 
         /* Top Accent Bar on Reports */
         .report-accent-bar {
             height: 5px !important;
-            background: linear-gradient(90deg, #0d3326 0%, #c5a059 50%, #6b1014 100%) !important;
+            background: linear-gradient(90deg, #1e3a8a 0%, #0284c7 50%, #0d9488 100%) !important;
         }
 
         /* Filter Bar & Controls */
         #topControlsBar {
             background: #ffffff !important;
-            border: 1px solid #e2dccb !important;
-            border-top: 3px solid #0d3326 !important;
+            border: 1px solid #dbe3ef !important;
+            border-top: 3px solid #1e3a8a !important;
             border-radius: 14px !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08) !important;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.06) !important;
         }
 
-        /* Report Cards (White with Soft Warm Border) */
+        /* Report Cards (White with Cool Soft Border) */
         #downloadArea, #elecExportCard, #ytdExportCard {
             background: #ffffff !important;
-            border: 1px solid #e2dccb !important;
+            border: 1px solid #dbe3ef !important;
             border-radius: 14px !important;
-            box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.1) !important;
+            box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.08) !important;
+        }
+        #downloadArea {
+            max-width: 1000px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
         }
 
         /* Headings inside Report */
         #dynamicReportTitle, #elecReportTitle, #ytdReportEditableTitle {
             font-family: 'Outfit', sans-serif !important;
-            color: #0d3326 !important;
+            color: #0f172a !important;
             font-weight: 800 !important;
             letter-spacing: 0.03em !important;
             font-size: 23px !important;
@@ -90,40 +95,40 @@
             font-size: 13px !important;
         }
 
-        /* ===== DARK ROYAL KPI CARDS (GREEN / BURGUNDY / TEAL) ===== */
+        /* ===== DARK MODERN KPI CARDS (ELECTRICITY / PASSPORT / RECHARGES) ===== */
         #elecKpiGrid .kpi-card,
         #ytdKpiGrid .kpi-card {
             border-radius: 14px !important;
             padding: 14px 16px !important;
             border: none !important;
-            box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.25) !important;
+            box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.22) !important;
             color: #ffffff !important;
         }
-        /* Card 1 & 4: Deep Forest Green */
+        /* Card 1 & 4: Deep Sapphire Blue */
         #elecKpiGrid .kpi-card:nth-child(1),
         #elecKpiGrid .kpi-card:nth-child(4),
         #ytdKpiGrid .kpi-card:nth-child(1) {
-            background: linear-gradient(135deg, #0d3326 0%, #15513c 100%) !important;
-            border-bottom: 3px solid #c5a059 !important;
+            background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%) !important;
+            border-bottom: 3px solid #38bdf8 !important;
         }
-        /* Card 2 & 5: Deep Burgundy / Maroon */
+        /* Card 2 & 5: Deep Indigo Violet */
         #elecKpiGrid .kpi-card:nth-child(2),
         #elecKpiGrid .kpi-card:nth-child(5),
         #ytdKpiGrid .kpi-card:nth-child(2) {
-            background: linear-gradient(135deg, #630f13 0%, #8a181e 100%) !important;
-            border-bottom: 3px solid #c5a059 !important;
+            background: linear-gradient(135deg, #312e81 0%, #4f46e5 100%) !important;
+            border-bottom: 3px solid #a5b4fc !important;
         }
-        /* Card 3 & 6: Deep Royal Teal */
+        /* Card 3 & 6: Deep Cyan Teal */
         #elecKpiGrid .kpi-card:nth-child(3),
         #elecKpiGrid .kpi-card:nth-child(6),
         #ytdKpiGrid .kpi-card:nth-child(3),
         #ytdKpiGrid .kpi-card:nth-child(4) {
-            background: linear-gradient(135deg, #0b3948 0%, #135469 100%) !important;
-            border-bottom: 3px solid #c5a059 !important;
+            background: linear-gradient(135deg, #134e4a 0%, #0f766e 100%) !important;
+            border-bottom: 3px solid #5eead4 !important;
         }
         #elecKpiGrid .kpi-card span,
         #ytdKpiGrid .kpi-card span {
-            color: #f0cf7b !important;
+            color: #e2e8f0 !important;
             font-weight: 700 !important;
             letter-spacing: 0.06em !important;
             font-size: 10.5px !important;
@@ -134,120 +139,7 @@
             font-family: 'Outfit', sans-serif !important;
         }
 
-        /* Main Dashboard White Target KPI Cards (Green / Red Accents) */
-        #downloadArea .kpi-card {
-            background: #ffffff !important;
-            border: 1px solid #e2dccb !important;
-            border-top: 4px solid #0d3326 !important;
-            border-left: 1px solid #e2dccb !important;
-            border-radius: 14px !important;
-            padding: 14px 18px !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08) !important;
-        }
-        #downloadArea .kpi-card:nth-child(2) {
-            border-top-color: #0b3948 !important;
-        }
-        #downloadArea .kpi-card:nth-child(3) {
-            border-top-color: #630f13 !important;
-        }
-
-        /* ===== COMPACT NEAT ROYAL TABLE ===== */
-        #tableContainer {
-            max-width: 940px !important;
-            margin: 0 auto !important;
-            border-radius: 12px !important;
-            border: 1px solid #d6cfbd !important;
-            box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.1) !important;
-            background: #ffffff !important;
-            overflow: hidden;
-        }
-        .modern-table {
-            width: 100% !important;
-            border-collapse: separate !important;
-            border-spacing: 0 !important;
-            font-family: 'Inter', 'Segoe UI', sans-serif !important;
-        }
-        .table-header,
-        .modern-table thead th {
-            background: #0d3326 !important;
-            color: #f0cf7b !important;
-            font-family: 'Outfit', sans-serif !important;
-            font-size: 11.5px !important;
-            font-weight: 700 !important;
-            letter-spacing: 0.05em !important;
-            text-transform: uppercase !important;
-            padding: 9px 10px !important;
-            border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
-            border-bottom: 2.5px solid #c5a059 !important;
-            white-space: nowrap !important;
-        }
-        .modern-table thead th:last-child { border-right: none !important; }
-
-        .modern-table tbody td {
-            font-size: 12.5px !important;
-            font-weight: 500 !important;
-            padding: 6px 10px !important;
-            line-height: 1.25 !important;
-            color: #1e293b !important;
-            border-bottom: 1px solid #ece7da !important;
-            border-right: 1px solid #f4f1e8 !important;
-            white-space: nowrap !important;
-        }
-        .modern-table tbody td:last-child { border-right: none !important; }
-        .modern-table tbody tr:nth-child(even):not(.zero-yesterday-row) {
-            background-color: #faf8f2 !important;
-        }
-        .modern-table tbody tr:hover:not(.zero-yesterday-row) {
-            background-color: #fef3c7 !important;
-        }
-
-        /* Remove Round Pills on Unique CSCs */
-        .modern-table tbody td span.rounded-full {
-            background: transparent !important;
-            border: none !important;
-            padding: 0 !important;
-            font-size: 12.5px !important;
-            font-weight: 700 !important;
-            color: #0d3326 !important;
-        }
-        /* Bold Amount & Revenue */
-        .modern-table tbody td:nth-last-child(2) {
-            font-weight: 700 !important;
-            color: #0f172a !important;
-        }
-        .modern-table tbody td:last-child {
-            font-weight: 700 !important;
-            color: #047857 !important;
-        }
-
-        /* Footer */
-        .modern-table tfoot td {
-            background: #0d3326 !important;
-            color: #f0cf7b !important;
-            font-family: 'Outfit', sans-serif !important;
-            font-size: 12.5px !important;
-            font-weight: 700 !important;
-            padding: 9px 10px !important;
-            border-top: 2.5px solid #c5a059 !important;
-        }
-
-        /* Rank Badges */
-        .rank-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 22px;
-            height: 22px;
-            border-radius: 9999px;
-            font-family: 'Outfit', sans-serif;
-            font-size: 11px;
-            font-weight: 800;
-        }
-        .rank-1 { background: #fef3c7; color: #92400e; border: 1px solid #d97706; }
-        .rank-2 { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
-        .rank-3 { background: #ffedd5; color: #9a3412; border: 1px solid #ea580c; }
-        .zero-yesterday-row { background-color: #fef2f2 !important; }
-      /* ===== ALIGN KPI CARDS & TABLE TO EXACT SAME WIDTH ===== */
+        /* ===== ALIGN MAIN KPI CARDS & TABLE TO EXACT SAME WIDTH ===== */
         #downloadArea .grid.grid-cols-1.sm\:grid-cols-3,
         #tableContainer {
             max-width: 940px !important;
@@ -255,18 +147,18 @@
             margin-right: auto !important;
         }
 
-        /* Crisp Equal-Width Royal KPI Cards */
+        /* Main Dashboard Clean White KPI Cards */
         #downloadArea .kpi-card {
-            background: #ffffff !important;
-            border: 1px solid #d6cfbd !important;
-            border-top: 4px solid #0d3326 !important;
+            background: #f8fafc !important;
+            border: 1px solid #cbd5e1 !important;
+            border-top: 4px solid #0f766e !important;
             border-radius: 12px !important;
             padding: 12px 16px !important;
-            box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.08) !important;
+            box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.07) !important;
             text-align: center !important;
         }
-        #downloadArea .kpi-card:nth-child(2) { border-top-color: #0b3948 !important; }
-        #downloadArea .kpi-card:nth-child(3) { border-top-color: #630f13 !important; }
+        #downloadArea .kpi-card:nth-child(2) { border-top-color: #1d4ed8 !important; }
+        #downloadArea .kpi-card:nth-child(3) { border-top-color: #4338ca !important; }
 
         #downloadArea .kpi-card span {
             font-family: 'Inter', 'Segoe UI', sans-serif !important;
@@ -284,12 +176,100 @@
             letter-spacing: -0.01em !important;
         }
 
-        /* Fix Downloaded Image Width (Matches Table & Cards Exactly) */
-        #downloadArea {
-            max-width: 1000px !important;
-            margin-left: auto !important;
-            margin-right: auto !important;
+        /* ===== COMPACT NEAT TABLE ===== */
+        #tableContainer {
+            border-radius: 12px !important;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.08) !important;
+            background: #ffffff !important;
+            overflow: hidden;
         }
+        .modern-table {
+            width: 100% !important;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            font-family: 'Inter', 'Segoe UI', sans-serif !important;
+        }
+        .table-header,
+        .modern-table thead th {
+            background: #1e293b !important;
+            color: #f8fafc !important;
+            font-family: 'Outfit', sans-serif !important;
+            font-size: 11.5px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.05em !important;
+            text-transform: uppercase !important;
+            padding: 9px 10px !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-bottom: 2.5px solid #0284c7 !important;
+            white-space: nowrap !important;
+        }
+        .modern-table thead th:last-child { border-right: none !important; }
+
+        .modern-table tbody td {
+            font-size: 12.5px !important;
+            font-weight: 500 !important;
+            padding: 6px 10px !important;
+            line-height: 1.25 !important;
+            color: #1e293b !important;
+            border-bottom: 1px solid #e2e8f0 !important;
+            border-right: 1px solid #f1f5f9 !important;
+            white-space: nowrap !important;
+        }
+        .modern-table tbody td:last-child { border-right: none !important; }
+        .modern-table tbody tr:nth-child(even):not(.zero-yesterday-row) {
+            background-color: #f8fafc !important;
+        }
+        .modern-table tbody tr:hover:not(.zero-yesterday-row) {
+            background-color: #e0f2fe !important;
+        }
+
+        /* Remove Round Pills on Unique CSCs */
+        .modern-table tbody td span.rounded-full {
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
+            color: #0f766e !important;
+        }
+        /* Bold Amount & Revenue */
+        .modern-table tbody td:nth-last-child(2) {
+            font-weight: 700 !important;
+            color: #0f172a !important;
+        }
+        .modern-table tbody td:last-child {
+            font-weight: 700 !important;
+            color: #047857 !important;
+        }
+
+        /* Footer */
+        .modern-table tfoot td {
+            background: #1e293b !important;
+            color: #ffffff !important;
+            font-family: 'Outfit', sans-serif !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
+            padding: 9px 10px !important;
+            border-top: 2.5px solid #0284c7 !important;
+        }
+
+        /* Rank Badges */
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .rank-1 { background: #e0f2fe; color: #0369a1; border: 1px solid #0284c7; }
+        .rank-2 { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
+        .rank-3 { background: #e0e7ff; color: #3730a3; border: 1px solid #6366f1; }
+        .zero-yesterday-row { background-color: #fef2f2 !important; }
     </style>
   </head>
 <body class="p-3 sm:p-5 md:p-6">

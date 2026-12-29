@@ -3898,6 +3898,189 @@ async function downloadFyTargetImage() {
                 'AP_CSC_eStamp_VLE_Services_Check.xlsx'
             );
         }
+    let _currentSvcVleRows = [];
+let _currentSvcVleName = '';
+
+// Service Name mida automatic click listener (paatha table code ni marchakunda work avthundi)
+document.addEventListener('click', function (e) {
+    const td = e.target.closest('#tableContainer .modern-table tbody td:nth-child(2)');
+    if (!td) return;
+    const serviceName = td.innerText.trim();
+    if (!serviceName || serviceName.toLowerCase().includes('total')) return;
+    openServiceVleModal(serviceName);
+});
+
+// Service Name hover chesthe clickable link la kanipinchadaniki
+const _svcHoverStyle = document.createElement('style');
+_svcHoverStyle.textContent = `
+    #tableContainer .modern-table tbody td:nth-child(2) {
+        cursor: pointer !important;
+        transition: color 0.15s ease;
+    }
+    #tableContainer .modern-table tbody td:nth-child(2):hover {
+        color: #1d4ed8 !important;
+        text-decoration: underline !important;
+    }
+`;
+document.head.appendChild(_svcHoverStyle);
+
+function openServiceVleModal(serviceName) {
+    _currentSvcVleName = serviceName;
+    const targetSvc = serviceName.toUpperCase().trim();
+    const vleMap = new Map();
+
+    // Currently loaded datasets nundi aa service chesina VLEs ni collect cheyadam
+    const datasets = (typeof savedDatasets === 'object' && savedDatasets) ? savedDatasets : {};
+    Object.keys(datasets).forEach(dk => {
+        if (dk.startsWith('ELEC_')) return;
+        const rows = datasets[dk] || [];
+        const hi = typeof getHeaderRowFromSheet === 'function' ? getHeaderRowFromSheet(rows) : { idx: 0, row: rows[0] || [] };
+        if (hi.idx < 0) return;
+
+        const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+        const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
+        const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+        const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
+        const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
+        const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev', 'id', 'csc', 'vle']);
+        const amtIdx = findHeaderIndexByKeywords(hi.row, ['amount', 'txn amount', 'total amount', 'volume'], ['amount', 'amt', 'volume'], ['rev', 'comm']);
+        const revIdx = findHeaderIndexByKeywords(hi.row, ['revenue', 'vle revenue', 'commission', 'total revenue'], ['revenue', 'rev', 'comm']);
+
+        for (let i = hi.idx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            const sName = (srvIdx >= 0 ? String(r[srvIdx] || '') : '').trim().toUpperCase();
+            const pName = (prodIdx >= 0 ? String(r[prodIdx] || '') : '').trim().toUpperCase();
+            if (sName !== targetSvc && pName !== targetSvc && !sName.includes(targetSvc) && !pName.includes(targetSvc)) continue;
+
+            const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
+            const vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '';
+            if (!cid && !vName) continue;
+
+            let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
+            if (cid && typeof districtMasterMap !== 'undefined' && districtMasterMap[cid]) {
+                dist = districtMasterMap[cid];
+            }
+            if (!dist) dist = 'Unmapped';
+
+            const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+            const amt = amtIdx >= 0 ? parseNumber(r[amtIdx]) : 0;
+            const rev = revIdx >= 0 ? parseNumber(r[revIdx]) : 0;
+
+            const key = cid || vName;
+            if (!vleMap.has(key)) {
+                vleMap.set(key, { cscId: cid || '—', name: vName || '—', dist, txns: 0, amt: 0, rev: 0 });
+            }
+            const obj = vleMap.get(key);
+            if (obj.name === '—' && vName) obj.name = vName;
+            obj.txns += txns;
+            obj.amt += amt;
+            obj.rev += rev;
+        }
+    });
+
+    _currentSvcVleRows = Array.from(vleMap.values()).sort((a, b) => b.txns - a.txns);
+
+    const totalTxns = _currentSvcVleRows.reduce((s, r) => s + r.txns, 0);
+    document.getElementById('svcVleModalTitle').innerText = `${serviceName} – VLE DETAILS`;
+    document.getElementById('svcVleModalSubtitle').innerText = `${_currentSvcVleRows.length.toLocaleString('en-IN')} VLEs • ${totalTxns.toLocaleString('en-IN')} Transactions`;
+    document.getElementById('svcVleSearchInput').value = '';
+    renderServiceVleRows(_currentSvcVleRows);
+    document.getElementById('serviceVleModal').classList.remove('hidden');
+}
+
+function renderServiceVleRows(rows) {
+    const body = document.getElementById('svcVleModalBody');
+    const note = document.getElementById('svcVleCountNote');
+    const shown = rows.slice(0, 500);
+    note.innerText = rows.length > 500 ? `Showing top 500 of ${rows.length.toLocaleString('en-IN')} VLEs` : `${rows.length.toLocaleString('en-IN')} VLEs`;
+
+    if (!shown.length) {
+        body.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-semibold">Ee service ki VLE details dorakaledu.</td></tr>`;
+        return;
+    }
+
+    body.innerHTML = shown.map((v, idx) => `
+        <tr class="hover:bg-blue-50">
+            <td class="py-2 px-3 text-center text-xs font-semibold text-slate-500">${idx + 1}</td>
+            <td class="py-2 px-3 text-center font-mono text-xs font-bold text-blue-700">${v.cscId}</td>
+            <td class="py-2 px-3 font-semibold text-slate-900">${v.name}</td>
+            <td class="py-2 px-3 text-slate-600">${v.dist}</td>
+            <td class="py-2 px-3 text-center font-bold text-slate-900">${v.txns.toLocaleString('en-IN')}</td>
+            <td class="py-2 px-3 text-right font-semibold text-slate-800">₹${v.amt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-700">₹${v.rev.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        </tr>
+    `).join('');
+}
+
+function filterServiceVleModal() {
+    const q = (document.getElementById('svcVleSearchInput').value || '').toLowerCase().trim();
+    const filtered = !q ? _currentSvcVleRows : _currentSvcVleRows.filter(v =>
+        v.cscId.toLowerCase().includes(q) ||
+        v.name.toLowerCase().includes(q) ||
+        v.dist.toLowerCase().includes(q)
+    );
+    renderServiceVleRows(filtered);
+}
+
+function closeServiceVleModal() {
+    document.getElementById('serviceVleModal').classList.add('hidden');
+}
+
+function downloadServiceVleExcel() {
+    if (!_currentSvcVleRows.length) return;
+    const data = _currentSvcVleRows.map((v, i) => ({
+        'S.No': i + 1,
+        'CSC ID': v.cscId,
+        'VLE Name': v.name,
+        'District': v.dist,
+        'Transactions': v.txns,
+        'Amount (INR)': v.amt,
+        'Revenue (INR)': v.rev
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'VLE Details');
+    XLSX.writeFile(wb, `${_currentSvcVleName.replace(/[^a-zA-Z0-9]/g, '_')}_VLEs.xlsx`);
+}
 </script>
+    <!-- Service-Wise VLE Details Modal -->
+<div id="serviceVleModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-3.5 bg-[#1e293b] border-b-2 border-[#0284c7]">
+            <div>
+                <h3 id="svcVleModalTitle" class="text-white font-bold text-base tracking-wide uppercase">SERVICE VLE DETAILS</h3>
+                <p id="svcVleModalSubtitle" class="text-xs text-slate-300 mt-0.5">0 VLEs • 0 Transactions</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="downloadServiceVleExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                    Download Excel
+                </button>
+                <button type="button" onclick="closeServiceVleModal()" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-rose-600 text-white font-bold text-sm transition">
+                    ✕
+                </button>
+            </div>
+        </div>
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+            <input type="text" id="svcVleSearchInput" oninput="filterServiceVleModal()" placeholder="Search CSC ID, VLE Name, or District..." class="w-full max-w-sm px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600">
+            <span id="svcVleCountNote" class="text-xs font-semibold text-slate-500 whitespace-nowrap"></span>
+        </div>
+        <div class="overflow-auto flex-1">
+            <table class="modern-table w-full text-left">
+                <thead class="sticky top-0 z-10">
+                    <tr>
+                        <th class="py-2.5 px-3 text-center w-12">S.No</th>
+                        <th class="py-2.5 px-3 text-center">CSC ID</th>
+                        <th class="py-2.5 px-3">VLE Name</th>
+                        <th class="py-2.5 px-3">District</th>
+                        <th class="py-2.5 px-3 text-center">Txns</th>
+                        <th class="py-2.5 px-3 text-right">Amount (₹)</th>
+                        <th class="py-2.5 px-3 text-right">Revenue (₹)</th>
+                    </tr>
+                </thead>
+                <tbody id="svcVleModalBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
 </body>
 </html>

@@ -2509,7 +2509,15 @@ function getOrdinalSuffix(dayNum) {
             else if (mode === 'details') { document.getElementById(tabs.details).className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-emerald-900 shadow-sm flex items-center gap-1.5 transition"; document.getElementById(panels.details).classList.remove('hidden'); renderUploadedDetailsPanel(); }
             else if (mode === 'districtMap') { document.getElementById(tabs.districtMap).className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-amber-900 shadow-sm flex items-center gap-1.5 transition"; document.getElementById(panels.districtMap).classList.remove('hidden'); updateMasterStatusUI(); }
             else if (mode === 'ytdActive') { document.getElementById(panels.ytdActive).classList.remove('hidden'); renderYtdActiveReport(); }
-            else if (mode === 'electricity') { document.getElementById(panels.electricity).classList.remove('hidden'); renderElectricityReport(); }
+            else if (mode === 'electricity') {
+                if (!window._fromPassportBtn) {
+                    currentActiveService = 'ELECTRICITY';
+                    const titleEl = document.querySelector('#electricityOverlay h2, #elecReportTitle');
+                    if (titleEl) titleEl.innerText = 'ELECTRICITY BILL PAYMENT – MONTH-WISE REPORT';
+                }
+                document.getElementById(panels.electricity).classList.remove('hidden');
+                renderElectricityReport();
+            }
             else { document.getElementById(tabs.daily).className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-sm transition"; document.getElementById(panels.daily).classList.remove('hidden'); }
         }
 

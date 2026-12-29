@@ -270,6 +270,21 @@
         .rank-2 { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
         .rank-3 { background: #e0e7ff; color: #3730a3; border: 1px solid #6366f1; }
         .zero-yesterday-row { background-color: #fef2f2 !important; }
+      /* Fix: 7-column VLE Report lo Total Revenue cut avvakunda */
+        #downloadArea {
+            max-width: 1120px !important;
+        }
+        #downloadArea .grid.grid-cols-1.sm\:grid-cols-3,
+        #tableContainer {
+            max-width: 1060px !important;
+            overflow-x: auto !important;
+        }
+        #tableContainer .modern-table thead th,
+        #tableContainer .modern-table tbody td,
+        #tableContainer .modern-table tfoot td {
+            padding: 6px 8px !important;
+            font-size: 12px !important;
+        }
     </style>
   </head>
 <body class="p-3 sm:p-5 md:p-6">

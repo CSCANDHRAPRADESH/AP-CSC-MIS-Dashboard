@@ -13,14 +13,36 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-   <style>
-        /* ===== CORPORATE LIGHT-CREAM OFFICIAL THEME ===== */
-       body {
+  <style>
+        /* ===== EXECUTIVE LIGHT-CREAM OFFICIAL THEME ===== */
+        body {
             font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+            background: linear-gradient(160deg, #fdfbf7 0%, #f5f0e6 50%, #ede6d6 100%);
+            min-height: 100vh;
+            font-variant-numeric: tabular-nums;
+            color: #1c1917;
+            letter-spacing: -0.01em;
         }
         h1, h2, h3, .brand-font {
             font-family: 'Outfit', 'DM Sans', sans-serif !important;
         }
+
+        /* Main Shell & Header */
+        .app-shell {
+            background: #fffdf9;
+            border: 1px solid #e7e0d2;
+            box-shadow: 0 24px 55px -20px rgba(28, 25, 23, 0.14);
+        }
+        .hero-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1e40af 100%);
+            border-bottom: 3px solid #d97706;
+        }
+        .report-accent-bar {
+            height: 5px;
+            background: linear-gradient(90deg, #1e3a5f 0%, #d97706 50%, #059669 100%);
+        }
+
+        /* Editable Headings & Dates */
         #dynamicReportTitle, #elecReportTitle, #ytdReportEditableTitle {
             font-family: 'Outfit', sans-serif !important;
             color: #0f2942 !important;
@@ -37,22 +59,7 @@
             font-size: 13px !important;
         }
 
-        /* Main Shell & Executive Header */
-        .app-shell {
-            background: #fffdf9;
-            border: 1px solid #e7e0d2;
-            box-shadow: 0 24px 55px -20px rgba(28, 25, 23, 0.14);
-        }
-        .hero-header {
-            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1e40af 100%);
-            border-bottom: 3px solid #d97706;
-        }
-        .report-accent-bar {
-            height: 5px;
-            background: linear-gradient(90deg, #1e3a5f 0%, #d97706 50%, #059669 100%);
-        }
-
-        /* Filter Bar & Controls Polish */
+        /* Filter Bar Polish */
         #topControlsBar {
             background: #faf6ee !important;
             border: 1px solid #e2d9c8 !important;
@@ -61,7 +68,7 @@
         #topControlsBar button,
         #topControlsBar select,
         #topControlsBar input {
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-family: 'DM Sans', sans-serif;
             transition: all 0.15s ease;
         }
         #topControlsBar button:hover {
@@ -69,87 +76,113 @@
             box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.08);
         }
 
-        /* Report Area & Editable Heading */
-        #downloadArea, #elecExportCard, #ytdExportCard {
-            background: #fffdf9 !important;
-            border: 1px solid #e2d9c8 !important;
-            box-shadow: 0 12px 30px -12px rgba(28, 25, 23, 0.1) !important;
+        /* Executive KPI Cards */
+        .kpi-card {
+            border-radius: 16px !important;
+            padding: 16px 20px !important;
+            border: 1px solid #e5decb !important;
+            border-left-width: 5px !important;
+            background: linear-gradient(135deg, #ffffff 0%, #faf6ee 100%) !important;
+            box-shadow: 0 6px 18px -6px rgba(28, 25, 23, 0.08) !important;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
-        #dynamicReportTitle, #elecReportTitle, #ytdReportEditableTitle {
-            color: #0f172a !important;
-            font-weight: 800 !important;
-            letter-spacing: -0.025em !important;
-            line-height: 1.25 !important;
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px -6px rgba(28, 25, 23, 0.12) !important;
         }
-        #reportDate, #elecReportSubtitle, #ytdActivePeriodNote {
-            color: #57534e !important;
-            font-weight: 600 !important;
-            letter-spacing: 0.01em !important;
+        .kpi-card span {
+            font-family: 'Outfit', sans-serif !important;
+            letter-spacing: 0.06em !important;
+            color: #64748b !important;
+            font-size: 11px !important;
+        }
+        .kpi-card p, .kpi-card > div:nth-child(2) {
+            font-family: 'Outfit', sans-serif !important;
+            letter-spacing: -0.02em !important;
         }
 
-        /* Tables */
-        .table-header {
-            background: linear-gradient(135deg, #1e293b 0%, #1e3a5f 100%);
-            color: #fffdf9;
+        /* Modern Rounded Table Container */
+        #tableContainer, .overflow-x-auto {
+            border-radius: 16px !important;
+            border: 1px solid #dfd7c5 !important;
+            box-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.08) !important;
+            background: #ffffff;
         }
         .modern-table {
             border-collapse: separate;
             border-spacing: 0;
             width: 100%;
         }
-        .modern-table thead th {
-            border-right: 1px solid rgba(255, 255, 255, 0.14);
-            border-bottom: 2px solid #d97706;
-            vertical-align: middle;
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-            font-size: 12px;
-            letter-spacing: 0.015em;
-            padding-top: 12px;
-            padding-bottom: 12px;
-        }
-        .modern-table thead th:last-child { border-right: none; }
-        .modern-table tbody td {
-            border-bottom: 1px solid #ebe4d5;
-            border-right: 1px solid #f4efe4;
-            vertical-align: middle;
-        }
-        .modern-table tbody td:last-child { border-right: none; }
-        .modern-table tbody tr:nth-child(even):not(.zero-yesterday-row) { background-color: #faf6ee; }
-        .modern-table tbody tr:hover:not(.zero-yesterday-row) { background-color: #fef3c7; }
-        .modern-table tfoot td {
-            background-color: #1e293b;
-            color: #fffdf9;
-            border-right: 1px solid rgba(255, 255, 255, 0.12);
-            border-top: 2px solid #d97706;
-            vertical-align: middle;
-        }
-        .modern-table tfoot td:last-child { border-right: none; }
 
-        /* Status & Rank Badges */
-        .zero-yesterday-row { background-color: #fef2f2; }
-        .zero-yesterday-row:hover { background-color: #fee2e2; }
+        /* Crisp Table Header */
+        .table-header {
+            background: linear-gradient(135deg, #0f2942 0%, #1e3a5f 100%) !important;
+            color: #fffdf9 !important;
+        }
+        .modern-table thead th {
+            font-family: 'Outfit', sans-serif !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.04em !important;
+            text-transform: uppercase;
+            padding: 14px 14px !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
+            border-bottom: 3px solid #d97706 !important;
+            vertical-align: middle;
+        }
+        .modern-table thead th:last-child { border-right: none !important; }
+
+        /* Table Body Rows */
+        .modern-table tbody td {
+            padding: 13px 14px !important;
+            font-size: 13.5px !important;
+            border-bottom: 1px solid #eee7d8 !important;
+            border-right: 1px solid #f6f1e6 !important;
+            vertical-align: middle;
+        }
+        .modern-table tbody td:last-child { border-right: none !important; }
+        .modern-table tbody tr {
+            transition: background-color 0.14s ease;
+        }
+        .modern-table tbody tr:nth-child(even):not(.zero-yesterday-row) {
+            background-color: #fcfaf4 !important;
+        }
+        .modern-table tbody tr:hover:not(.zero-yesterday-row) {
+            background-color: #fef3c7 !important;
+        }
+
+        /* Table Footer / Grand Total */
+        .modern-table tfoot td {
+            background: linear-gradient(135deg, #0f2942 0%, #1e3a5f 100%) !important;
+            color: #fffdf9 !important;
+            font-family: 'Outfit', sans-serif !important;
+            font-size: 13.5px !important;
+            padding: 14px !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
+            border-top: 3px solid #d97706 !important;
+            vertical-align: middle;
+        }
+        .modern-table tfoot td:last-child { border-right: none !important; }
+
+        /* Rank Badges */
         .rank-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 24px;
-            height: 24px;
+            width: 28px;
+            height: 28px;
             border-radius: 9999px;
-            font-size: 11px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 12px;
             font-weight: 800;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
         }
-        .rank-1 { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
-        .rank-2 { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
-        .rank-3 { background: #ffedd5; color: #9a3412; border: 1px solid #fb923c; }
+        .rank-1 { background: linear-gradient(135deg, #fef3c7, #fde68a); color: #92400e; border: 1.5px solid #f59e0b; }
+        .rank-2 { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); color: #334155; border: 1.5px solid #94a3b8; }
+        .rank-3 { background: linear-gradient(135deg, #ffedd5, #fed7aa); color: #9a3412; border: 1.5px solid #f97316; }
 
-        /* KPI Cards */
-        .kpi-card {
-            border-radius: 14px;
-            padding: 13px 15px;
-            border: 1px solid #e7e0d2;
-            background: #ffffff;
-            box-shadow: 0 3px 10px -2px rgba(28, 25, 23, 0.05);
-        }
+        .zero-yesterday-row { background-color: #fef2f2; }
+        .zero-yesterday-row:hover { background-color: #fee2e2; }
 
         /* Clean Scrollbar */
         ::-webkit-scrollbar { width: 7px; height: 7px; }

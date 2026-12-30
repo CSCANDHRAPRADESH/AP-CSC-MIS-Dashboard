@@ -1016,21 +1016,24 @@
         }
 
         // ================= TAB 1: STATE OVERVIEW =================
-        function renderOverviewTab() {
+ function renderOverviewTab() {
             const snaps = getFilteredSnapshots(), isDaily = isDateRangeActive();
             document.getElementById('ovSub').innerText = getPeriodSubtitleText(snaps);
             document.getElementById('ovChartTitle').innerText = isDaily ? 'Day-Wise Transactions & Active CSCs Trend' : 'Month-Wise Transactions & Active CSCs Trend';
 
             let totTxns = 0, totRev = 0, peakCscs = 0, elecTxns = 0;
+            const ovCscSet = new Set();
             snaps.forEach(s => {
                 totTxns += Number(s.total_txns || 0); totRev += Number(s.total_revenue || 0);
+                if (Array.isArray(s.csc_ids)) s.csc_ids.forEach(id => ovCscSet.add(id));
                 peakCscs = Math.max(peakCscs, Number(s.total_cscs || 0));
                 (s.elec_districts || []).forEach(ed => { elecTxns += Number(ed.txns || 0); });
             });
+            const displayCscs = ovCscSet.size > 0 ? ovCscSet.size : peakCscs;
 
             const ytdPct = cloudYtd?.totals?.ytd > 0 ? `${((cloudYtd.totals.cur / cloudYtd.totals.ytd) * 100).toFixed(1)}%` : '—';
             document.getElementById('ovKpiGrid').innerHTML = `
-                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Active CSCs (Peak)</span><div class="text-xl font-extrabold text-emerald-700 mt-1">${peakCscs.toLocaleString('en-IN')}</div></div>
+                <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Unique Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-1">${displayCscs.toLocaleString('en-IN')}</div></div>
                 <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Transactions</span><div class="text-xl font-extrabold text-blue-900 mt-1">${totTxns.toLocaleString('en-IN')}</div></div>
                 <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Revenue</span><div class="text-lg font-extrabold text-indigo-800 mt-1">${formatINR(totRev)}</div></div>
                 <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Electricity Txns</span><div class="text-xl font-extrabold text-amber-700 mt-1">${elecTxns.toLocaleString('en-IN')}</div></div>

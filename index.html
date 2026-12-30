@@ -2913,7 +2913,30 @@ function getOrdinalSuffix(dayNum) {
         function onMonthRangeChange() { setDashboardViewModeUI('monthly'); if (updateMonthlyMatchingKeys() && setupMappingUI(true)) initializeDashboard(); }
         function onGenerateReportClick() { if (activeViewMode === 'monthly') { if (!updateMonthlyMatchingKeys()) return; } else { if (!updateMatchingKeys()) return; } refreshChecklistOptions(true); generateFilteredReport(); }
         function updateMatchingKeys() { let f = document.getElementById('fromDate').value, t = document.getElementById('toDate').value; if (f && t && f > t) { [f, t] = [t, f]; document.getElementById('fromDate').value = f; document.getElementById('toDate').value = t; } activeMatchingKeys = getDailyKeys().filter(k => (!f || k >= f) && (!t || k <= t)); if (!activeMatchingKeys.length) { alert("No Daily sheets in this range."); return false; } return true; }
-        function updateMonthlyMatchingKeys() { let f = document.getElementById('fromMonth').value, t = document.getElementById('toMonth').value; if (f && t && f > t) { [f, t] = [t, f]; document.getElementById('fromMonth').value = f; document.getElementById('toMonth').value = t; } activeMatchingKeys = getMonthlyKeys().filter(k => { const ym = k.replace('MONTH_', ''); return (!f || ym >= f) && (!t || ym <= t); }); if (!activeMatchingKeys.length) { alert("No Monthly reports in this range."); return false; } return true; }
+        function updateMonthlyMatchingKeys() {
+            let f = document.getElementById('fromMonth').value, t = document.getElementById('toMonth').value;
+            if (f && t && f > t) {
+                [f, t] = [t, f];
+                document.getElementById('fromMonth').value = f;
+                document.getElementById('toMonth').value = t;
+            }
+            const mKeys = getMonthlyKeys().filter(k => {
+                const ym = k.replace('MONTH_', '');
+                return (!f || ym >= f) && (!t || ym <= t);
+            });
+            const coveredYms = new Set(mKeys.map(k => k.replace('MONTH_', '').slice(0, 7)));
+            const dKeys = getDailyKeys().filter(dk => {
+                const ym = dk.slice(0, 7);
+                if (coveredYms.has(ym)) return false;
+                return (!f || ym >= f) && (!t || ym <= t);
+            });
+            activeMatchingKeys = [...mKeys, ...dKeys].sort();
+            if (!activeMatchingKeys.length) {
+                alert("No Monthly or Daily reports in this range.");
+                return false;
+            }
+            return true;
+        }
         function getHeaderRowFromSheet(r) { if (!r || !r.length) return { idx: -1, row: [] }; for (let i = 0; i < Math.min(50, r.length); i++) if (Array.isArray(r[i]) && r[i].filter(c => c != null && c.toString().trim() !== "").length >= 3) return { idx: i, row: r[i] }; return { idx: -1, row: [] }; }
         const getSampleHeaderRow = () => activeMatchingKeys.length ? getHeaderRowFromSheet(savedDatasets[activeMatchingKeys[0]]).row : [];
         function findHeaderIndexByKeywords(headers, ex, cont, excl = []) {
@@ -3955,9 +3978,19 @@ function getActiveMainDistrictFilter() {
     return 'ALL';
 }
 function getActiveMainDateRange() {
-    // Main screen lo unna date inputs (FROM / TO) ni kanukkovadam
+    // 1. Check Daily View inputs (YYYY-MM-DD)
     const dateInputs = Array.from(document.querySelectorAll('input[type="date"]'))
-        .filter(el => !el.closest('#serviceVleModal') && !el.closest('#electricityOverlay') && el.value);
+        .filter(el => !el.closest('#serviceVleModal') && !el.closest('#electricityOverlay') && !el.closest('#uploadSection') && el.value);
+    if (typeof activeViewMode !== 'undefined' && activeViewMode === 'monthly') {
+        const monthInputs = Array.from(document.querySelectorAll('input[type="month"]'))
+            .filter(el => !el.closest('#serviceVleModal') && !el.closest('#electricityOverlay') && !el.closest('#uploadSection') && el.value);
+        if (monthInputs.length >= 2) {
+            return { from: monthInputs[0].value + '-01', to: monthInputs[1].value + '-31' };
+        }
+        if (monthInputs.length === 1) {
+            return { from: monthInputs[0].value + '-01', to: monthInputs[0].value + '-31' };
+        }
+    }
     if (dateInputs.length >= 2) {
         return { from: dateInputs[0].value, to: dateInputs[1].value };
     }

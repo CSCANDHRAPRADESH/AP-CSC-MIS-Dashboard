@@ -4262,7 +4262,7 @@ function downloadServiceVleExcel() {
     XLSX.utils.book_append_sheet(wb, ws, 'VLE Details');
     XLSX.writeFile(wb, `${_currentSvcVleName.replace(/[^a-zA-Z0-9]/g, '_')}_VLEs.xlsx`);
 }
-    async function syncAllToStateDashboard() {
+  async function syncAllToStateDashboard() {
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykGEfdlz04O2T7vgIqinnmqKwNTxA3AxnYB-htTMUWHF770X45T0p8ZdTc2l3a_7y6Mg/exec";
     let token = sessionStorage.getItem("AP_CSC_STATE_MIS_TOKEN") || "";
 
@@ -4300,12 +4300,12 @@ function downloadServiceVleExcel() {
         const mKeys = getMonthlyKeys();
         const dKeys = getDailyKeys();
         const hasMaster = typeof districtMasterMap === "object" && Object.keys(districtMasterMap).length > 0;
+        const mappedRevVal = parseInt(document.getElementById('mapRev')?.value);
         const getFy = (key) => {
             const y = Number(key.slice(0, 4)), m = Number(key.slice(5, 7));
             return m >= 4 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
         };
 
-        // Helper: Oka leda ekkuva datasets ni kalipi exact unique CSCs tho snapshot build cheyadam
         const buildMergedSnapshot = (keyList, ym, isDaily) => {
             const overallCscs = new Set(), distMap = new Map(), srvMap = new Map(), srvDistMap = new Map(), elecDistMap = new Map(), elecVleMap = new Map();
             let totTxns = 0, totAmtP = 0, totRevP = 0;
@@ -4322,7 +4322,9 @@ function downloadServiceVleExcel() {
                 const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
                 const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
                 const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
-                const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
+                const revIdx = (!isNaN(mappedRevVal) && mappedRevVal >= 0)
+                    ? mappedRevVal
+                    : findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
 
                 for (let rIdx = hi.idx + 1; rIdx < rows.length; rIdx++) {
                     const r = rows[rIdx];
@@ -4397,6 +4399,7 @@ function downloadServiceVleExcel() {
                 fy: getFy(ym),
                 granularity: isDaily ? 'daily' : 'monthly',
                 total_cscs: overallCscs.size,
+                csc_ids: Array.from(overallCscs),
                 total_txns: totTxns,
                 total_amount: Number((totAmtP / 100).toFixed(2)),
                 total_revenue: Number((totRevP / 100).toFixed(2)),
@@ -4409,7 +4412,6 @@ function downloadServiceVleExcel() {
         };
 
         const syncQueue = [];
-        // 1. All Monthly files
         const coveredYms = new Set();
         mKeys.forEach(k => {
             const ym = k.replace("MONTH_", "").slice(0, 7);
@@ -4417,7 +4419,6 @@ function downloadServiceVleExcel() {
             syncQueue.push({ label: `Month ${ym}`, keyList: [k], ym, isDaily: false });
         });
 
-        // 2. Group Daily files by month (e.g., 2026-12) so exact unique CSCs (9,829) get saved as a Monthly Snapshot!
         const dailyByYm = new Map();
         dKeys.forEach(dk => {
             syncQueue.push({ label: `Day ${dk}`, keyList: [dk], ym: dk, isDaily: true });
@@ -4457,7 +4458,7 @@ function downloadServiceVleExcel() {
             syncedCount++;
         }
 
-        alert(`Success! ${syncedCount} snapshots (Monthly + Daily + Exact Unique CSC Merged Month) State Dashboard Cloud ki sync ayyayi.\nIppudu state-summary.html open chesi Refresh Live Data nokkandi.`);
+        alert(`Success! ${syncedCount} snapshots State Dashboard Cloud ki sync ayyayi.\nIppudu state-summary.html open chesi Refresh Live Data nokkandi.`);
     } catch (err) {
         alert("Sync Error: " + err.message);
     } finally {

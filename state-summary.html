@@ -1152,7 +1152,11 @@
             }
 
             const totalTxnsAll = allServices.reduce((a, b) => a + b.txns, 0);
-            const uniqueOverallCscs = snaps.reduce((mx, s) => Math.max(mx, Number(s.total_cscs || 0)), 0);
+            const overallCscSet = new Set();
+            snaps.forEach(s => { if (Array.isArray(s.csc_ids)) s.csc_ids.forEach(id => overallCscSet.add(id)); });
+            const uniqueOverallCscs = overallCscSet.size > 0
+                ? overallCscSet.size
+                : snaps.reduce((mx, s) => Math.max(mx, Number(s.total_cscs || 0)), 0);
             const filteredPeakCscs = rows.reduce((mx, s) => Math.max(mx, Number(s.cscs || 0)), 0);
             const displayTotalCscs = (q || selService !== 'ALL') ? filteredPeakCscs : (uniqueOverallCscs || filteredPeakCscs);
 

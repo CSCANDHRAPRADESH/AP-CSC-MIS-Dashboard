@@ -2930,7 +2930,8 @@ function getOrdinalSuffix(dayNum) {
                 if (coveredYms.has(ym)) return false;
                 return (!f || ym >= f) && (!t || ym <= t);
             });
-            activeMatchingKeys = [...mKeys, ...dKeys].sort();
+           const getSortKey = (k) => k.startsWith('MONTH_') ? k.replace('MONTH_', '').slice(0, 7) + '-00' : k;
+            activeMatchingKeys = [...mKeys, ...dKeys].sort((a, b) => getSortKey(a).localeCompare(getSortKey(b)));
             if (!activeMatchingKeys.length) {
                 alert("No Monthly or Daily reports in this range.");
                 return false;

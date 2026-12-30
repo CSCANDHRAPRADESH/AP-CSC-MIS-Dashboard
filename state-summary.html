@@ -928,7 +928,7 @@
             renderAllActiveViews();
         }
 
-  function getFilteredSnapshots() {
+ function getFilteredSnapshots() {
             const fromD = document.getElementById('globalFromDate')?.value || '', toD = document.getElementById('globalToDate')?.value || '';
             if (fromD || toD) {
                 const start = fromD || toD, end = toD || fromD;
@@ -960,12 +960,6 @@
             const isDailyFallback = cloudMonthly.length === 0 && cloudDaily.length > 0;
             const range = snaps.length === 1 ? formatYmLabel(snaps[0].ym) : `${formatYmLabel(snaps[0].ym)} to ${formatYmLabel(snaps[snaps.length - 1].ym)}`;
             return `${fy === 'ALL' ? 'Overall' : 'FY ' + fy} • ${range} (${snaps.length} ${isDailyFallback ? 'Day(s)' : 'Month(s)'})`;
-        }
-            const fy = document.getElementById('globalFySelect').value, ym = document.getElementById('globalMonthSelect').value;
-            if (ym !== 'ALL') return `Period: ${formatYmLabel(ym)}`;
-            if (!snaps.length) return fy === 'ALL' ? 'No published data yet' : `FY ${fy} — No published data yet`;
-            const range = snaps.length === 1 ? formatYmLabel(snaps[0].ym) : `${formatYmLabel(snaps[0].ym)} to ${formatYmLabel(snaps[snaps.length - 1].ym)}`;
-            return `${fy === 'ALL' ? 'Overall' : 'FY ' + fy} • ${range} (${snaps.length} Month(s))`;
         }
 
         function renderAllActiveViews() {

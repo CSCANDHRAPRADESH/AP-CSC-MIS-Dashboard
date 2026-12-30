@@ -4299,98 +4299,87 @@ function downloadServiceVleExcel() {
     try {
         const mKeys = getMonthlyKeys();
         const dKeys = getDailyKeys();
-        const allItems = [
-            ...mKeys.map(k => ({ key: k, ym: k.replace("MONTH_", "").slice(0, 7), isDaily: false })),
-            ...dKeys.map(k => ({ key: k, ym: k, isDaily: true }))
-        ];
-
-        if (!allItems.length) {
-            alert("Sync cheyadaniki Monthly leda Daily files levu.");
-            return;
-        }
-
         const hasMaster = typeof districtMasterMap === "object" && Object.keys(districtMasterMap).length > 0;
         const getFy = (key) => {
             const y = Number(key.slice(0, 4)), m = Number(key.slice(5, 7));
             return m >= 4 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
         };
 
-        let syncedCount = 0;
-        for (let i = 0; i < allItems.length; i++) {
-            const item = allItems[i];
-            if (btn) btn.innerText = `Syncing ${i + 1}/${allItems.length} (${item.ym})...`;
-
-            const rows = savedDatasets[item.key] || [];
-            const hi = getHeaderRowFromSheet(rows);
-            if (hi.idx < 0) continue;
-
-            const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
-            const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
-            const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
-            const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
-            const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
-            const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
-            const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
-            const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
-
+        // Helper: Oka leda ekkuva datasets ni kalipi exact unique CSCs tho snapshot build cheyadam
+        const buildMergedSnapshot = (keyList, ym, isDaily) => {
             const overallCscs = new Set(), distMap = new Map(), srvMap = new Map(), srvDistMap = new Map(), elecDistMap = new Map(), elecVleMap = new Map();
             let totTxns = 0, totAmtP = 0, totRevP = 0;
 
-            for (let rIdx = hi.idx + 1; rIdx < rows.length; rIdx++) {
-                const r = rows[rIdx];
-                const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : "";
-                const vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : "";
-                let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : "";
-                if (hasMaster && cid) dist = districtMasterMap[cid] || "Unmapped";
-                if (!dist) dist = "Unmapped";
+            keyList.forEach(itemKey => {
+                const rows = savedDatasets[itemKey] || [];
+                const hi = getHeaderRowFromSheet(rows);
+                if (hi.idx < 0) return;
 
-                const chk = `${r[0] || ''} ${dist} ${vName}`.toLowerCase();
-                if (chk.includes('grand total') || dist.toLowerCase() === 'total' || String(r[0] || '').trim().toLowerCase() === 'total') continue;
+                const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+                const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
+                const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+                const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
+                const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
+                const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'txns', 'txn', 'count'], ['txn count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev']);
+                const amtIdx = findHeaderIndexByKeywords(hi.row, ['total amount', 'transaction amount', 'txn amount', 'amount', 'amt', 'volume'], ['total amount', 'amount', 'amt', 'volume'], ['revenue', 'rev', 'commission']);
+                const revIdx = findHeaderIndexByKeywords(hi.row, ['transaction revenue', 'total revenue', 'csc revenue', 'net revenue', 'revenue', 'rev'], ['transaction revenue', 'total revenue', 'revenue', 'rev', 'commission'], ['reversal', 'reverse', 'previous']);
 
-                const srv = (srvIdx >= 0 ? cleanDistText(r[srvIdx]) : (prodIdx >= 0 ? cleanDistText(r[prodIdx]) : 'Other')) || 'Other';
-                const prod = prodIdx >= 0 ? cleanDistText(r[prodIdx]) : '';
-                const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
-                const amtP = amtIdx >= 0 ? Math.round(parseNumber(r[amtIdx]) * 100) : 0;
-                const revP = revIdx >= 0 ? Math.round(parseNumber(r[revIdx]) * 100) : 0;
-                if (txns <= 0 && amtP <= 0 && revP <= 0) continue;
+                for (let rIdx = hi.idx + 1; rIdx < rows.length; rIdx++) {
+                    const r = rows[rIdx];
+                    const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : "";
+                    const vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : "";
+                    let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : "";
+                    if (hasMaster && cid) dist = districtMasterMap[cid] || "Unmapped";
+                    if (!dist) dist = "Unmapped";
 
-                if (cid) overallCscs.add(cid);
-                totTxns += txns; totAmtP += amtP; totRevP += revP;
+                    const chk = `${r[0] || ''} ${dist} ${vName}`.toLowerCase();
+                    if (chk.includes('grand total') || dist.toLowerCase() === 'total' || String(r[0] || '').trim().toLowerCase() === 'total') continue;
 
-                const dk = dist.toUpperCase();
-                if (!distMap.has(dk)) distMap.set(dk, { name: dist, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
-                const dObj = distMap.get(dk);
-                if (cid) dObj.cscSet.add(cid);
-                dObj.txns += txns; dObj.amtP += amtP; dObj.revP += revP;
+                    const srv = (srvIdx >= 0 ? cleanDistText(r[srvIdx]) : (prodIdx >= 0 ? cleanDistText(r[prodIdx]) : 'Other')) || 'Other';
+                    const prod = prodIdx >= 0 ? cleanDistText(r[prodIdx]) : '';
+                    const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+                    const amtP = amtIdx >= 0 ? Math.round(parseNumber(r[amtIdx]) * 100) : 0;
+                    const revP = revIdx >= 0 ? Math.round(parseNumber(r[revIdx]) * 100) : 0;
+                    if (txns <= 0 && amtP <= 0 && revP <= 0) continue;
 
-                const sk = srv.toUpperCase();
-                if (!srvMap.has(sk)) srvMap.set(sk, { name: srv, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
-                const sObj = srvMap.get(sk);
-                if (cid) sObj.cscSet.add(cid);
-                sObj.txns += txns; sObj.amtP += amtP; sObj.revP += revP;
+                    if (cid) overallCscs.add(cid);
+                    totTxns += txns; totAmtP += amtP; totRevP += revP;
 
-                const sdk = `${sk}||${dk}`;
-                if (!srvDistMap.has(sdk)) srvDistMap.set(sdk, { s: srv, d: dist, cscSet: new Set(), t: 0, amtP: 0, revP: 0 });
-                const sdObj = srvDistMap.get(sdk);
-                if (cid) sdObj.cscSet.add(cid);
-                sdObj.t += txns; sdObj.amtP += amtP; sdObj.revP += revP;
+                    const dk = dist.toUpperCase();
+                    if (!distMap.has(dk)) distMap.set(dk, { name: dist, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
+                    const dObj = distMap.get(dk);
+                    if (cid) dObj.cscSet.add(cid);
+                    dObj.txns += txns; dObj.amtP += amtP; dObj.revP += revP;
 
-                if (sk === 'ELECTRICITY BILL PAYMENT' || prod.toUpperCase() === 'ELECTRICITY BILL PAYMENT') {
-                    if (!elecDistMap.has(dk)) elecDistMap.set(dk, { name: dist, cscSet: new Set(), txns: 0 });
-                    const ed = elecDistMap.get(dk);
-                    if (cid) ed.cscSet.add(cid);
-                    ed.txns += txns;
-                    const vk = cid || vName;
-                    if (vk) {
-                        if (!elecVleMap.has(vk)) elecVleMap.set(vk, { cscId: cid || '—', name: vName || '—', dist, txns: 0 });
-                        const ev = elecVleMap.get(vk);
-                        if (ev.name === '—' && vName) ev.name = vName;
-                        ev.txns += txns;
+                    const sk = srv.toUpperCase();
+                    if (!srvMap.has(sk)) srvMap.set(sk, { name: srv, cscSet: new Set(), txns: 0, amtP: 0, revP: 0 });
+                    const sObj = srvMap.get(sk);
+                    if (cid) sObj.cscSet.add(cid);
+                    sObj.txns += txns; sObj.amtP += amtP; sObj.revP += revP;
+
+                    const sdk = `${sk}||${dk}`;
+                    if (!srvDistMap.has(sdk)) srvDistMap.set(sdk, { s: srv, d: dist, cscSet: new Set(), t: 0, amtP: 0, revP: 0 });
+                    const sdObj = srvDistMap.get(sdk);
+                    if (cid) sdObj.cscSet.add(cid);
+                    sdObj.t += txns; sdObj.amtP += amtP; sdObj.revP += revP;
+
+                    if (sk === 'ELECTRICITY BILL PAYMENT' || prod.toUpperCase() === 'ELECTRICITY BILL PAYMENT') {
+                        if (!elecDistMap.has(dk)) elecDistMap.set(dk, { name: dist, cscSet: new Set(), txns: 0 });
+                        const ed = elecDistMap.get(dk);
+                        if (cid) ed.cscSet.add(cid);
+                        ed.txns += txns;
+                        const vk = cid || vName;
+                        if (vk) {
+                            if (!elecVleMap.has(vk)) elecVleMap.set(vk, { cscId: cid || '—', name: vName || '—', dist, txns: 0 });
+                            const ev = elecVleMap.get(vk);
+                            if (ev.name === '—' && vName) ev.name = vName;
+                            ev.txns += txns;
+                        }
                     }
                 }
-            }
+            });
 
-            if (totTxns <= 0 && totAmtP <= 0) continue;
+            if (totTxns <= 0 && totAmtP <= 0) return null;
 
             const districts = Array.from(distMap.values()).map(d => ({ name: d.name, cscs: d.cscSet.size, txns: d.txns, amount: Number((d.amtP / 100).toFixed(2)), revenue: Number((d.revP / 100).toFixed(2)) }));
             const services = Array.from(srvMap.values()).map(s => ({ name: s.name, cscs: s.cscSet.size, txns: s.txns, amount: Number((s.amtP / 100).toFixed(2)), revenue: Number((s.revP / 100).toFixed(2)) }));
@@ -4403,10 +4392,10 @@ function downloadServiceVleExcel() {
                 if (si !== undefined && di !== undefined) service_districts.push([si, di, sd.cscSet.size, sd.t, Number((sd.amtP / 100).toFixed(2)), Number((sd.revP / 100).toFixed(2))]);
             });
 
-            const snapshot = {
-                ym: item.ym,
-                fy: getFy(item.ym),
-                granularity: item.isDaily ? 'daily' : 'monthly',
+            return {
+                ym,
+                fy: getFy(ym),
+                granularity: isDaily ? 'daily' : 'monthly',
                 total_cscs: overallCscs.size,
                 total_txns: totTxns,
                 total_amount: Number((totAmtP / 100).toFixed(2)),
@@ -4417,6 +4406,43 @@ function downloadServiceVleExcel() {
                 elec_districts: Array.from(elecDistMap.values()).map(e => ({ name: e.name, cscs: e.cscSet.size, txns: e.txns })),
                 elec_top_vles: Array.from(elecVleMap.values()).sort((a, b) => b.txns - a.txns).slice(0, 150)
             };
+        };
+
+        const syncQueue = [];
+        // 1. All Monthly files
+        const coveredYms = new Set();
+        mKeys.forEach(k => {
+            const ym = k.replace("MONTH_", "").slice(0, 7);
+            coveredYms.add(ym);
+            syncQueue.push({ label: `Month ${ym}`, keyList: [k], ym, isDaily: false });
+        });
+
+        // 2. Group Daily files by month (e.g., 2026-12) so exact unique CSCs (9,829) get saved as a Monthly Snapshot!
+        const dailyByYm = new Map();
+        dKeys.forEach(dk => {
+            syncQueue.push({ label: `Day ${dk}`, keyList: [dk], ym: dk, isDaily: true });
+            const ym = dk.slice(0, 7);
+            if (!coveredYms.has(ym)) {
+                if (!dailyByYm.has(ym)) dailyByYm.set(ym, []);
+                dailyByYm.get(ym).push(dk);
+            }
+        });
+        dailyByYm.forEach((dayKeys, ym) => {
+            syncQueue.push({ label: `Merged Month ${ym} (${dayKeys.length} days)`, keyList: dayKeys, ym, isDaily: false });
+        });
+
+        if (!syncQueue.length) {
+            alert("Sync cheyadaniki Monthly leda Daily files levu.");
+            return;
+        }
+
+        let syncedCount = 0;
+        for (let i = 0; i < syncQueue.length; i++) {
+            const job = syncQueue[i];
+            if (btn) btn.innerText = `Syncing ${i + 1}/${syncQueue.length} (${job.label})...`;
+
+            const snapshot = buildMergedSnapshot(job.keyList, job.ym, job.isDaily);
+            if (!snapshot) continue;
 
             const pubRes = await fetch(APPS_SCRIPT_URL, {
                 method: "POST",
@@ -4426,12 +4452,12 @@ function downloadServiceVleExcel() {
             });
             const pubJson = await pubRes.json();
             if (!pubJson.ok) {
-                throw new Error(`${item.ym} sync failed: ${pubJson.error}`);
+                throw new Error(`${job.label} sync failed: ${pubJson.error}`);
             }
             syncedCount++;
         }
 
-        alert(`Success! ${syncedCount} dataset(s) (Monthly + Daily) State Dashboard Cloud ki sync ayyayi.\nIppudu state-summary.html open chesi Refresh Live Data nokkandi.`);
+        alert(`Success! ${syncedCount} snapshots (Monthly + Daily + Exact Unique CSC Merged Month) State Dashboard Cloud ki sync ayyayi.\nIppudu state-summary.html open chesi Refresh Live Data nokkandi.`);
     } catch (err) {
         alert("Sync Error: " + err.message);
     } finally {

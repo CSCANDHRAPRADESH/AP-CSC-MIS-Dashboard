@@ -3136,7 +3136,13 @@ function getOrdinalSuffix(dayNum) {
 
             activeMatchingKeys.forEach(dk => {
                 let rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
-                let sG = resolveSheetColumnIndex(hi.row, gI, sh), sP = effP >= 0 ? resolveSheetColumnIndex(hi.row, effP, sh) : -1, sC = useC ? resolveSheetColumnIndex(hi.row, cI, sh) : -1, sN = useN ? resolveSheetColumnIndex(hi.row, nI, sh) : -1;
+                let sG = resolveSheetColumnIndex(hi.row, gI, sh), sP = effP >= 0 ? resolveSheetColumnIndex(hi.row, effP, sh) : -1;
+let sC = useC ? resolveSheetColumnIndex(hi.row, cI, sh) : -1;
+if (sC < 0 || !hi.row[sC] || !normalizeHeader(hi.row[sC]).includes('csc')) {
+    const fallbackCsc = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+    if (fallbackCsc >= 0) sC = fallbackCsc;
+}
+let sN = useN ? resolveSheetColumnIndex(hi.row, nI, sh) : -1;
                 let sT = resolveSheetColumnIndex(hi.row, tI, sh), sA = resolveSheetColumnIndex(hi.row, aI, sh), sRev = resolveSheetColumnIndex(hi.row, rI, sh), sD = dR !== -1 ? resolveSheetColumnIndex(hi.row, dR, sh) : -1, sS = sR !== -1 ? resolveSheetColumnIndex(hi.row, sR, sh) : -1;
                 let sB = bR !== -1 ? resolveSheetColumnIndex(hi.row, bR, sh) : -1, sV = vR !== -1 ? resolveSheetColumnIndex(hi.row, vR, sh) : -1, sM = mR !== -1 ? resolveSheetColumnIndex(hi.row, mR, sh) : -1, sE = eR !== -1 ? resolveSheetColumnIndex(hi.row, eR, sh) : -1;
                 for (let i = hi.idx + 1; i < rows.length; i++) {
@@ -4020,9 +4026,12 @@ function openServiceVleModal(serviceName) {
     const dateRange = getActiveMainDateRange();
     const vleMap = new Map();
 
+    const targetKeys = (typeof activeMatchingKeys !== 'undefined' && activeMatchingKeys.length)
+        ? activeMatchingKeys
+        : getDailyKeys();
     const datasets = (typeof savedDatasets === 'object' && savedDatasets) ? savedDatasets : {};
-    Object.keys(datasets).forEach(dk => {
-        if (dk.startsWith('ELEC_')) return;
+    targetKeys.forEach(dk => {
+        if (!datasets[dk] || dk.startsWith('ELEC_') || dk.startsWith('YTD_RPT_') || dk === MASTER_KEY) return;
 
        // Dataset key lo date (YYYY-MM-DD) Leda month (YYYY-MM) unte, FROM/TO range bayata unna files ni skip cheyadam
         const keyDateMatch = dk.match(/(\d{4}-\d{2}-\d{2})/);

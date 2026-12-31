@@ -4343,6 +4343,7 @@ function downloadServiceVleExcel() {
                     const amtP = amtIdx >= 0 ? Math.round(parseNumber(r[amtIdx]) * 100) : 0;
                     const revP = revIdx >= 0 ? Math.round(parseNumber(r[revIdx]) * 100) : 0;
                  
+...
 if (cid) overallCscs.add(cid);
 if (txns <= 0 && amtP <= 0 && revP <= 0) continue;
 

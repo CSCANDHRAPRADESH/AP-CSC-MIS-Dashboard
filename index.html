@@ -4477,9 +4477,8 @@ function buildStateSnapshotFromRows(periodKey, rows, isDaily) {
         }
     }
 
-    const districts = Array.from(distMap.values()).map(d => ({ name: d.name, cscs: d.cscSet.size, txns: d.txns, amount: Number((d.amtP / 100).toFixed(2)), revenue: Number((d.revP / 100).toFixed(2)) }));
-    const services = Array.from(srvMap.values()).map(s => ({ name: s.name, cscs: s.cscSet.size, txns: s.txns, amount: Number((s.amtP / 100).toFixed(2)), revenue: Number((s.revP / 100).toFixed(2)) }));
-    const distIdxMap = new Map(), srvIdxMap = new Map();
+    const districts = Array.from(distMap.values()).map(d => ({ name: d.name, cscs: d.cscSet.size, csc_ids: Array.from(d.cscSet), txns: d.txns, amount: Number((d.amtP / 100).toFixed(2)), revenue: Number((d.revP / 100).toFixed(2)) }));
+    const services = Array.from(srvMap.values()).map(s => ({ name: s.name, cscs: s.cscSet.size, csc_ids: Array.from(s.cscSet), txns: s.txns, amount: Number((s.amtP / 100).toFixed(2)), revenue: Number((s.revP / 100).toFixed(2)) }));
     districts.forEach((d, idx) => distIdxMap.set(d.name.toUpperCase(), idx));
     services.forEach((s, idx) => srvIdxMap.set(s.name.toUpperCase(), idx));
     const service_districts = [];

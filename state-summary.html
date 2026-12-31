@@ -17,49 +17,77 @@
     <style>
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: radial-gradient(circle at top right, #e8eef9 0%, #f1f5f9 45%, #eef2f6 100%);
+            background: linear-gradient(135deg, #fff1f5 0%, #fce7f3 32%, #f8fafc 68%, #eff6ff 100%);
+            background-attachment: fixed;
             min-height: 100vh;
             font-variant-numeric: tabular-nums;
-            color: #0f172a;
+            color: #1e293b;
         }
         h1, h2, h3, .brand-font { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+
+        /* Soft Frosted Colorful Header */
         .hero-header {
-            background: linear-gradient(135deg, #090f24 0%, #162452 55%, #1d4ed8 100%);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 20px 40px -20px rgba(15, 23, 42, 0.45);
+            background: linear-gradient(125deg, #ff6b8b 0%, #a855f7 52%, #2563eb 100%);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 26px !important;
+            box-shadow: 0 22px 45px -18px rgba(168, 85, 247, 0.38);
         }
         .report-accent-bar {
-            height: 4px;
-            background: linear-gradient(90deg, #0f172a 0%, #2563eb 50%, #06b6d4 100%);
+            height: 5px;
+            background: linear-gradient(90deg, #ff6b8b 0%, #c084fc 35%, #6366f1 68%, #06b6d4 100%);
         }
+
+        /* Glassmorphic White Cards */
         .card-shell {
-            background: #ffffff;
-            border: 1px solid #dbe3ee;
-            border-radius: 18px;
-            box-shadow: 0 14px 34px -16px rgba(15, 23, 42, 0.12);
+            background: rgba(255, 255, 255, 0.90);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            box-shadow: 0 18px 40px -20px rgba(244, 114, 182, 0.22), 0 8px 20px -12px rgba(15, 23, 42, 0.06);
         }
+
+        /* Vibrant Gradient KPI Cards (Exact Screenshot Style) */
         .kpi-card {
-            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 15px 18px;
-            box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.07);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border-radius: 22px;
+            padding: 18px 20px;
+            border: none !important;
+            color: #ffffff !important;
+            box-shadow: 0 16px 30px -12px rgba(15, 23, 42, 0.22);
+            transition: transform 0.22s ease, box-shadow 0.22s ease;
+            position: relative;
+            overflow: hidden;
         }
         .kpi-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px -10px rgba(29, 78, 216, 0.18);
+            transform: translateY(-4px) scale(1.01);
+            box-shadow: 0 22px 36px -12px rgba(168, 85, 247, 0.34);
         }
+        .kpi-card:nth-child(5n+1) { background: linear-gradient(145deg, #ff8599 0%, #ff5c8a 100%); }
+        .kpi-card:nth-child(5n+2) { background: linear-gradient(145deg, #f472b6 0%, #9333ea 100%); }
+        .kpi-card:nth-child(5n+3) { background: linear-gradient(145deg, #3b82f6 0%, #06b6d4 100%); }
+        .kpi-card:nth-child(5n+4) { background: linear-gradient(145deg, #34d399 0%, #0d9488 100%); }
+        .kpi-card:nth-child(5n+5) { background: linear-gradient(145deg, #fbbf24 0%, #f97316 100%); }
+
+        /* Override dark text inside gradient KPI cards so text is crisp white */
+        .kpi-card span,
+        .kpi-card div {
+            color: #ffffff !important;
+        }
+        .kpi-card span {
+            opacity: 0.9;
+            letter-spacing: 0.06em;
+        }
+
+        /* Clean Rounded Table Shell */
         .table-shell {
-            border: 1px solid #dbe3ee;
-            border-radius: 14px;
+            border: 1px solid #f1e4f3;
+            border-radius: 20px;
             overflow-x: auto;
-            box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.08);
+            box-shadow: 0 10px 26px -14px rgba(168, 85, 247, 0.14);
             background: #ffffff;
         }
         .table-header {
-            background: linear-gradient(135deg, #0b132b 0%, #172554 65%, #1e3a8a 100%) !important;
-            color: #f8fafc !important;
+            background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 55%, #3b82f6 100%) !important;
+            color: #ffffff !important;
         }
         .modern-table {
             border-collapse: separate;
@@ -67,10 +95,10 @@
             width: 100%;
         }
         .modern-table thead th {
-            background: linear-gradient(135deg, #0b132b 0%, #172554 65%, #1e3a8a 100%);
-            color: #e2e8f0;
-            border-right: 1px solid rgba(255, 255, 255, 0.07);
-            border-bottom: 2px solid #2563eb;
+            background: linear-gradient(135deg, #f43f5e 0%, #8b5cf6 52%, #2563eb 100%);
+            color: #ffffff;
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+            border-bottom: none;
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
@@ -83,65 +111,69 @@
         }
         .modern-table thead th:last-child { border-right: none; }
         .modern-table tbody td {
-            border-bottom: 1px solid #edf2f7;
+            border-bottom: 1px solid #f3e8ff;
             border-right: none !important;
             padding: 13px 15px !important;
             vertical-align: middle;
             transition: all 0.16s ease;
         }
         .modern-table tbody tr { background-color: #ffffff; }
-        .modern-table tbody tr:nth-child(even):not(.zero-row) { background-color: #f8fafd; }
+        .modern-table tbody tr:nth-child(even):not(.zero-row) { background-color: #fdf7ff; }
         .modern-table tbody tr:hover:not(.zero-row) {
-            background-color: #eff6ff;
-            box-shadow: inset 4px 0 0 #2563eb;
+            background-color: #fce7f3;
+            box-shadow: inset 4px 0 0 #a855f7;
         }
         .modern-table tbody tr:last-child td { border-bottom: none; }
         .modern-table tfoot td {
-            background: linear-gradient(135deg, #0b132b 0%, #1e293b 100%) !important;
+            background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 55%, #1e3a8a 100%) !important;
             color: #ffffff !important;
             border-right: none !important;
-            border-top: 2px solid #3b82f6;
             padding: 15px 15px !important;
             font-weight: 800;
             vertical-align: middle;
         }
-        .modern-table tfoot .text-emerald-300 { color: #34d399 !important; }
-        .modern-table tfoot .text-cyan-300 { color: #38bdf8 !important; }
-        .modern-table tfoot .text-rose-300 { color: #fb7185 !important; }
-        .zero-row { background-color: #fff5f5 !important; }
-        .zero-row:hover { background-color: #fee2e2 !important; }
+        .modern-table tfoot .text-emerald-300 { color: #6ee7b7 !important; }
+        .modern-table tfoot .text-cyan-300 { color: #7dd3fc !important; }
+        .modern-table tfoot .text-rose-300 { color: #fda4af !important; }
+        .zero-row { background-color: #fff1f2 !important; }
+        .zero-row:hover { background-color: #ffe4e6 !important; }
+
+        /* Colorful Rank Badges */
         .rank-badge {
             display: inline-flex; align-items: center; justify-content: center;
-            width: 28px; height: 28px; border-radius: 9px; font-size: 11px; font-weight: 800;
+            width: 30px; height: 30px; border-radius: 12px; font-size: 11px; font-weight: 800;
         }
-        .rank-1 { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #92400e; border: 1px solid #f59e0b; box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25); }
-        .rank-2 { background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%); color: #1e293b; border: 1px solid #94a3b8; }
-        .rank-3 { background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%); color: #9a3412; border: 1px solid #fb923c; }
+        .rank-1 { background: linear-gradient(135deg, #ff8599 0%, #f43f5e 100%); color: #ffffff; border: none; box-shadow: 0 4px 10px rgba(244, 63, 94, 0.30); }
+        .rank-2 { background: linear-gradient(135deg, #c084fc 0%, #7c3aed 100%); color: #ffffff; border: none; box-shadow: 0 4px 10px rgba(124, 58, 237, 0.25); }
+        .rank-3 { background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%); color: #ffffff; border: none; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25); }
         .rank-other {
             display: inline-flex; align-items: center; justify-content: center;
-            min-width: 26px; height: 24px; padding: 0 6px; border-radius: 7px;
-            background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 700;
+            min-width: 28px; height: 26px; padding: 0 7px; border-radius: 9px;
+            background: #f5f3ff; color: #6d28d9; font-size: 11px; font-weight: 700;
         }
+
+        /* Pastel Status Pills & Progress Bars */
         .corp-csc-pill {
-            display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px;
+            display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
             border-radius: 9999px; font-size: 12px; font-weight: 700;
             background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-            color: #065f46; border: 1px solid #6ee7b7; box-shadow: 0 1px 3px rgba(16, 185, 129, 0.12);
+            color: #047857; border: 1px solid #6ee7b7;
         }
         .corp-csc-dot {
             width: 7px; height: 7px; border-radius: 9999px; background: #10b981;
-            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); flex-shrink: 0;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28); flex-shrink: 0;
         }
         .corp-rev-chip {
-            display: inline-block; padding: 4px 10px; border-radius: 8px;
-            background: #f0fdf4; color: #047857; border: 1px solid #bbf7d0; font-weight: 800;
+            display: inline-block; padding: 4px 11px; border-radius: 10px;
+            background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+            color: #be185d; border: 1px solid #fbcfe8; font-weight: 800;
         }
         .corp-bar-track {
-            width: 104px; height: 6px; background: #e2e8f0; border-radius: 9999px;
+            width: 108px; height: 7px; background: #f3e8ff; border-radius: 9999px;
             overflow: hidden; margin: 5px auto 0;
         }
         .corp-bar-fill {
-            height: 100%; background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 100%);
+            height: 100%; background: linear-gradient(90deg, #ff5c8a 0%, #9333ea 52%, #06b6d4 100%);
             border-radius: 9999px; transition: width 0.35s ease;
         }
     </style>

@@ -966,19 +966,20 @@
             renderOverviewTab(); renderDistrictsTab(); renderServicesTab(); renderYtdTab(); renderElectricityTab();
         }
 
-        function aggregateDistricts(snaps) {
+  function aggregateDistricts(snaps) {
             const map = new Map();
             snaps.forEach(s => {
                 (s.districts || []).forEach(d => {
                     const key = (d.name || 'Unmapped').toUpperCase();
-                    if (!map.has(key)) map.set(key, { name: d.name || 'Unmapped', cscs: 0, maxCscs: 0, txns: 0, amount: 0, revenue: 0, byMonth: {} });
+                    if (!map.has(key)) map.set(key, { name: d.name || 'Unmapped', cscSet: new Set(), maxCscs: 0, txns: 0, amount: 0, revenue: 0, byMonth: {} });
                     const o = map.get(key);
+                    if (Array.isArray(d.csc_ids) && d.csc_ids.length) d.csc_ids.forEach(id => o.cscSet.add(id));
                     o.maxCscs = Math.max(o.maxCscs, Number(d.cscs || 0));
                     o.txns += Number(d.txns || 0); o.amount += Number(d.amount || 0); o.revenue += Number(d.revenue || 0);
                     o.byMonth[s.ym] = Number(d.txns || 0);
                 });
             });
-            return Array.from(map.values()).map(o => ({ ...o, cscs: o.maxCscs }));
+            return Array.from(map.values()).map(o => ({ ...o, cscs: o.cscSet.size > 0 ? o.cscSet.size : o.maxCscs }));
         }
 
         function aggregateServices(snaps) {
@@ -986,13 +987,14 @@
             snaps.forEach(s => {
                 (s.services || []).forEach(srv => {
                     const key = (srv.name || 'Other').toUpperCase();
-                    if (!map.has(key)) map.set(key, { name: srv.name || 'Other', maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
+                    if (!map.has(key)) map.set(key, { name: srv.name || 'Other', cscSet: new Set(), maxCscs: 0, txns: 0, amount: 0, revenue: 0 });
                     const o = map.get(key);
+                    if (Array.isArray(srv.csc_ids) && srv.csc_ids.length) srv.csc_ids.forEach(id => o.cscSet.add(id));
                     o.maxCscs = Math.max(o.maxCscs, Number(srv.cscs || 0));
                     o.txns += Number(srv.txns || 0); o.amount += Number(srv.amount || 0); o.revenue += Number(srv.revenue || 0);
                 });
             });
-            return Array.from(map.values()).map(o => ({ ...o, cscs: o.maxCscs }));
+            return Array.from(map.values()).map(o => ({ ...o, cscs: o.cscSet.size > 0 ? o.cscSet.size : o.maxCscs }));
         }
 
         function applySortAndLimit(arr, sortMode, limitMode, getTxns, getCscs, getRev, getName) {

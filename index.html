@@ -4343,7 +4343,14 @@ function downloadServiceVleExcel() {
                     const amtP = amtIdx >= 0 ? Math.round(parseNumber(r[amtIdx]) * 100) : 0;
                     const revP = revIdx >= 0 ? Math.round(parseNumber(r[revIdx]) * 100) : 0;
                  
-...
+const srv = (srvIdx >= 0 ? cleanDistText(r[srvIdx]) : (prodIdx >= 0 ? cleanDistText(r[prodIdx]) : 'Other')) || 'Other';
+                    const prod = prodIdx >= 0 ? cleanDistText(r[prodIdx]) : '';
+                    const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+                    const amtP = amtIdx >= 0 ? Math.round(parseNumber(r[amtIdx]) * 100) : 0;
+                    const revP = revIdx >= 0 ? Math.round(parseNumber(r[revIdx]) * 100) : 0;
+
+                    if (cid) overallCscs.add(cid);
+                    if (txns <= 0 && amtP <= 0 && revP <= 0) continue;
 if (cid) overallCscs.add(cid);
 if (txns <= 0 && amtP <= 0 && revP <= 0) continue;
 

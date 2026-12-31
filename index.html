@@ -445,7 +445,17 @@
                     <button type="button" id="tbtn_fyTarget" onclick="openFyTargetOverlay()" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">🎯 FY Target vs Achievement</button>
                     <button type="button" id="tbtn_estampCheck" onclick="openEstampServiceOverlay()" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition">🧾 e-Stamp VLE Service Check</button>
                 </div>
+<!-- Backup & Restore Controls -->
+<div style="display:flex; gap:10px; align-items:center; margin:12px 0; flex-wrap:wrap;">
+  <button type="button" onclick="exportMisBackup()" style="background:#0f766e; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:600; cursor:pointer;">
+    💾 Download Backup (.json)
+  </button>
 
+  <label style="background:#1d4ed8; color:#fff; padding:8px 14px; border-radius:6px; font-weight:600; cursor:pointer; display:inline-block;">
+    📂 Restore Backup
+    <input type="file" id="restoreBackupInput" accept=".json" onchange="importMisBackup(event)" style="display:none;" />
+  </label>
+</div>
                 <!-- Daily Upload Panel -->
                 <div id="dailyUploadPanel" class="max-w-xl mx-auto py-4">
                     <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl font-bold">↑</div>
@@ -4261,6 +4271,96 @@ function downloadServiceVleExcel() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'VLE Details');
     XLSX.writeFile(wb, `${_currentSvcVleName.replace(/[^a-zA-Z0-9]/g, '_')}_VLEs.xlsx`);
+}
+    // ===== EXPORT & IMPORT BACKUP FOR AP_CSC_MIS_DB =====
+const MIS_DB_NAME = "AP_CSC_MIS_DB";
+const MIS_DB_VERSION = 1;
+const MIS_STORE_NAME = "dateSheets";
+
+function exportMisBackup() {
+  const req = indexedDB.open(MIS_DB_NAME, MIS_DB_VERSION);
+
+  req.onerror = () => alert("Database open cheyadam lo error vachindi.");
+  req.onsuccess = (e) => {
+    const db = e.target.result;
+    if (!db.objectStoreNames.contains(MIS_STORE_NAME)) {
+      alert("Backup cheyadaniki data emi kanipinchaledu.");
+      return;
+    }
+
+    const tx = db.transaction(MIS_STORE_NAME, "readonly");
+    const store = tx.objectStore(MIS_STORE_NAME);
+    const getAllReq = store.getAll();
+
+    getAllReq.onsuccess = () => {
+      const records = getAllReq.result || [];
+      if (records.length === 0) {
+        alert("Currently database lo files emi levu.");
+        return;
+      }
+
+      const backupData = {
+        app: "AP_CSC_MIS_PORTAL",
+        exportedAt: new Date().toISOString(),
+        dateSheets: records
+      };
+
+      const blob = new Blob([JSON.stringify(backupData)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `AP_CSC_MIS_Backup_${today}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    getAllReq.onerror = () => alert("Backup file create cheyadam lo error vachindi.");
+  };
+}
+
+function importMisBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const records = parsed.dateSheets;
+
+      if (!Array.isArray(records) || records.length === 0) {
+        alert("Idi valid AP CSC MIS backup file kadu.");
+        return;
+      }
+
+      const req = indexedDB.open(MIS_DB_NAME, MIS_DB_VERSION);
+      req.onerror = () => alert("Database open cheyadam lo error vachindi.");
+      req.onsuccess = (ev) => {
+        const db = ev.target.result;
+        const tx = db.transaction(MIS_STORE_NAME, "readwrite");
+        const store = tx.objectStore(MIS_STORE_NAME);
+
+        records.forEach((item) => {
+          store.put(item);
+        });
+
+        tx.oncomplete = () => {
+          alert(`Success! ${records.length} date files restore ayyayi. Page ippudu refresh avthundi.`);
+          location.reload();
+        };
+
+        tx.onerror = () => alert("Backup restore chesetappudu error vachindi.");
+      };
+    } catch (err) {
+      alert("Backup file read cheyadam lo error vachindi. Valid .json file select cheyandi.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
 }
 </script>
     <!-- Service-Wise VLE Details Modal -->

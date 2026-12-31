@@ -4532,6 +4532,59 @@ async function syncAllToStateDashboard() {
             ...getDailyKeys().map(k => ({ dbKey: k, periodKey: k, isDaily: true })),
             ...getMonthlyKeys().map(k => ({ dbKey: k, periodKey: k.replace("MONTH_", "").slice(0, 7), isDaily: false }))
         ];
+        // Yellow "⚡ Sync to State Dashboard" button click function
+async function syncAllToStateDashboard() {
+    const btn = document.getElementById("syncCloudBtn");
+    const orig = btn ? btn.innerText : "⚡ Sync to State Dashboard";
+    try {
+        const tok = await ensureStateAdminToken();
+        if (!tok) return;
+
+        const targets = [
+            ...getDailyKeys().map(k => ({ dbKey: k, periodKey: k, isDaily: true })),
+            ...getMonthlyKeys().map(k => ({ dbKey: k, periodKey: k.replace("MONTH_", "").slice(0, 7), isDaily: false }))
+        ];
+        if (!targets.length) { alert("Sync cheyadaniki Daily leda Monthly data ledu."); return; }
+
+        if (btn) { btn.disabled = true; }
+        let synced = 0;
+
+        // 1. Sync all Daily & Monthly files
+        for (let i = 0; i < targets.length; i++) {
+            const t = targets[i];
+            if (btn) btn.innerText = `Syncing ${i + 1}/${targets.length}...`;
+            const snap = buildStateSnapshotFromRows(t.periodKey, savedDatasets[t.dbKey] || [], t.isDaily);
+            if (snap && snap.total_txns > 0) {
+                await callStateSyncApi({ action: "publishMonthly", snapshot: snap }, tok);
+                synced++;
+            }
+        }
+
+        // 2. Daily files nundi Dec 2026 Monthly snapshot auto-build (30-day exact Unique CSCs & Txns kosam)
+        const decDailyKeys = getDailyKeys().filter(k => k.startsWith("2026-12-"));
+        if (decDailyKeys.length) {
+            if (btn) btn.innerText = "Building Dec 2026 Summary...";
+            const mergedDecRows = [];
+            decDailyKeys.forEach((dk, i) => {
+                const r = savedDatasets[dk] || [];
+                const hi = getHeaderRowFromSheet(r);
+                if (i === 0) mergedDecRows.push(...r);
+                else if (hi.idx >= 0) mergedDecRows.push(...r.slice(hi.idx + 1));
+            });
+            const decSnap = buildStateSnapshotFromRows("2026-12", mergedDecRows, false);
+            if (decSnap && decSnap.total_txns > 0) {
+                await callStateSyncApi({ action: "publishMonthly", snapshot: decSnap }, tok);
+                synced++;
+            }
+        }
+
+        alert(`Success! ${synced} Daily/Monthly reports State Dashboard ki exact ga sync ayyayi.`);
+    } catch (err) {
+        alert("Sync Error: " + err.message);
+    } finally {
+        if (btn) { btn.innerText = orig; btn.disabled = false; }
+    }
+}
         if (!targets.length) { alert("Sync cheyadaniki Daily leda Monthly data ledu."); return; }
 
         if (btn) { btn.disabled = true; }

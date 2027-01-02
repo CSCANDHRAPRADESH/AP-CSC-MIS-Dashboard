@@ -781,6 +781,8 @@
                                         <option value="abstract">Month-Wise Abstract (District)</option>
                                         <option value="vle">VLE-Wise Transactions (Evaru Eni)</option>
                                         <option value="monthSummary">Month-Wise Summary (Txns &amp; CSCs)</option>
+                                        <option value="distDailyTarget">District Daily Target Tracker</option>
+                                        <option value="vleDailyTarget">VLE Daily Target Tracker</option>
                                     </select>
                                     <select id="elecMonthFilter" onchange="closeElecVleProfile();renderElectricityReport()" class="border border-indigo-300 rounded-xl px-3 py-1.5 text-xs font-bold text-indigo-900 bg-indigo-50 focus:outline-none">
                                         <option value="ALL">All Months</option>
@@ -825,6 +827,8 @@
                                     <button id="elecDownloadExcelBtn" onclick="downloadElectricityExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">Download Excel</button>
 <label for="elecDistTargetFile" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-2xs transition">+ Upload District Target</label>
 <input type="file" id="elecDistTargetFile" accept=".xlsx,.xls,.csv" onchange="handleElecDistrictTargetUpload(event)" class="hidden"/>
+                                    <label for="elecVleTargetFile" class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer shadow-2xs transition">+ Upload VLE Target</label>
+                                    <input type="file" id="elecVleTargetFile" accept=".xlsx,.xls,.csv" onchange="handleElecVleTargetUpload(event)" class="hidden"/>
                                 </div>
                             </div>
 
@@ -2165,6 +2169,100 @@ function renderElectricityReport() {
         footEl.innerHTML = ""; return;
     }
 
+    if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
+        const { days, distAch, vleAch } = getElectricityDailyStats();
+        const latestDay = days.length ? days[days.length - 1] : '';
+        const savedTgt = JSON.parse(localStorage.getItem('AP_CSC_FY_TARGET_DATA_V1') || '{}');
+        const fyKey = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
+        const distTgtMap = savedTgt[fyKey] || {};
+
+        if (mode === 'distDailyTarget') {
+            headEl.innerHTML = `<tr class="table-header font-semibold">
+                <th class="py-3 px-2.5 text-center w-12">Sno</th>
+                <th class="py-3 px-3.5">District</th>
+                <th class="py-3 px-3 text-center">Target</th>
+                <th class="py-3 px-3 text-center">Done (Total)</th>
+                <th class="py-3 px-3 text-center">${latestDay ? 'Latest (' + latestDay.slice(5) + ')' : 'Today'}</th>
+                <th class="py-3 px-3 text-center">Pending</th>
+                <th class="py-3 px-3 text-center">Ach %</th>
+            </tr>`;
+
+            const keys = Array.from(new Set([...Object.keys(distTgtMap), ...distAch.keys()]));
+            let rows = keys.map(k => {
+                const ach = distAch.get(k) || { name: distTgtMap[k]?.name || k, txns: 0, dayMap: {} };
+                const tgt = Number(distTgtMap[k]?.txns || 0);
+                const todayTxn = latestDay ? (ach.dayMap[latestDay] || 0) : 0;
+                const pend = Math.max(0, tgt - ach.txns);
+                const pct = tgt > 0 ? ((ach.txns / tgt) * 100).toFixed(1) : '0.0';
+                return { name: ach.name, tgt, done: ach.txns, todayTxn, pend, pct: Number(pct) };
+            }).filter(r => selDist === 'ALL' || r.name.toUpperCase() === selDist.toUpperCase())
+              .sort((a, b) => b.pend - a.pend);
+
+            let sT = 0, sD = 0, sTd = 0, sP = 0;
+            bodyEl.innerHTML = rows.map((r, i) => {
+                sT += r.tgt; sD += r.done; sTd += r.todayTxn; sP += r.pend;
+                return `<tr>
+                    <td class="py-2 px-2.5 text-center">${renderRankCell(i)}</td>
+                    <td class="py-2 px-3.5 font-bold text-slate-900">${r.name}</td>
+                    <td class="py-2 px-3 text-center font-bold text-indigo-800">${r.tgt.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-extrabold text-blue-900">${r.done.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-bold text-emerald-700">${r.todayTxn.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-extrabold text-rose-600">${r.pend.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-bold">${r.pct.toFixed(1)}%</td>
+                </tr>`;
+            }).join('');
+
+            const gp = sT > 0 ? ((sD / sT) * 100).toFixed(1) : '0.0';
+            footEl.innerHTML = `<tr><td></td><td class="py-3 px-3.5">TOTAL (${rows.length})</td><td class="py-3 px-3 text-center">${sT.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-emerald-300">${sTd.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${sP.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
+            return;
+        }
+
+        if (mode === 'vleDailyTarget') {
+            headEl.innerHTML = `<tr class="table-header font-semibold">
+                <th class="py-3 px-2.5 text-center w-12">Sno</th>
+                <th class="py-3 px-3 text-center">CSC ID</th>
+                <th class="py-3 px-3.5">VLE Name</th>
+                <th class="py-3 px-3">District</th>
+                <th class="py-3 px-3 text-center">Target</th>
+                <th class="py-3 px-3 text-center">Done</th>
+                <th class="py-3 px-3 text-center">${latestDay ? 'Latest (' + latestDay.slice(5) + ')' : 'Today'}</th>
+                <th class="py-3 px-3 text-center">Pending</th>
+                <th class="py-3 px-3 text-center">Ach %</th>
+            </tr>`;
+
+            const ids = Array.from(new Set([...Object.keys(elecVleTargets), ...vleAch.keys()]));
+            let rows = ids.map(cid => {
+                const ach = vleAch.get(cid) || { cscId: cid, name: '—', dist: districtMasterMap[cid] || 'Unmapped', txns: 0, dayMap: {} };
+                const tgt = Number(elecVleTargets[cid] || 0);
+                const todayTxn = latestDay ? (ach.dayMap[latestDay] || 0) : 0;
+                const pend = Math.max(0, tgt - ach.txns);
+                const pct = tgt > 0 ? ((ach.txns / tgt) * 100).toFixed(1) : '0.0';
+                return { cscId: cid, name: ach.name, dist: ach.dist, tgt, done: ach.txns, todayTxn, pend, pct: Number(pct) };
+            }).filter(r => (selDist === 'ALL' || r.dist.toUpperCase() === selDist.toUpperCase()) && (!q || r.cscId.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)))
+              .sort((a, b) => b.pend - a.pend);
+
+            const shown = rows.slice(0, 500);
+            let sT = 0, sD = 0, sTd = 0, sP = 0;
+            bodyEl.innerHTML = shown.map((r, i) => {
+                sT += r.tgt; sD += r.done; sTd += r.todayTxn; sP += r.pend;
+                return `<tr>
+                    <td class="py-2 px-2.5 text-center">${renderRankCell(i)}</td>
+                    <td class="py-2 px-3 text-center font-mono text-xs font-bold text-blue-700">${r.cscId}</td>
+                    <td class="py-2 px-3.5 font-bold text-slate-900">${r.name}</td>
+                    <td class="py-2 px-3 text-slate-600">${r.dist}</td>
+                    <td class="py-2 px-3 text-center font-bold text-indigo-800">${r.tgt.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-extrabold text-blue-900">${r.done.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-bold text-emerald-700">${r.todayTxn.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-extrabold text-rose-600">${r.pend.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-bold">${r.pct.toFixed(1)}%</td>
+                </tr>`;
+            }).join('');
+
+            const gp = sT > 0 ? ((sD / sT) * 100).toFixed(1) : '0.0';
+            footEl.innerHTML = `<tr><td></td><td colspan="3" class="py-3 px-3.5">TOTAL (${shown.length} shown)</td><td class="py-3 px-3 text-center">${sT.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-emerald-300">${sTd.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${sP.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
+            return;
+        }
+    }
     if (mode === 'monthSummary') {
         let mRows = elecMonthSummaryStore.filter(m => selMonth === 'ALL' || m.ym === selMonth);
         if (q) mRows = mRows.filter(m => m.label.toLowerCase().includes(q) || m.topDist.toLowerCase().includes(q));
@@ -4754,6 +4852,96 @@ function downloadUnmappedExcel() {
     } catch (err) {
         alert("Upload error: " + err.message);
     }
+}
+    const ELEC_VLE_TGT_KEY = 'AP_CSC_ELEC_VLE_TARGETS_V1';
+let elecVleTargets = JSON.parse(localStorage.getItem(ELEC_VLE_TGT_KEY) || '{}');
+
+async function handleElecVleTargetUpload(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+        if (!rows || rows.length < 2) { alert('File lo valid rows levu.'); return; }
+
+        let hi = 0;
+        for (let i = 0; i < Math.min(20, rows.length); i++) {
+            if (rows[i].filter(c => c !== '' && c != null).length >= 2) { hi = i; break; }
+        }
+        const hdr = rows[hi].map(h => String(h || '').toLowerCase());
+        const cscIdx = hdr.findIndex(h => h.includes('csc') || h.includes('vle id') || h.includes('user id'));
+        const tIdx = hdr.findIndex(h => h.includes('target') || h.includes('txn'));
+
+        if (cscIdx === -1 || tIdx === -1) {
+            alert('Excel lo "CSC ID" mariyu "Target" columns undali.');
+            return;
+        }
+
+        const map = {};
+        let totalTgt = 0;
+        for (let i = hi + 1; i < rows.length; i++) {
+            const cid = cleanCscId(rows[i][cscIdx]);
+            const val = parseNumber(rows[i][tIdx]);
+            if (cid && val > 0) {
+                map[cid] = val;
+                totalTgt += val;
+            }
+        }
+        elecVleTargets = map;
+        localStorage.setItem(ELEC_VLE_TGT_KEY, JSON.stringify(map));
+        alert(`Success! ${Object.keys(map).length.toLocaleString('en-IN')} VLEs Target saved.\nTotal Target: ${totalTgt.toLocaleString('en-IN')}`);
+        renderElectricityReport();
+    } catch (err) {
+        alert('Error reading VLE Target file: ' + err.message);
+    }
+}
+
+function getElectricityDailyStats() {
+    const selMonth = document.getElementById('elecMonthFilter')?.value || 'ALL';
+    const dKeys = getDailyKeys().filter(dk => selMonth === 'ALL' || dk.startsWith(selMonth));
+    const daysSet = new Set(dKeys);
+    const distAch = new Map(), vleAch = new Map();
+
+    dKeys.forEach(dk => {
+        const rows = savedDatasets[dk] || [], hi = getHeaderRowFromSheet(rows);
+        if (hi.idx < 0) return;
+        const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'vle id'], ['name']);
+        const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'operator']);
+        const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+        const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
+        const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
+        const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'txn count', 'txns', 'count'], ['txn count', 'transactions', 'txns', 'count'], ['amount', 'amt', 'rev', 'id']);
+
+        for (let i = hi.idx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!isElectricityRow(r, srvIdx, prodIdx)) continue;
+            const cid = cscIdx >= 0 ? cleanCscId(r[cscIdx]) : '';
+            const vName = vleIdx >= 0 ? cleanDistText(r[vleIdx]) : '—';
+            let dist = distIdx >= 0 ? cleanDistText(r[distIdx]) : '';
+            if (cid && districtMasterMap[cid]) dist = districtMasterMap[cid];
+            if (!dist) dist = 'Unmapped';
+            const txns = txnIdx >= 0 ? parseNumber(r[txnIdx]) : 1;
+            if (txns <= 0) continue;
+
+            const dkUp = dist.toUpperCase();
+            if (!distAch.has(dkUp)) distAch.set(dkUp, { name: dist, txns: 0, dayMap: {}, cscs: new Set() });
+            const dObj = distAch.get(dkUp);
+            dObj.txns += txns;
+            dObj.dayMap[dk] = (dObj.dayMap[dk] || 0) + txns;
+            if (cid) dObj.cscs.add(cid);
+
+            if (cid) {
+                if (!vleAch.has(cid)) vleAch.set(cid, { cscId: cid, name: vName, dist, txns: 0, dayMap: {} });
+                const vObj = vleAch.get(cid);
+                if (vObj.name === '—' && vName) vObj.name = vName;
+                vObj.txns += txns;
+                vObj.dayMap[dk] = (vObj.dayMap[dk] || 0) + txns;
+            }
+        }
+    });
+
+    return { days: Array.from(daysSet).sort(), distAch, vleAch };
 }
 </script>
     <!-- Service-Wise VLE Details Modal -->

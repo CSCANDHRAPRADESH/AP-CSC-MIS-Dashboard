@@ -2168,8 +2168,7 @@ function renderElectricityReport() {
         bodyEl.innerHTML = `<tr><td class="p-8 text-center text-slate-500 font-semibold">${emptyMsg}</td></tr>`;
         footEl.innerHTML = ""; return;
     }
-
-   if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
+if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
         const { days, distAch, vleAch } = getElectricityDailyStats();
         const savedTgt = JSON.parse(localStorage.getItem('AP_CSC_FY_TARGET_DATA_V1') || '{}');
         const fyKey = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
@@ -2283,53 +2282,7 @@ function renderElectricityReport() {
             return;
         }
     }
-
-        if (mode === 'vleDailyTarget') {
-            headEl.innerHTML = `<tr class="table-header font-semibold">
-                <th class="py-3 px-2.5 text-center w-12">Sno</th>
-                <th class="py-3 px-3 text-center">CSC ID</th>
-                <th class="py-3 px-3.5">VLE Name</th>
-                <th class="py-3 px-3">District</th>
-                <th class="py-3 px-3 text-center">Target</th>
-                <th class="py-3 px-3 text-center">Done</th>
-                <th class="py-3 px-3 text-center">${latestDay ? 'Latest (' + latestDay.slice(5) + ')' : 'Today'}</th>
-                <th class="py-3 px-3 text-center">Pending</th>
-                <th class="py-3 px-3 text-center">Ach %</th>
-            </tr>`;
-
-            const ids = Array.from(new Set([...Object.keys(elecVleTargets), ...vleAch.keys()]));
-            let rows = ids.map(cid => {
-                const ach = vleAch.get(cid) || { cscId: cid, name: '—', dist: districtMasterMap[cid] || 'Unmapped', txns: 0, dayMap: {} };
-                const tgt = Number(elecVleTargets[cid] || 0);
-                const todayTxn = latestDay ? (ach.dayMap[latestDay] || 0) : 0;
-                const pend = Math.max(0, tgt - ach.txns);
-                const pct = tgt > 0 ? ((ach.txns / tgt) * 100).toFixed(1) : '0.0';
-                return { cscId: cid, name: ach.name, dist: ach.dist, tgt, done: ach.txns, todayTxn, pend, pct: Number(pct) };
-            }).filter(r => (selDist === 'ALL' || r.dist.toUpperCase() === selDist.toUpperCase()) && (!q || r.cscId.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)))
-              .sort((a, b) => b.pend - a.pend);
-
-            const shown = rows.slice(0, 500);
-            let sT = 0, sD = 0, sTd = 0, sP = 0;
-            bodyEl.innerHTML = shown.map((r, i) => {
-                sT += r.tgt; sD += r.done; sTd += r.todayTxn; sP += r.pend;
-                return `<tr>
-                    <td class="py-2 px-2.5 text-center">${renderRankCell(i)}</td>
-                    <td class="py-2 px-3 text-center font-mono text-xs font-bold text-blue-700">${r.cscId}</td>
-                    <td class="py-2 px-3.5 font-bold text-slate-900">${r.name}</td>
-                    <td class="py-2 px-3 text-slate-600">${r.dist}</td>
-                    <td class="py-2 px-3 text-center font-bold text-indigo-800">${r.tgt.toLocaleString('en-IN')}</td>
-                    <td class="py-2 px-3 text-center font-extrabold text-blue-900">${r.done.toLocaleString('en-IN')}</td>
-                    <td class="py-2 px-3 text-center font-bold text-emerald-700">${r.todayTxn.toLocaleString('en-IN')}</td>
-                    <td class="py-2 px-3 text-center font-extrabold text-rose-600">${r.pend.toLocaleString('en-IN')}</td>
-                    <td class="py-2 px-3 text-center font-bold">${r.pct.toFixed(1)}%</td>
-                </tr>`;
-            }).join('');
-
-            const gp = sT > 0 ? ((sD / sT) * 100).toFixed(1) : '0.0';
-            footEl.innerHTML = `<tr><td></td><td colspan="3" class="py-3 px-3.5">TOTAL (${shown.length} shown)</td><td class="py-3 px-3 text-center">${sT.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-emerald-300">${sTd.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${sP.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
-            return;
-        }
-    }
+   
     if (mode === 'monthSummary') {
         let mRows = elecMonthSummaryStore.filter(m => selMonth === 'ALL' || m.ym === selMonth);
         if (q) mRows = mRows.filter(m => m.label.toLowerCase().includes(q) || m.topDist.toLowerCase().includes(q));

@@ -619,10 +619,12 @@
                             <input type="file" id="districtMasterFile" accept=".xlsx,.xls,.csv" onchange="handleDistrictMasterUpload(event)" class="hidden"/>
                             <button id="applyMasterAllBtn" onclick="applyDistrictMasterToAllSaved(true)" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">Apply to All Uploaded Data</button>
                             <button id="clearMasterBtn" onclick="clearDistrictMaster()" class="hidden px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Remove Master</button>
+                        <button onclick="showUnmappedCscList()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">🔍 View Unmapped CSCs</button>
                         </div>
                         <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none bg-slate-50 p-3 rounded-xl border border-slate-200">
                             <input type="checkbox" id="markUnmappedChk" checked class="w-4 h-4 text-amber-600 rounded">
                             <span>Master lo leni CSC IDs ni <b>"Unmapped"</b> ga mark chey (Old district names &amp; duplicates raakunda)</span>
+                       <div id="unmappedResultBox" class="hidden mt-4 p-4 rounded-xl bg-rose-50/70 border border-rose-200 space-y-3"></div>
                         </label>
                         <div id="masterColumnPicker" class="hidden p-4 bg-amber-50/70 rounded-xl border border-amber-200 space-y-3">
                             <p class="text-xs font-bold text-amber-900">Verify Master File Columns:</p>
@@ -4604,6 +4606,98 @@ async function syncAllToStateDashboard() {
     } finally {
         if (btn) { btn.innerText = orig; btn.disabled = false; }
     }
+}
+    function showUnmappedCscList() {
+    const box = document.getElementById("unmappedResultBox");
+    if (!box) return;
+
+    const masterMap = (typeof districtMasterMap !== "undefined" && districtMasterMap) ? districtMasterMap : {};
+    const unmappedMap = new Map();
+
+    const keys = Object.keys(savedDatasets || {}).filter(k =>
+        /^\d{4}-\d{2}-\d{2}$/.test(k) || (k.startsWith("MONTH_") && !k.includes("_RPT_"))
+    );
+
+    keys.forEach(k => {
+        const rows = savedDatasets[k] || [];
+        const hi = getHeaderRowFromSheet(rows);
+        if (hi.idx < 0) return;
+
+        const cscIdx = findHeaderIndexByKeywords(hi.row, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid', 'user id'], ['name']);
+        const vleIdx = findHeaderIndexByKeywords(hi.row, ['vle name', 'vlename', 'operator name'], ['vle name', 'vlename', 'operator']);
+        const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
+        if (cscIdx < 0) return;
+
+        for (let i = hi.idx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            const cid = cleanCscId(r[cscIdx]);
+            if (!cid) continue;
+            if (!masterMap[cid]) {
+                if (!unmappedMap.has(cid)) {
+                    unmappedMap.set(cid, {
+                        cscId: cid,
+                        name: vleIdx >= 0 ? cleanDistText(r[vleIdx]) : "—",
+                        oldDist: distIdx >= 0 ? cleanDistText(r[distIdx]) : "Unmapped",
+                        count: 1
+                    });
+                } else {
+                    unmappedMap.get(cid).count++;
+                }
+            }
+        }
+    });
+
+    const list = Array.from(unmappedMap.values());
+    window._lastUnmappedList = list;
+    box.classList.remove("hidden");
+
+    if (!list.length) {
+        box.innerHTML = `<div class="text-xs font-bold text-emerald-700">✓ Superb! Uploaded data lo unmapped CSC IDs emi levu — anni 28 Districts ki map ayyayi.</div>`;
+        return;
+    }
+
+    const previewRows = list.slice(0, 50).map((u, i) => `
+        <tr class="border-b border-rose-100 hover:bg-white">
+            <td class="p-2 text-center font-semibold text-slate-500">${i + 1}</td>
+            <td class="p-2 font-mono font-bold text-rose-700">${u.cscId}</td>
+            <td class="p-2 font-semibold text-slate-800">${u.name}</td>
+            <td class="p-2 text-slate-600">${u.oldDist}</td>
+            <td class="p-2 text-center font-bold text-blue-700">${u.count}</td>
+        </tr>`).join("");
+
+    box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h4 class="text-sm font-extrabold text-rose-900">Unmapped CSC IDs Found: ${list.length.toLocaleString('en-IN')}</h4>
+                <p class="text-[11px] text-rose-700">Ee CSC IDs mee 28 District Master lo levu. Excel download chesi New District add cheyochu.</p>
+            </div>
+            <button onclick="downloadUnmappedExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📥 Download Excel</button>
+        </div>
+        <div class="max-h-60 overflow-y-auto bg-white rounded-lg border border-rose-200">
+            <table class="w-full text-xs text-left">
+                <thead class="bg-rose-100 text-rose-900 sticky top-0">
+                    <tr><th class="p-2 text-center w-10">#</th><th class="p-2">CSC ID</th><th class="p-2">VLE Name</th><th class="p-2">Old District</th><th class="p-2 text-center">Rows</th></tr>
+                </thead>
+                <tbody>${previewRows}</tbody>
+            </table>
+        </div>
+        ${list.length > 50 ? `<p class="text-[11px] text-slate-500">Top 50 chupisthunnadi. Mottam ${list.length} IDs kosam Excel download cheyandi.</p>` : ""}
+    `;
+}
+
+function downloadUnmappedExcel() {
+    const list = window._lastUnmappedList || [];
+    if (!list.length) return;
+    const rows = [["S.No", "CSC ID", "VLE Name", "Old District", "New District (Fill Here)"]];
+    list.forEach((u, i) => rows.push([i + 1, String(u.cscId), u.name, u.oldDist, ""]));
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    for (let r = 1; r < rows.length; r++) {
+        const ref = XLSX.utils.encode_cell({ r, c: 1 });
+        if (ws[ref]) { ws[ref].t = "s"; ws[ref].z = "@"; }
+    }
+    XLSX.utils.book_append_sheet(wb, ws, "Unmapped_CSCs");
+    XLSX.writeFile(wb, "AP_CSC_Unmapped_IDs.xlsx");
 }
 </script>
     <!-- Service-Wise VLE Details Modal -->

@@ -2188,20 +2188,20 @@ if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
 
             const keys = Array.from(new Set([...Object.keys(distTgtMap), ...distAch.keys()]));
             let rows = keys.map(k => {
-                const ach = distAch.get(k) || { name: distTgtMap[k]?.name || k, txns: 0, dayMap: {} };
+                const ach = distAch.get(k) || { name: distTgtMap[k]?.name || k, txns: 0, dayMap: {}, cscs: new Set() };
                 const tgt = Math.round(Number(distTgtMap[k]?.txns || 0));
                 const done = Math.round(ach.txns || 0);
                 const pend = Math.max(0, tgt - done);
                 const pct = tgt > 0 ? ((done / tgt) * 100).toFixed(1) : '0.0';
-                return { name: ach.name, tgt, dayMap: ach.dayMap || {}, done, pend, pct: Number(pct) };
+                return { name: ach.name, tgt, dayMap: ach.dayMap || {}, done, pend, pct: Number(pct), activeCscCount: ach.cscs ? ach.cscs.size : 0 };
             }).filter(r => selDist === 'ALL' || r.name.toUpperCase() === selDist.toUpperCase())
               .sort((a, b) => b.pend - a.pend);
 
             const dayTotals = {}; days.forEach(d => dayTotals[d] = 0);
-            let sT = 0, sD = 0, sP = 0;
+            let sT = 0, sD = 0, sP = 0, activeCscsTotal = 0;
 
             bodyEl.innerHTML = rows.map((r, i) => {
-                sT += r.tgt; sD += r.done; sP += r.pend;
+                sT += r.tgt; sD += r.done; sP += r.pend; activeCscsTotal += r.activeCscCount;
                 const dCells = days.map(d => {
                     const v = Math.round(r.dayMap[d] || 0);
                     dayTotals[d] += v;
@@ -2218,9 +2218,23 @@ if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
                 </tr>`;
             }).join('');
 
-            const gp = sT > 0 ? ((sD / sT) * 100).toFixed(1) : '0.0';
+            const effTarget = sT > 0 ? sT : 607947;
+            const effPend = Math.max(0, effTarget - sD);
+            const gp = effTarget > 0 ? ((sD / effTarget) * 100).toFixed(1) : '0.0';
+            const topDist = [...rows].sort((a, b) => b.done - a.done)[0];
+
+            if (kpiEl) {
+                kpiEl.innerHTML = `
+                    <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${activeCscsTotal.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Transaction Target</span><div class="text-xl font-extrabold text-indigo-900 mt-0.5">${effTarget.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Target Achievement</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${sD.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Pending Target</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${effPend.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Top District</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${topDist ? topDist.name : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${topDist ? topDist.done.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
+                    <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Target vs Ach %</span><div class="text-xl font-extrabold text-cyan-700 mt-0.5">${gp}%</div></div>`;
+            }
+
             const dFoot = days.map(d => `<td class="py-3 px-2.5 text-center text-emerald-300">${dayTotals[d].toLocaleString('en-IN')}</td>`).join('');
-            footEl.innerHTML = `<tr><td></td><td class="py-3 px-3.5">TOTAL (${rows.length})</td><td class="py-3 px-3 text-center">${sT.toLocaleString('en-IN')}</td>${dFoot}<td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${sP.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
+            footEl.innerHTML = `<tr><td></td><td class="py-3 px-3.5">TOTAL (${rows.length})</td><td class="py-3 px-3 text-center">${effTarget.toLocaleString('en-IN')}</td>${dFoot}<td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${effPend.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
             return;
         }
 
@@ -2252,6 +2266,27 @@ if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
             }).filter(r => (selDist === 'ALL' || r.dist.toUpperCase() === selDist.toUpperCase()) && (!q || r.cscId.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || r.dist.toLowerCase().includes(q)))
               .sort((a, b) => b.pend - a.pend);
 
+            let fullTarget = 0, fullDone = 0, fullActiveCscs = 0;
+            rows.forEach(r => {
+                fullTarget += r.tgt;
+                fullDone += r.done;
+                if (r.done > 0) fullActiveCscs++;
+            });
+            const effTarget = selDist === 'ALL' ? 607947 : fullTarget;
+            const effPend = Math.max(0, effTarget - fullDone);
+            const gp = effTarget > 0 ? ((fullDone / effTarget) * 100).toFixed(1) : '0.0';
+            const topVle = [...rows].sort((a, b) => b.done - a.done)[0];
+
+            if (kpiEl) {
+                kpiEl.innerHTML = `
+                    <div class="kpi-card border-l-4 border-l-emerald-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Active CSCs</span><div class="text-xl font-extrabold text-emerald-700 mt-0.5">${fullActiveCscs.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-indigo-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Transaction Target</span><div class="text-xl font-extrabold text-indigo-900 mt-0.5">${effTarget.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-blue-600"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Target Achievement</span><div class="text-xl font-extrabold text-blue-900 mt-0.5">${fullDone.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-rose-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Pending Target</span><div class="text-xl font-extrabold text-rose-600 mt-0.5">${effPend.toLocaleString('en-IN')}</div></div>
+                    <div class="kpi-card border-l-4 border-l-amber-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Top VLE</span><div class="text-sm font-extrabold text-slate-900 mt-1 truncate">${topVle ? (topVle.name !== '—' ? topVle.name : topVle.cscId) : '—'}</div><div class="text-[11px] font-semibold text-amber-700">${topVle ? topVle.done.toLocaleString('en-IN') + ' Txns' : ''}</div></div>
+                    <div class="kpi-card border-l-4 border-l-cyan-500"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Target vs Ach %</span><div class="text-xl font-extrabold text-cyan-700 mt-0.5">${gp}%</div></div>`;
+            }
+
             const shown = rows.slice(0, 500);
             const dayTotals = {}; days.forEach(d => dayTotals[d] = 0);
             let sT = 0, sD = 0, sP = 0;
@@ -2276,7 +2311,6 @@ if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
                 </tr>`;
             }).join('');
 
-            const gp = sT > 0 ? ((sD / sT) * 100).toFixed(1) : '0.0';
             const dFoot = days.map(d => `<td class="py-3 px-2.5 text-center text-emerald-300">${dayTotals[d].toLocaleString('en-IN')}</td>`).join('');
             footEl.innerHTML = `<tr><td></td><td colspan="3" class="py-3 px-3.5">TOTAL (${shown.length} shown)</td><td class="py-3 px-3 text-center">${sT.toLocaleString('en-IN')}</td>${dFoot}<td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${sP.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
             return;

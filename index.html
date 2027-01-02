@@ -2499,13 +2499,12 @@ if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
 
         function downloadElectricityExcel() {
             if (typeof XLSX === 'undefined') { alert("Excel library load avvaledu."); return; }
-            const mode = document.getElementById('elecViewMode')?.value || '';
-    if (mode === 'vleDailyTarget' || mode === 'distDailyTarget') {
-        const tbl = document.getElementById('elecReportTable') || document.querySelector('#elecReportSection table');
-        if (!tbl) { alert('Export cheyadaniki table data kanipinchaledu.'); return; }
-        const wb = XLSX.utils.table_to_book(tbl, { sheet: mode === 'vleDailyTarget' ? 'VLE Daily Tracker' : 'District Daily Tracker' });
-        const fn = mode === 'vleDailyTarget' ? 'VLE_Daily_Target_Tracker_Jan2027.xlsx' : 'District_Daily_Target_Tracker_Jan2027.xlsx';
-        XLSX.writeFile(wb, fn);
+       const tbl = document.getElementById('elecTableHead')?.closest('table');
+    const headText = (document.getElementById('elecTableHead')?.innerText || '').toUpperCase();
+    if (tbl && (headText.includes('PENDING') || headText.includes('ACH %'))) {
+        const isVle = headText.includes('CSC ID');
+        const wb = XLSX.utils.table_to_book(tbl, { sheet: isVle ? 'VLE Daily Tracker' : 'District Daily Tracker' });
+        XLSX.writeFile(wb, isVle ? 'VLE_Daily_Target_Tracker_Jan2027.xlsx' : 'District_Daily_Target_Tracker_Jan2027.xlsx');
         return;
     }
             if (!elecVleDataStore || !elecVleDataStore.size) renderElectricityReport();

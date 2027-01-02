@@ -4671,8 +4671,11 @@ async function syncAllToStateDashboard() {
                 <h4 class="text-sm font-extrabold text-rose-900">Unmapped CSC IDs Found: ${list.length.toLocaleString('en-IN')}</h4>
                 <p class="text-[11px] text-rose-700">Ee CSC IDs mee 28 District Master lo levu. Excel download chesi New District add cheyochu.</p>
             </div>
-            <button onclick="downloadUnmappedExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📥 Download Excel</button>
-        </div>
+           <div class="flex flex-wrap items-center gap-2">
+    <button onclick="downloadUnmappedExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📥 Download Excel</button>
+    <label for="uploadUnmappedFile" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer">📤 Upload Mapped Excel</label>
+    <input type="file" id="uploadUnmappedFile" accept=".xlsx,.xls,.csv" onchange="uploadMappedUnmappedExcel(event)" class="hidden">
+</div> 
         <div class="max-h-60 overflow-y-auto bg-white rounded-lg border border-rose-200">
             <table class="w-full text-xs text-left">
                 <thead class="bg-rose-100 text-rose-900 sticky top-0">
@@ -4698,6 +4701,59 @@ function downloadUnmappedExcel() {
     }
     XLSX.utils.book_append_sheet(wb, ws, "Unmapped_CSCs");
     XLSX.writeFile(wb, "AP_CSC_Unmapped_IDs.xlsx");
+}
+    async function uploadMappedUnmappedExcel(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+        if (!rows || rows.length < 2) { alert("File lo valid rows levu."); return; }
+
+        const hi = getHeaderRowFromSheet(rows);
+        const headers = hi.idx >= 0 ? hi.row : rows[0];
+        const startRow = hi.idx >= 0 ? hi.idx + 1 : 1;
+
+        const cscIdx = findHeaderIndexByKeywords(headers, ['csc id', 'cscid', 'vle id', 'vleid'], ['csc id', 'cscid', 'vle id', 'vleid'], ['name']);
+        const newDistIdx = findHeaderIndexByKeywords(headers, ['new district (fill here)', 'new district', 'district', 'district name'], ['new district', 'fill here', 'district'], ['old']);
+
+        if (cscIdx < 0 || newDistIdx < 0) {
+            alert("Excel lo 'CSC ID' mariyu 'New District (Fill Here)' columns kanipinchaledu.");
+            return;
+        }
+
+        if (typeof districtMasterMap !== "object" || !districtMasterMap) districtMasterMap = {};
+        let added = 0;
+
+        for (let i = startRow; i < rows.length; i++) {
+            const cid = cleanCscId(rows[i][cscIdx]);
+            const dist = cleanDistText(rows[i][newDistIdx]);
+            if (cid && dist && dist.toLowerCase() !== "unmapped") {
+                districtMasterMap[cid] = dist;
+                added++;
+            }
+        }
+
+        if (!added) {
+            alert("New District fill chesina valid rows emi kanipinchaledu.");
+            return;
+        }
+
+        // Save updated master to localStorage/DB if helper exists
+        try {
+            if (typeof saveDatasetToDB === "function" && typeof MASTER_KEY !== "undefined") {
+                await saveDatasetToDB(MASTER_KEY, Object.entries(districtMasterMap).map(([id, d]) => [id, d]));
+            }
+        } catch (err) { console.warn("DB save skipped:", err); }
+
+        alert(`Success! ${added.toLocaleString('en-IN')} kotha CSC IDs mee District Master lo merge ayyayi.\nIppudu "Apply to All Uploaded Data" click chesi State Dashboard ki Sync cheyandi.`);
+        showUnmappedCscList();
+    } catch (err) {
+        alert("Upload error: " + err.message);
+    }
 }
 </script>
     <!-- Service-Wise VLE Details Modal -->

@@ -4938,8 +4938,7 @@ const dKeys = getDailyKeys().filter(dk => dk >= '2027-01-01' && (selMonth === 'A
         const distIdx = findHeaderIndexByKeywords(hi.row, ['district', 'district name'], ['district']);
         const srvIdx = findHeaderIndexByKeywords(hi.row, ['service', 'service group', 'service name'], ['service'], ['product']);
         const prodIdx = findHeaderIndexByKeywords(hi.row, ['product', 'product name'], ['product']);
-        const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'txn count', 'txns', 'count'], ['txn count', 'transactions', 'txns', 'count'], ['amount', 'amt', 'rev', 'id']);
-
+        const txnIdx = findHeaderIndexByKeywords(hi.row, ['transactions', 'transaction count', 'txn count', 'total transactions', 'no of transactions', 'txns', 'txn', 'count'], ['txn count', 'transaction count', 'transactions', 'txns', 'txn', 'count'], ['amount', 'amt', 'revenue', 'rev', 'id', 'csc', 'vle', 'ref', 'date', 'mobile', 'phone']);
         for (let i = hi.idx + 1; i < rows.length; i++) {
             const r = rows[i];
             if (!isElectricityRow(r, srvIdx, prodIdx)) continue;

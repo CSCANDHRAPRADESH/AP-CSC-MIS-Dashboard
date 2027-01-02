@@ -2175,11 +2175,12 @@ if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
         const distTgtMap = savedTgt[fyKey] || {};
         const dayHeaders = days.map(d => `<th class="py-3 px-2.5 text-center whitespace-nowrap">${d.slice(8,10)}-${d.slice(5,7)}</th>`).join('');
 
-        if (mode === 'distDailyTarget') {
+ if (mode === 'distDailyTarget') {
             headEl.innerHTML = `<tr class="table-header font-semibold">
                 <th class="py-3 px-2.5 text-center w-12">Sno</th>
                 <th class="py-3 px-3.5">District</th>
                 <th class="py-3 px-3 text-center">Target</th>
+                <th class="py-3 px-3 text-center whitespace-nowrap">Active CSCs</th>
                 ${dayHeaders}
                 <th class="py-3 px-3 text-center">Total Done</th>
                 <th class="py-3 px-3 text-center">Pending</th>
@@ -2211,6 +2212,7 @@ if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
                     <td class="py-2 px-2.5 text-center">${renderRankCell(i)}</td>
                     <td class="py-2 px-3.5 font-bold text-slate-900 whitespace-nowrap">${r.name}</td>
                     <td class="py-2 px-3 text-center font-bold text-indigo-800">${r.tgt.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-bold text-emerald-700">${r.activeCscCount.toLocaleString('en-IN')}</td>
                     ${dCells}
                     <td class="py-2 px-3 text-center font-extrabold text-blue-900">${r.done.toLocaleString('en-IN')}</td>
                     <td class="py-2 px-3 text-center font-extrabold text-rose-600">${r.pend.toLocaleString('en-IN')}</td>
@@ -2234,10 +2236,9 @@ if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
             }
 
             const dFoot = days.map(d => `<td class="py-3 px-2.5 text-center text-emerald-300">${dayTotals[d].toLocaleString('en-IN')}</td>`).join('');
-            footEl.innerHTML = `<tr><td></td><td class="py-3 px-3.5">TOTAL (${rows.length})</td><td class="py-3 px-3 text-center">${effTarget.toLocaleString('en-IN')}</td>${dFoot}<td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${effPend.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
+            footEl.innerHTML = `<tr><td></td><td class="py-3 px-3.5">TOTAL (${rows.length})</td><td class="py-3 px-3 text-center">${effTarget.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-emerald-300">${activeCscsTotal.toLocaleString('en-IN')}</td>${dFoot}<td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${effPend.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
             return;
         }
-
         if (mode === 'vleDailyTarget') {
             headEl.innerHTML = `<tr class="table-header font-semibold">
                 <th class="py-3 px-2.5 text-center w-12">Sno</th>

@@ -4899,7 +4899,7 @@ async function handleElecVleTargetUpload(e) {
 
 function getElectricityDailyStats() {
     const selMonth = document.getElementById('elecMonthFilter')?.value || 'ALL';
-    const dKeys = getDailyKeys().filter(dk => selMonth === 'ALL' || dk.startsWith(selMonth));
+const dKeys = getDailyKeys().filter(dk => dk >= '2027-01-01' && (selMonth === 'ALL' || dk.startsWith(selMonth)));
     const daysSet = new Set(dKeys);
     const distAch = new Map(), vleAch = new Map();
 

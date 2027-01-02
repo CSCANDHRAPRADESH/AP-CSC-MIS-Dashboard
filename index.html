@@ -1426,7 +1426,7 @@
 
         function updateMasterStatusUI() {
             const count = Object.keys(districtMasterMap).length, uniqueDists = new Set(Object.values(districtMasterMap)).size;
-            document.getElementById('tabMasterBadge').innerText = uniqueDists || count;
+           document.getElementById('tabMasterBadge').innerText = uniqueDists > 0 ? uniqueDists : 0;
             const pill = document.getElementById('masterStatusPill');
             if (count > 0) {
                 pill.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300";

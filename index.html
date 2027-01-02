@@ -2169,20 +2169,20 @@ function renderElectricityReport() {
         footEl.innerHTML = ""; return;
     }
 
-    if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
+   if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
         const { days, distAch, vleAch } = getElectricityDailyStats();
-        const latestDay = days.length ? days[days.length - 1] : '';
         const savedTgt = JSON.parse(localStorage.getItem('AP_CSC_FY_TARGET_DATA_V1') || '{}');
         const fyKey = selectedElecFy === 'ALL' ? '2026-2027' : selectedElecFy;
         const distTgtMap = savedTgt[fyKey] || {};
+        const dayHeaders = days.map(d => `<th class="py-3 px-2.5 text-center whitespace-nowrap">${d.slice(8,10)}-${d.slice(5,7)}</th>`).join('');
 
         if (mode === 'distDailyTarget') {
             headEl.innerHTML = `<tr class="table-header font-semibold">
                 <th class="py-3 px-2.5 text-center w-12">Sno</th>
                 <th class="py-3 px-3.5">District</th>
                 <th class="py-3 px-3 text-center">Target</th>
-                <th class="py-3 px-3 text-center">Done (Total)</th>
-                <th class="py-3 px-3 text-center">${latestDay ? 'Latest (' + latestDay.slice(5) + ')' : 'Today'}</th>
+                ${dayHeaders}
+                <th class="py-3 px-3 text-center">Total Done</th>
                 <th class="py-3 px-3 text-center">Pending</th>
                 <th class="py-3 px-3 text-center">Ach %</th>
             </tr>`;
@@ -2190,32 +2190,99 @@ function renderElectricityReport() {
             const keys = Array.from(new Set([...Object.keys(distTgtMap), ...distAch.keys()]));
             let rows = keys.map(k => {
                 const ach = distAch.get(k) || { name: distTgtMap[k]?.name || k, txns: 0, dayMap: {} };
-                const tgt = Number(distTgtMap[k]?.txns || 0);
-                const todayTxn = latestDay ? (ach.dayMap[latestDay] || 0) : 0;
-                const pend = Math.max(0, tgt - ach.txns);
-                const pct = tgt > 0 ? ((ach.txns / tgt) * 100).toFixed(1) : '0.0';
-                return { name: ach.name, tgt, done: ach.txns, todayTxn, pend, pct: Number(pct) };
+                const tgt = Math.round(Number(distTgtMap[k]?.txns || 0));
+                const done = Math.round(ach.txns || 0);
+                const pend = Math.max(0, tgt - done);
+                const pct = tgt > 0 ? ((done / tgt) * 100).toFixed(1) : '0.0';
+                return { name: ach.name, tgt, dayMap: ach.dayMap || {}, done, pend, pct: Number(pct) };
             }).filter(r => selDist === 'ALL' || r.name.toUpperCase() === selDist.toUpperCase())
               .sort((a, b) => b.pend - a.pend);
 
-            let sT = 0, sD = 0, sTd = 0, sP = 0;
+            const dayTotals = {}; days.forEach(d => dayTotals[d] = 0);
+            let sT = 0, sD = 0, sP = 0;
+
             bodyEl.innerHTML = rows.map((r, i) => {
-                sT += r.tgt; sD += r.done; sTd += r.todayTxn; sP += r.pend;
+                sT += r.tgt; sD += r.done; sP += r.pend;
+                const dCells = days.map(d => {
+                    const v = Math.round(r.dayMap[d] || 0);
+                    dayTotals[d] += v;
+                    return `<td class="py-2 px-2.5 text-center ${v > 0 ? 'font-bold text-slate-900' : 'text-slate-300'}">${v.toLocaleString('en-IN')}</td>`;
+                }).join('');
                 return `<tr>
                     <td class="py-2 px-2.5 text-center">${renderRankCell(i)}</td>
-                    <td class="py-2 px-3.5 font-bold text-slate-900">${r.name}</td>
+                    <td class="py-2 px-3.5 font-bold text-slate-900 whitespace-nowrap">${r.name}</td>
                     <td class="py-2 px-3 text-center font-bold text-indigo-800">${r.tgt.toLocaleString('en-IN')}</td>
+                    ${dCells}
                     <td class="py-2 px-3 text-center font-extrabold text-blue-900">${r.done.toLocaleString('en-IN')}</td>
-                    <td class="py-2 px-3 text-center font-bold text-emerald-700">${r.todayTxn.toLocaleString('en-IN')}</td>
                     <td class="py-2 px-3 text-center font-extrabold text-rose-600">${r.pend.toLocaleString('en-IN')}</td>
                     <td class="py-2 px-3 text-center font-bold">${r.pct.toFixed(1)}%</td>
                 </tr>`;
             }).join('');
 
             const gp = sT > 0 ? ((sD / sT) * 100).toFixed(1) : '0.0';
-            footEl.innerHTML = `<tr><td></td><td class="py-3 px-3.5">TOTAL (${rows.length})</td><td class="py-3 px-3 text-center">${sT.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-emerald-300">${sTd.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${sP.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
+            const dFoot = days.map(d => `<td class="py-3 px-2.5 text-center text-emerald-300">${dayTotals[d].toLocaleString('en-IN')}</td>`).join('');
+            footEl.innerHTML = `<tr><td></td><td class="py-3 px-3.5">TOTAL (${rows.length})</td><td class="py-3 px-3 text-center">${sT.toLocaleString('en-IN')}</td>${dFoot}<td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${sP.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
             return;
         }
+
+        if (mode === 'vleDailyTarget') {
+            headEl.innerHTML = `<tr class="table-header font-semibold">
+                <th class="py-3 px-2.5 text-center w-12">Sno</th>
+                <th class="py-3 px-3 text-center">CSC ID</th>
+                <th class="py-3 px-3.5">VLE Name</th>
+                <th class="py-3 px-3">District</th>
+                <th class="py-3 px-3 text-center">Target</th>
+                ${dayHeaders}
+                <th class="py-3 px-3 text-center">Total Done</th>
+                <th class="py-3 px-3 text-center">Pending</th>
+                <th class="py-3 px-3 text-center">Ach %</th>
+            </tr>`;
+
+            const ids = Array.from(new Set([...Object.keys(elecVleTargets), ...vleAch.keys()]));
+            let rows = ids.map(cid => {
+                const rawTgt = elecVleTargets[cid];
+                const tObj = (rawTgt && typeof rawTgt === 'object') ? rawTgt : { target: Number(rawTgt || 0), name: '', dist: '' };
+                const ach = vleAch.get(cid) || { cscId: cid, name: '', dist: '', txns: 0, dayMap: {} };
+                const vName = ach.name || tObj.name || '—';
+                const vDist = (districtMasterMap && districtMasterMap[cid]) || ach.dist || tObj.dist || 'Unmapped';
+                const tgt = Math.round(Number(tObj.target || 0));
+                const done = Math.round(ach.txns || 0);
+                const pend = Math.max(0, tgt - done);
+                const pct = tgt > 0 ? ((done / tgt) * 100).toFixed(1) : '0.0';
+                return { cscId: cid, name: vName, dist: vDist, tgt, dayMap: ach.dayMap || {}, done, pend, pct: Number(pct) };
+            }).filter(r => (selDist === 'ALL' || r.dist.toUpperCase() === selDist.toUpperCase()) && (!q || r.cscId.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || r.dist.toLowerCase().includes(q)))
+              .sort((a, b) => b.pend - a.pend);
+
+            const shown = rows.slice(0, 500);
+            const dayTotals = {}; days.forEach(d => dayTotals[d] = 0);
+            let sT = 0, sD = 0, sP = 0;
+
+            bodyEl.innerHTML = shown.map((r, i) => {
+                sT += r.tgt; sD += r.done; sP += r.pend;
+                const dCells = days.map(d => {
+                    const v = Math.round(r.dayMap[d] || 0);
+                    dayTotals[d] += v;
+                    return `<td class="py-2 px-2.5 text-center ${v > 0 ? 'font-bold text-slate-900' : 'text-slate-300'}">${v.toLocaleString('en-IN')}</td>`;
+                }).join('');
+                return `<tr>
+                    <td class="py-2 px-2.5 text-center">${renderRankCell(i)}</td>
+                    <td class="py-2 px-3 text-center font-mono text-xs font-bold text-blue-700">${r.cscId}</td>
+                    <td class="py-2 px-3.5 font-bold text-slate-900 whitespace-nowrap">${r.name}</td>
+                    <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${r.dist}</td>
+                    <td class="py-2 px-3 text-center font-bold text-indigo-800">${r.tgt.toLocaleString('en-IN')}</td>
+                    ${dCells}
+                    <td class="py-2 px-3 text-center font-extrabold text-blue-900">${r.done.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-extrabold text-rose-600">${r.pend.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-3 text-center font-bold">${r.pct.toFixed(1)}%</td>
+                </tr>`;
+            }).join('');
+
+            const gp = sT > 0 ? ((sD / sT) * 100).toFixed(1) : '0.0';
+            const dFoot = days.map(d => `<td class="py-3 px-2.5 text-center text-emerald-300">${dayTotals[d].toLocaleString('en-IN')}</td>`).join('');
+            footEl.innerHTML = `<tr><td></td><td colspan="3" class="py-3 px-3.5">TOTAL (${shown.length} shown)</td><td class="py-3 px-3 text-center">${sT.toLocaleString('en-IN')}</td>${dFoot}<td class="py-3 px-3 text-center text-cyan-300">${sD.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-rose-300">${sP.toLocaleString('en-IN')}</td><td class="py-3 px-3 text-center text-amber-300">${gp}%</td></tr>`;
+            return;
+        }
+    }
 
         if (mode === 'vleDailyTarget') {
             headEl.innerHTML = `<tr class="table-header font-semibold">
@@ -4871,6 +4938,8 @@ async function handleElecVleTargetUpload(e) {
         }
         const hdr = rows[hi].map(h => String(h || '').toLowerCase());
         const cscIdx = hdr.findIndex(h => h.includes('csc') || h.includes('vle id') || h.includes('user id'));
+        const nameIdx = hdr.findIndex(h => h.includes('vle name') || h.includes('name') || h.includes('operator'));
+        const distIdx = hdr.findIndex(h => h.includes('district') || h.includes('dist'));
         const tIdx = hdr.findIndex(h => h.includes('target') || h.includes('txn'));
 
         if (cscIdx === -1 || tIdx === -1) {
@@ -4881,10 +4950,15 @@ async function handleElecVleTargetUpload(e) {
         const map = {};
         let totalTgt = 0;
         for (let i = hi + 1; i < rows.length; i++) {
-            const cid = cleanCscId(rows[i][cscIdx]);
-            const val = parseNumber(rows[i][tIdx]);
+            const r = rows[i];
+            const cid = cleanCscId(r[cscIdx]);
+            const val = Math.round(parseNumber(r[tIdx])); // Decimals lekunda round chestundi
             if (cid && val > 0) {
-                map[cid] = val;
+                map[cid] = {
+                    target: val,
+                    name: nameIdx >= 0 ? cleanDistText(r[nameIdx]) : '',
+                    dist: distIdx >= 0 ? cleanDistText(r[distIdx]) : ''
+                };
                 totalTgt += val;
             }
         }

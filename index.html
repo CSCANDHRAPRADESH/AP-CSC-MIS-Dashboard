@@ -4897,7 +4897,8 @@ function downloadUnmappedExcel() {
         // Save updated master to localStorage/DB if helper exists
         try {
             if (typeof saveDatasetToDB === "function" && typeof MASTER_KEY !== "undefined") {
-                await saveDatasetToDB(MASTER_KEY, Object.entries(districtMasterMap).map(([id, d]) => [id, d]));
+               savedDatasets[MASTER_KEY] = districtMasterMap;
+await saveDatasetToDB(MASTER_KEY, districtMasterMap);
             }
         } catch (err) { console.warn("DB save skipped:", err); }
 

@@ -2499,13 +2499,57 @@ if (mode === 'distDailyTarget' || mode === 'vleDailyTarget') {
 
         function downloadElectricityExcel() {
             if (typeof XLSX === 'undefined') { alert("Excel library load avvaledu."); return; }
-       const tbl = document.getElementById('elecTableHead')?.closest('table');
-    const headText = (document.getElementById('elecTableHead')?.innerText || '').toUpperCase();
+       const headText = (document.getElementById('elecTableHead')?.innerText || '').toUpperCase();
+    const tbl = document.getElementById('elecTableHead')?.closest('table');
     if (tbl && (headText.includes('PENDING') || headText.includes('ACH %'))) {
         const isVle = headText.includes('CSC ID');
-        const wb = XLSX.utils.table_to_book(tbl, { sheet: isVle ? 'VLE Daily Tracker' : 'District Daily Tracker' });
-        XLSX.writeFile(wb, isVle ? 'VLE_Daily_Target_Tracker_Jan2027.xlsx' : 'District_Daily_Target_Tracker_Jan2027.xlsx');
-        return;
+        if (isVle) {
+            const { days, vleAch } = getElectricityDailyStats();
+            const selDist = document.getElementById('elecDistrictFilter')?.value || 'ALL';
+            const dayHeaders = days.map(d => `${d.slice(8,10)}-${d.slice(5,7)}`);
+            const ids = Object.keys(elecVleTargets); // Uploaded target sheet lo unna andaru VLEs
+            const sheetRows = [['Sno', 'CSC ID', 'VLE Name', 'District', 'Target', ...dayHeaders, 'Total Done', 'Pending', 'Ach %']];
+
+            let list = ids.map(cid => {
+                const rawTgt = elecVleTargets[cid];
+                const tObj = (rawTgt && typeof rawTgt === 'object') ? rawTgt : { target: Number(rawTgt || 0), name: '', dist: '' };
+                const ach = vleAch.get(cid) || { name: '', dist: '', txns: 0, dayMap: {} };
+                const vName = ach.name || tObj.name || '—';
+                const vDist = (districtMasterMap && districtMasterMap[cid]) || ach.dist || tObj.dist || 'Unmapped';
+                const tgt = Math.round(Number(tObj.target || 0));
+                const done = Math.round(ach.txns || 0);
+                const pend = Math.max(0, tgt - done);
+                const pct = tgt > 0 ? ((done / tgt) * 100).toFixed(1) + '%' : '0.0%';
+                return { cscId: cid, name: vName, dist: vDist, tgt, dayMap: ach.dayMap || {}, done, pend, pct };
+            }).filter(r => selDist === 'ALL' || r.dist.toUpperCase() === selDist.toUpperCase())
+              .sort((a, b) => b.pend - a.pend);
+
+            const dayTotals = {}; days.forEach(d => dayTotals[d] = 0);
+            let sT = 0, sD = 0, sP = 0;
+
+            list.forEach((r, i) => {
+                sT += r.tgt; sD += r.done; sP += r.pend;
+                const dVals = days.map(d => {
+                    const v = Math.round(r.dayMap[d] || 0);
+                    dayTotals[d] += v;
+                    return v;
+                });
+                sheetRows.push([i + 1, r.cscId, r.name, r.dist, r.tgt, ...dVals, r.done, r.pend, r.pct]);
+            });
+
+            const gp = sT > 0 ? ((sD / sT) * 100).toFixed(1) + '%' : '0.0%';
+            sheetRows.push(['', '', `TOTAL (${list.length} VLEs)`, '', sT, ...days.map(d => dayTotals[d]), sD, sP, gp]);
+
+            const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'VLE Daily Tracker');
+            XLSX.writeFile(wb, 'VLE_Daily_Target_Tracker_Full_Jan2027.xlsx');
+            return;
+        } else {
+            const wb = XLSX.utils.table_to_book(tbl, { sheet: 'District Daily Tracker' });
+            XLSX.writeFile(wb, 'District_Daily_Target_Tracker_Jan2027.xlsx');
+            return;
+        }
     }
             if (!elecVleDataStore || !elecVleDataStore.size) renderElectricityReport();
             if (!elecVleDataStore || !elecVleDataStore.size) { alert("Export cheyadaniki data ledu."); return; }
